@@ -4,7 +4,8 @@ import customize from "./customize.png";
 import feedback from "./feedback.png";
 import premium from "./premium.png";
 import whychoose from "./whychoose.png";
-import logo from "./logo-trimmed.png";
+import logo from "./logo-coin.png";
+import logoFlat from "./logo-coin-flat.png";
 import ready from "./ready.png";
 import question from "./question.png";
 import icon from "./icon.png";
@@ -26,6 +27,7 @@ const images = {
     premium,
     whychoose,
     logo,
+    logoFlat,
     ready,
     readyMockup,
     heroMockupDual,

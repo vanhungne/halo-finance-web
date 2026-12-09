@@ -72,6 +72,9 @@ export default function WallOfLove() {
     <section id="reviews" className="user-reviews border-t border-slate-200/80" aria-labelledby="user-reviews-title">
       <div className="user-reviews__container">
         <div className="user-reviews__heading">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            {isEnglish ? "USER FEEDBACK" : "TRẢI NGHIỆM THỰC TẾ"}
+          </span>
           <h2 id="user-reviews-title" className="text-3xl sm:text-4xl lg:text-[2.65rem] font-black tracking-tight text-slate-950 title-3d">
             {isEnglish ? "Thoughts on Trợ Lý Tài Chính" : "Cảm nhận về Trợ Lý Tài Chính"}
           </h2>

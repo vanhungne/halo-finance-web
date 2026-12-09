@@ -43,11 +43,7 @@ export default function ReadyToControlSection({ onOpenQr }) {
       };
 
   return (
-    <section id="download" className="relative w-full overflow-hidden bg-gradient-to-r from-[#f8fafc] via-[#f1f5f9] to-[#edf2f7] text-slate-900 border-t border-slate-200/80">
-      {/* Subtle Ambient Reflections */}
-      <div className="pointer-events-none absolute -top-40 right-1/4 h-96 w-96 rounded-full bg-blue-400/10 blur-[130px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-10 h-96 w-96 rounded-full bg-indigo-400/10 blur-[130px]" />
-
+    <section id="download" className="relative w-full overflow-hidden bg-[#F4F7FB] text-slate-900 border-t border-slate-200/80">
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-12 pt-0 pb-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
@@ -58,6 +54,9 @@ export default function ReadyToControlSection({ onOpenQr }) {
             {...motionProps}
             className="lg:col-span-7 xl:col-span-8 flex flex-col justify-center my-auto py-10 sm:py-14 lg:py-16"
           >
+            <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+              {isEnglish ? "GET STARTED • 100% FREE" : "SẴN SÀNG TRẢI NGHIỆM • MIỄN PHÍ 100%"}
+            </span>
             {/* Headline on 1 single line on desktop */}
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.2rem] xl:text-[2.65rem] font-black tracking-tight leading-tight text-slate-950 whitespace-normal lg:whitespace-nowrap title-3d">
               {isEnglish ? "Ready To Take Control Of Your Financial Life?" : "Sẵn Sàng Làm Chủ Tài Chính Của Bạn?"}
@@ -77,12 +76,12 @@ export default function ReadyToControlSection({ onOpenQr }) {
                 href={GOOGLE_PLAY_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-3 rounded-xl bg-black hover:bg-slate-900 text-white px-4 py-2.5 transition-all duration-200 hover:scale-[1.03] shadow-md border border-black active:scale-95 cursor-pointer"
+                className="group inline-flex items-center gap-3 rounded-xl bg-[#C97E10] hover:bg-[#B56E09] text-white px-4 py-2.5 transition-all duration-200 hover:scale-[1.03] shadow-md border border-[#B06C09] active:scale-95 cursor-pointer"
                 aria-label={isEnglish ? "Get it on Google Play" : "Tải về trên Google Play"}
               >
                 <GooglePlayIcon />
                 <div className="text-left leading-tight">
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-white/70">
+                  <span className="block text-[9px] font-semibold uppercase tracking-wider text-white/90">
                     {isEnglish ? "GET IT ON" : "TẢI VỀ TỪ"}
                   </span>
                   <span className="block text-xs sm:text-sm font-bold text-white tracking-tight">
@@ -95,13 +94,13 @@ export default function ReadyToControlSection({ onOpenQr }) {
               <button
                 type="button"
                 onClick={onOpenQr}
-                className="group inline-flex items-center gap-3 rounded-xl bg-black hover:bg-slate-900 text-white px-4 py-2.5 transition-all duration-200 hover:scale-[1.03] shadow-md border border-black active:scale-95 cursor-pointer"
+                className="group inline-flex items-center gap-3 rounded-xl bg-[#C97E10] hover:bg-[#B56E09] text-white px-4 py-2.5 transition-all duration-200 hover:scale-[1.03] shadow-md border border-[#B06C09] active:scale-95 cursor-pointer"
                 aria-label={isEnglish ? "Download on the App Store" : "Tải về trên App Store"}
                 title={isEnglish ? "Click to scan QR code" : "Bấm để quét mã QR tải ứng dụng"}
               >
                 <AppleIcon />
                 <div className="text-left leading-tight">
-                  <span className="block text-[9px] font-medium text-white/70">
+                  <span className="block text-[9px] font-medium text-white/90">
                     {isEnglish ? "Download on the" : "Tải về trên"}
                   </span>
                   <span className="block text-xs sm:text-sm font-bold text-white tracking-tight">

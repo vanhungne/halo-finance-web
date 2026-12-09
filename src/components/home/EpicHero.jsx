@@ -34,7 +34,11 @@ export default function EpicHero({ onOpenQr }) {
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="hero-editorial-copy lg:col-span-7 space-y-3.5 lg:space-y-3 xl:space-y-3.5 lg:pl-6 xl:pl-8"
         >
-          {/* Editorial headline: High-contrast typography with 3D depth */}
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#0065C9]/20 bg-white/85 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0065C9]">
+            {hero.eyebrow || "CÁ NHÂN • QUẢN LÝ QUỸ NHÓM • KINH DOANH"}
+          </span>
+
+          {/* Editorial headline: High-contrast crisp typography */}
           <h1 className="hero-editorial-title title-3d">
             <span className="hero-editorial-line">
               <span className="hero-title-bold">{hero.titleBold1 || "Quản lý"}</span>{" "}
@@ -51,7 +55,7 @@ export default function EpicHero({ onOpenQr }) {
 
           {/* Subtitle */}
           <p className="hero-editorial-description text-slate-600">
-            {hero.desc || "Ghi chép thu chi, chia tiền nhóm và theo dõi dòng tiền kinh doanh trong một ứng dụng, với AI hỗ trợ nhập liệu."}
+            {hero.desc || "Ghi chép thu chi, quản lý quỹ nhóm tách biệt, chia tiền bạn bè và theo dõi dòng tiền kinh doanh trong một ứng dụng, với AI hỗ trợ nhập liệu."}
           </p>
 
           {/* Action CTAs Suite */}

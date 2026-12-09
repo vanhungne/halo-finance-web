@@ -1,3 +1,4 @@
+import { Navigate } from "react-router-dom";
 import ROUTES from "..";
 import AdminLegacyContentRedirect from "../../adminV2/AdminLegacyContentRedirect";
 import DashboardPage from "../../pages/adminPage/DashboardPage";
@@ -7,7 +8,6 @@ import UserPage from "../../pages/adminPage/UserPage";
 import AdvertisePage from "../../pages/adminPage/AdvertisePage";
 import ReportPage from "../../pages/adminPage/ReportPage";
 import PackagePage from "../../pages/adminPage/PackagePage";
-import ConfigurationPage from "../../pages/adminPage/ConfigurationPage";
 import AiManagementPage from "../../pages/adminPage/AiManagementPage";
 
 const adminRoute = [
@@ -21,7 +21,7 @@ const adminRoute = [
     { path: ROUTES.CREATE_BLOG_PAGE, element: <AdminLegacyContentRedirect /> },
     { path: ROUTES.ADVERTISE_PAGE, element: <AdvertisePage /> },
     { path: ROUTES.PACKAGE_PAGE, element: <PackagePage /> },
-    { path: ROUTES.CONFIGURATION_PAGE, element: <ConfigurationPage /> },
+    { path: ROUTES.CONFIGURATION_PAGE, element: <Navigate to="/admin-v2/configuration" replace /> },
     { path: ROUTES.AI_MANAGEMENT_PAGE, element: <AiManagementPage /> },
 ]
 

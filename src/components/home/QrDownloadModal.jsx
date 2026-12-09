@@ -127,12 +127,12 @@ export default function QrDownloadModal({ isOpen, onClose }) {
                   href={GOOGLE_PLAY_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-slate-950 px-3.5 py-2.5 text-white transition-all hover:bg-slate-800 hover:shadow-md active:scale-95 cursor-pointer"
+                  className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
                   aria-label="Tải xuống từ Google Play"
                 >
                   <GooglePlayIcon />
                   <div className="text-left leading-none">
-                    <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/70">
+                    <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
                       TẢI XUỐNG TỪ
                     </span>
                     <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">
@@ -146,12 +146,12 @@ export default function QrDownloadModal({ isOpen, onClose }) {
                   href={APP_STORE_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-slate-950 px-3.5 py-2.5 text-white transition-all hover:bg-slate-800 hover:shadow-md active:scale-95 cursor-pointer"
+                  className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
                   aria-label="Tải về trên App Store"
                 >
                   <AppleIcon />
                   <div className="text-left leading-none">
-                    <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/70">
+                    <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
                       TẢI VỀ TRÊN
                     </span>
                     <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">

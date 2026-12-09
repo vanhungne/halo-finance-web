@@ -28,8 +28,12 @@ const FEATURE_GROUPS = [
     ],
   },
   {
-    id: "group", name: ["Nhóm", "Groups"],
+    id: "group", name: ["Nhóm & Quỹ Nhóm", "Groups & Funds"],
     features: [
+      ["group-funds", Wallet, "Quản lý quỹ nhóm độc lập", "Isolated group funds", "Tạo quỹ lớp, quỹ team, CLB với số dư và thu chi riêng biệt từng quỹ, không cộng dồn.", "Create class, club, or team funds with strictly isolated balances and ledgers.", true],
+      ["fund-members", UsersRound, "Theo dõi thành viên đã nộp", "Member contribution tracking", "Thiết lập định mức mỗi thành viên, thống kê rõ số người đã nộp, còn thiếu và tiến độ quỹ.", "Set per-member contribution targets and monitor paid vs. unpaid progress clearly.", true],
+      ["fund-sponsors", HandCoins, "Ghi nhận thu chi & tài trợ quỹ", "Fund ledger & sponsors", "Theo dõi chi tiết mọi khoản đóng góp, tiền tài trợ, hóa đơn chi quỹ và số dư tức thời.", "Record member deposits, sponsors, and fund expenses with live isolated balance updates."],
+      ["fund-export", FileChartColumn, "Xuất báo cáo & VietQR đóng quỹ", "Fund reports & VietQR", "Tạo mã QR đóng quỹ cá nhân hóa cho từng thành viên và xuất sao kê quỹ Excel, PDF.", "Generate instant VietQR contribution codes and export transparent Excel or PDF fund summaries."],
       ["membership", UserRoundPlus, "Tạo và tham gia nhóm", "Create & join groups", "Lập nhóm chi tiêu, mời thành viên và cùng theo dõi các khoản chung.", "Create a spending group, invite members and track shared expenses."],
       ["expenses", ReceiptText, "Ghi nhận chi phí chung", "Shared expense records", "Ghi số tiền, người trả và các thành viên tham gia từng khoản chi.", "Record each expense, who paid and which members took part."],
       ["split", Split, "Chia tiền linh hoạt", "Flexible expense splitting", "Chia đều, theo số tiền, tỷ lệ phần trăm hoặc số phần của mỗi người.", "Split equally, by exact amounts, percentages or individual shares.", true],
@@ -68,6 +72,9 @@ export default function RealAppFeatureGrid({ onOpenQr }) {
       <div className="feature-directory__container px-4 sm:px-8 lg:px-12">
         {/* Section Header */}
         <div className="mb-12 sm:mb-16 text-center max-w-4xl mx-auto">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            {english ? "CORE CAPABILITIES" : "DANH MỤC TÍNH NĂNG"}
+          </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.2rem] xl:text-[2.65rem] font-black tracking-tight leading-tight text-slate-950 title-3d">
             {english
               ? "Comprehensive Financial Ecosystem For Life & Work"

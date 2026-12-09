@@ -3,6 +3,7 @@ import { ChevronDown, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import LanguageSwitcher from '../common/LanguageSwitcher';
+import BrandLogo from '../common/BrandLogo.jsx';
 import './mobileNavigation.css';
 import ToolsMenuGroups from './ToolsMenuGroups.jsx';
 
@@ -49,7 +50,9 @@ export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr
   return (
     <dialog ref={dialogRef} id="landing-mobile-navigation" className="landing-mobile-navigation" aria-label={isEnglish ? 'Main navigation' : 'Điều hướng chính'} onKeyDown={handleKeyDown} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <div className="landing-mobile-navigation__header">
-        <a href={homeHref('#home')} onClick={onClose} aria-label={isEnglish ? 'Trợ Lý Tài Chính home' : 'Trợ Lý Tài Chính — Trang chủ'}><img src={logo} width={2084} height={440} alt="Trợ Lý Tài Chính" /></a>
+        <a href={homeHref('#home')} onClick={onClose} aria-label={isEnglish ? 'Trợ Lý Tài Chính home' : 'Trợ Lý Tài Chính — Trang chủ'}>
+          <BrandLogo variant="drawer" coinSrc={logo} />
+        </a>
         <button type="button" autoFocus onClick={onClose} className="landing-mobile-navigation__close" aria-label={isEnglish ? 'Close menu' : 'Đóng menu'}><X size={22} aria-hidden="true" /></button>
       </div>
       <div className="landing-mobile-navigation__body">

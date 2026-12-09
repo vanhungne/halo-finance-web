@@ -57,12 +57,14 @@ import {
   aiManagementService,
   DEFAULT_AI_CONFIG,
   REASONING_LEVELS,
+  CLOUDFLARE_VISION_MODELS,
+  GROQ_CHAT_MODELS,
 } from "../../services/aiManagementService";
 
 export default function AiManagementPage() {
   const [activeTab, setActiveTab] = useState("annotation"); // annotation | dataset | playground | config
   const [config, setConfig] = useState(DEFAULT_AI_CONFIG);
-  const [, setServerSettings] = useState(null);
+  const [serverSettings, setServerSettings] = useState(null);
   const [isSavingServer, setIsSavingServer] = useState(false);
   const [isTestingServer, setIsTestingServer] = useState(false);
   const [samples, setSamples] = useState([]);
@@ -88,8 +90,10 @@ export default function AiManagementPage() {
 
   // Playground state
   const [testImageFile, setTestImageFile] = useState(null);
+  const [testImageMimeType, setTestImageMimeType] = useState("image/jpeg");
   const [testImagePreview, setTestImagePreview] = useState(null);
   const [testImageBase64, setTestImageBase64] = useState(null);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [testError, setTestError] = useState(null);
@@ -127,9 +131,16 @@ export default function AiManagementPage() {
         setServerSettings(srv);
         setConfig((prev) => ({
           ...prev,
-          gatewayUrl: srv.gatewayUrl || prev.gatewayUrl,
-          model: srv.receiptModel || prev.model,
+          gatewayUrl: srv.gatewayUrl ?? prev.gatewayUrl,
+          model: srv.cloudflareApiTokenConfigured
+            ? (srv.cloudflareVisionModel || "@cf/meta/llama-4-scout-17b-16e-instruct")
+            : (srv.receiptModel || prev.model),
           reasoningLevel: srv.reasoningLevel || prev.reasoningLevel,
+          cloudflareAccountId: srv.cloudflareAccountId || prev.cloudflareAccountId || "",
+          cloudflareVisionModel: srv.cloudflareVisionModel || prev.cloudflareVisionModel || "@cf/meta/llama-4-scout-17b-16e-instruct",
+          groqChatModel: (srv.groqChatModel && srv.groqChatModel !== "llama-3.1-8b-instant" && srv.groqChatModel !== "llama-3.3-70b-versatile")
+            ? srv.groqChatModel
+            : "openai/gpt-oss-20b",
         }));
       }
     });
@@ -158,18 +169,24 @@ export default function AiManagementPage() {
         apiKey: config.apiKey,
         receiptModel: config.model,
         reasoningLevel: config.reasoningLevel,
+        cloudflareAccountId: config.cloudflareAccountId,
+        cloudflareApiToken: config.cloudflareApiToken,
+        cloudflareVisionModel: config.cloudflareVisionModel,
+        groqApiKey: config.groqApiKey,
+        groqChatModel: config.groqChatModel,
       });
       if (saved) setServerSettings(saved);
 
-      // 2. Đồng bộ bộ nhớ đệm client
-      aiManagementService.saveConfig(config);
-      await runHealthCheck(config);
-      await loadModels(config.gatewayUrl, config.apiKey);
-      alert("Đã lưu cấu hình AI Gateway lên máy chủ thành công! Toàn bộ người dùng mobile sẽ áp dụng cấu hình này.");
+      // 2. Đồng bộ bộ nhớ đệm client (không lưu raw secret vào localStorage)
+      const safeLocal = { ...config, apiKey: "", cloudflareApiToken: "", groqApiKey: "" };
+      setConfig(safeLocal);
+      aiManagementService.saveConfig(safeLocal);
+      await runHealthCheck(safeLocal);
+      await loadModels(safeLocal.gatewayUrl, "");
+      alert("Đã lưu cấu hình Cloudflare + Groq + Gateway lên máy chủ thành công! Toàn bộ người dùng Mobile & Web sẽ áp dụng ngay lập tức.");
     } catch (err) {
       console.error("Lỗi khi lưu cấu hình lên máy chủ:", err);
-      aiManagementService.saveConfig(config);
-      alert("Không thể lưu cấu hình lên máy chủ: " + (err?.response?.data?.message || err.message) + ". Đã lưu cục bộ trình duyệt.");
+      alert("Không thể lưu cấu hình lên máy chủ: " + (err?.response?.data?.message || err.message));
     } finally {
       setIsSavingServer(false);
     }
@@ -181,9 +198,14 @@ export default function AiManagementPage() {
       const result = await aiManagementService.testServerConnection({
         gatewayUrl: config.gatewayUrl,
         apiKey: config.apiKey,
+        cloudflareAccountId: config.cloudflareAccountId,
+        cloudflareApiToken: config.cloudflareApiToken,
+        cloudflareVisionModel: config.cloudflareVisionModel,
+        groqApiKey: config.groqApiKey,
+        groqChatModel: config.groqChatModel,
       });
       if (result?.healthy) {
-        alert("Kết nối máy chủ tới AI Gateway thành công! " + (result.message || ""));
+        alert("Kiểm tra kết nối thành công! " + (result.message || ""));
       } else {
         alert("Kết nối thất bại: " + (result?.message || "Không xác định"));
       }
@@ -217,20 +239,104 @@ export default function AiManagementPage() {
     setIsReviewOpen(false);
   };
 
-  const handleImageUpload = (e) => {
-    const file = e.target.files[0];
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh đã chọn."));
+      reader.readAsDataURL(file);
+    });
+
+  const optimizeImageIfNeeded = async (file) => {
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const shouldCompress = file.size > 1.2 * 1024 * 1024;
+    if (!shouldCompress) {
+      return {
+        dataUrl: rawDataUrl,
+        base64: rawDataUrl.split(",")[1] || "",
+        mimeType: file.type || "image/jpeg",
+      };
+    }
+
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const element = new Image();
+        element.onload = () => resolve(element);
+        element.onerror = reject;
+        element.src = rawDataUrl;
+      });
+      const maxDim = 1800;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      if (width > maxDim || height > maxDim) {
+        const scale = Math.min(maxDim / width, maxDim / height);
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas context unavailable");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      const compressedUrl = canvas.toDataURL("image/jpeg", 0.88);
+      return {
+        dataUrl: compressedUrl,
+        base64: compressedUrl.split(",")[1] || "",
+        mimeType: "image/jpeg",
+      };
+    } catch {
+      return {
+        dataUrl: rawDataUrl,
+        base64: rawDataUrl.split(",")[1] || "",
+        mimeType: file.type || "image/jpeg",
+      };
+    }
+  };
+
+  const processSelectedFile = async (file) => {
     if (!file) return;
+    const isAllowedExt = /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || "");
+    if (!file.type?.startsWith("image/") && !isAllowedExt) {
+      setTestError("Định dạng tệp không hợp lệ. Vui lòng chọn ảnh JPG, PNG, WEBP hoặc HEIC.");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setTestError("Ảnh vượt quá giới hạn 20MB. Vui lòng chọn ảnh nhỏ hơn.");
+      return;
+    }
+
     setTestImageFile(file);
     setTestResult(null);
     setTestError(null);
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setTestImagePreview(reader.result);
-      const b64 = reader.result.split(",")[1];
-      setTestImageBase64(b64);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const optimized = await optimizeImageIfNeeded(file);
+      setTestImagePreview(optimized.dataUrl);
+      setTestImageBase64(optimized.base64);
+      setTestImageMimeType(optimized.mimeType);
+    } catch (err) {
+      setTestError(err?.message || "Không thể xử lý ảnh tải lên.");
+    }
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processSelectedFile(file);
+    }
+  };
+
+  const handleDropImage = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingImage(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      processSelectedFile(file);
+    }
   };
 
   const handleRunPlayground = async () => {
@@ -242,7 +348,7 @@ export default function AiManagementPage() {
     try {
       const res = await aiManagementService.testAnalyzeReceipt({
         imageBase64: testImageBase64,
-        mimeType: testImageFile?.type || "image/jpeg",
+        mimeType: testImageMimeType || testImageFile?.type || "image/jpeg",
         customPrompt: config.systemPrompt,
         config,
       });
@@ -766,7 +872,24 @@ export default function AiManagementPage() {
             </div>
 
             {/* Upload Dropzone */}
-            <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center hover:border-indigo-500 transition-colors bg-slate-50/50 dark:bg-slate-900/50">
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!isDraggingImage) setIsDraggingImage(true);
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDraggingImage(false);
+              }}
+              onDrop={handleDropImage}
+              className={`border-2 border-dashed rounded-2xl p-6 text-center transition-colors ${
+                isDraggingImage
+                  ? "border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40"
+                  : "border-slate-300 dark:border-slate-700 hover:border-indigo-500 bg-slate-50/50 dark:bg-slate-900/50"
+              }`}
+            >
               {testImagePreview ? (
                 <div className="space-y-3">
                   <img
@@ -789,7 +912,7 @@ export default function AiManagementPage() {
                   <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Bấm để chọn ảnh hóa đơn hoặc kéo thả vào đây
                   </div>
-                  <p className="text-xs text-slate-400">Hỗ trợ JPG, PNG, WEBP tối đa 10MB</p>
+                  <p className="text-xs text-slate-400">Hỗ trợ JPG, PNG, WEBP, HEIC tối đa 20MB (tự động tối ưu dung lượng)</p>
                   <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
                 </label>
               )}
@@ -838,6 +961,20 @@ export default function AiManagementPage() {
                 </div>
               ) : testResult ? (
                 <div className="mt-4 space-y-4">
+                  {(testResult.analysis?.status === "REJECTED" ||
+                    testResult.analysis?.documentType === "NOT_A_RECEIPT" ||
+                    testResult.analysis?.warnings?.includes("NOT_A_RECEIPT")) && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs space-y-1.5">
+                      <div className="font-semibold flex items-center gap-1.5 text-sm">
+                        <AlertTriangle size={15} className="text-amber-600 shrink-0" />
+                        Ảnh tải lên không phải là hóa đơn / chứng từ tài chính
+                      </div>
+                      <p className="leading-relaxed text-[11px]">
+                        AI Gateway đã nhận và phân tích ảnh thành công nhưng từ chối trích xuất số tiền (<code>NOT_A_RECEIPT</code>) vì ảnh đầu vào không chứa biên lai, hóa đơn hoặc thông tin giao dịch tài chính. Hãy thử tải lên ảnh hóa đơn mua hàng hoặc biên lai chuyển khoản.
+                      </p>
+                    </div>
+                  )}
+
                   {(testResult.parsed || testResult.data) && (
                     <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
                       <div>
@@ -861,7 +998,7 @@ export default function AiManagementPage() {
                       <div>
                         <span className="text-slate-400 block text-[11px]">Danh mục gán:</span>
                         <span className="font-medium text-indigo-600 dark:text-indigo-400">
-                          {(testResult.parsed || testResult.data)?.category || (testResult.parsed || testResult.data)?.categoryInfo?.name || "—"}
+                          {testResult.parsed?.category || testResult.data?.categoryInfo?.name || testResult.data?.category || "—"}
                         </span>
                       </div>
                     </div>
@@ -875,7 +1012,15 @@ export default function AiManagementPage() {
                           Kiểm định & chống gian lận
                         </div>
                         <div className="flex gap-2">
-                          <Badge className={testResult.analysis.status === "COMPLETED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}>
+                          <Badge
+                            className={
+                              testResult.analysis.status === "COMPLETED"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : testResult.analysis.status === "REJECTED"
+                                ? "bg-rose-50 text-rose-700"
+                                : "bg-amber-50 text-amber-700"
+                            }
+                          >
                             {testResult.analysis.status}
                           </Badge>
                           <Badge className={testResult.analysis.fraudRisk?.riskLevel === "LOW" ? "bg-cyan-50 text-cyan-700" : "bg-rose-50 text-rose-700"}>
@@ -925,176 +1070,249 @@ export default function AiManagementPage() {
 
       {/* TAB 4: CONFIGURATION */}
       {activeTab === "config" && (
-        <Card className="border-slate-200 dark:border-slate-800 max-w-4xl">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Sliders size={20} className="text-indigo-600" />
-              Thiết lập AI Gateway (Gemini API)
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Cấu hình endpoint, API Key và System Instruction chuẩn cho toàn bộ luồng bóc tách hóa đơn trong hệ thống.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                  <span>Địa chỉ AI Gateway (Gateway URL)</span>
-                  <span className="text-[11px] text-sky-600 font-normal">Hỗ trợ Local & Cloud</span>
-                </label>
-                <div className="flex gap-2">
+        <div className="space-y-6 max-w-4xl">
+          {/* CARD 1: CLOUDFLARE WORKERS AI (RECEIPT OCR + BACKUP VOICE) */}
+          <Card className="border-amber-200 dark:border-amber-900/60 shadow-sm">
+            <CardHeader className="pb-3 bg-gradient-to-r from-amber-50/80 to-orange-50/50 dark:from-slate-900 dark:to-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Zap size={18} className="text-amber-600" />
+                  1. Cloudflare Workers AI — Quét Hóa Đơn AI & Dự Phòng Voice (FREE 10.000 Neurons/ngày)
+                </CardTitle>
+                <a
+                  href="https://dash.cloudflare.com/?to=/:account/ai/workers-ai"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-amber-700 hover:underline flex items-center gap-1 font-medium"
+                >
+                  Lấy Account ID & Token Free <ExternalLink size={12} />
+                </a>
+              </div>
+              <CardDescription className="text-xs">
+                Dùng cho luồng chụp ảnh hóa đơn trên App Mobile & Playground, đồng thời dự phòng cho chuyển giọng nói Whisper (`@cf/openai/whisper-large-v3-turbo`). Tự động đồng ý license Meta/Google lần đầu.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Cloudflare Account ID (32 ký tự)
+                  </label>
                   <Input
-                    value={config.gatewayUrl}
-                    onChange={(e) => setConfig({ ...config, gatewayUrl: e.target.value })}
-                    placeholder="https://gemini.amzpro.space"
+                    value={config.cloudflareAccountId || ""}
+                    onChange={(e) => setConfig({ ...config, cloudflareAccountId: e.target.value })}
+                    placeholder="Ví dụ: a1b2c3d4e5f60718293a4b5c6d7e8f90"
                     className="text-xs font-mono"
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Model Vision Quét Bill (Cloudflare)
+                  </label>
+                  <select
+                    className="w-full text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-medium"
+                    value={config.cloudflareVisionModel || "@cf/meta/llama-4-scout-17b-16e-instruct"}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        cloudflareVisionModel: e.target.value,
+                        model: e.target.value,
+                      })
+                    }
+                  >
+                    {CLOUDFLARE_VISION_MODELS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>Cloudflare API Token (Quyền: Workers AI - Read/Edit)</span>
+                  {serverSettings?.cloudflareApiTokenConfigured ? (
+                    <span className="text-[11px] text-emerald-600 font-medium">
+                      Đã lưu trên máy chủ ({serverSettings.cloudflareApiTokenMasked}) — để trống nếu giữ nguyên
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-amber-600 font-medium">Chưa cấu hình</span>
+                  )}
+                </label>
+                <Input
+                  type="password"
+                  value={config.cloudflareApiToken || ""}
+                  onChange={(e) => setConfig({ ...config, cloudflareApiToken: e.target.value })}
+                  placeholder={
+                    serverSettings?.cloudflareApiTokenConfigured
+                      ? "Đã mã hóa trên server — dán token mới nếu muốn thay đổi"
+                      : "Dán Cloudflare API Token vào đây..."
+                  }
+                  className="text-xs font-mono"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* CARD 2: GROQ CLOUD FREE (CHAT + VOICE WHISPER) */}
+          <Card className="border-emerald-200 dark:border-emerald-900/60 shadow-sm">
+            <CardHeader className="pb-3 bg-gradient-to-r from-emerald-50/80 to-teal-50/50 dark:from-slate-900 dark:to-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Bot size={18} className="text-emerald-600" />
+                  2. Groq Cloud — Chat Trợ Lý AI (3.000 câu Free/ngày) & Ghi Âm Whisper (2.000 câu Free/ngày)
+                </CardTitle>
+                <a
+                  href="https://console.groq.com/keys"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-emerald-700 hover:underline flex items-center gap-1 font-medium"
+                >
+                  Lấy Groq API Key Free (0đ, không cần thẻ) <ExternalLink size={12} />
+                </a>
+              </div>
+              <CardDescription className="text-xs">
+                Chỉ cần 1 API Key `gsk_...` duy nhất để chạy cả **Trợ Lý AI Chat** (phản hồi ~0.3s, tự động xoay vòng 3 model Free khi hết hạn mức) lẫn **Ghi âm giọng nói `whisper-large-v3-turbo`** (~0.3s).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                    <span>Groq API Key (`gsk_...`)</span>
+                    {serverSettings?.groqApiKeyConfigured ? (
+                      <span className="text-[11px] text-emerald-600 font-medium">
+                        Đã lưu ({serverSettings.groqApiKeyMasked})
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-amber-600 font-medium">Chưa cấu hình</span>
+                    )}
+                  </label>
+                  <Input
+                    type="password"
+                    value={config.groqApiKey || ""}
+                    onChange={(e) => setConfig({ ...config, groqApiKey: e.target.value })}
+                    placeholder={
+                      serverSettings?.groqApiKeyConfigured
+                        ? "Đã mã hóa trên server — dán key mới nếu muốn thay đổi"
+                        : "gsk_..."
+                    }
+                    className="text-xs font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Model Chat Ưu Tiên (Tự xoay vòng Free khi chạm 429)
+                  </label>
+                  <select
+                    className="w-full text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-medium"
+                    value={config.groqChatModel || "openai/gpt-oss-20b"}
+                    onChange={(e) => setConfig({ ...config, groqChatModel: e.target.value })}
+                  >
+                    {GROQ_CHAT_MODELS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* CARD 3: OPTIONAL BACKUP GATEWAY / GEMINI AI STUDIO */}
+          <Card className="border-slate-200 dark:border-slate-800">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Sliders size={18} className="text-indigo-600" />
+                  3. Cổng Gemini / AI Gateway Dự Phòng (Tùy chọn)
+                </CardTitle>
+                {config.gatewayUrl && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={isTestingServer}
-                    className="text-[11px] shrink-0 font-medium gap-1"
-                    onClick={handleTestServerConnection}
+                    className="text-[11px] h-7 text-rose-600 border-rose-200 hover:bg-rose-50"
+                    onClick={() => setConfig({ ...config, gatewayUrl: "" })}
                   >
-                    <RefreshCw size={11} className={isTestingServer ? "animate-spin" : ""} />
-                    {isTestingServer ? "Đang test..." : "Test kết nối máy chủ"}
+                    Xóa Gateway cũ đang lỗi
+                  </Button>
+                )}
+              </div>
+              <CardDescription className="text-xs">
+                Có thể để trống nếu đã dùng Cloudflare + Groq ở trên, hoặc điền `https://generativelanguage.googleapis.com` kèm Google AI Studio Key (`AIza...`) làm tầng dự phòng thứ 2.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Địa chỉ AI Gateway Dự Phòng (Gateway URL)
+                  </label>
+                  <Input
+                    value={config.gatewayUrl || ""}
+                    onChange={(e) => setConfig({ ...config, gatewayUrl: e.target.value })}
+                    placeholder="Để trống hoặc https://generativelanguage.googleapis.com"
+                    className="text-xs font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                    <span>Khóa API Gateway Dự Phòng</span>
+                    {serverSettings?.apiKeyConfigured && (
+                      <span className="text-[11px] text-slate-500">Đã lưu ({serverSettings.apiKeyMasked})</span>
+                    )}
+                  </label>
+                  <Input
+                    type="password"
+                    value={config.apiKey || ""}
+                    onChange={(e) => setConfig({ ...config, apiKey: e.target.value })}
+                    placeholder="AIza... hoặc để trống"
+                    className="text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isTestingServer}
+                  className="text-xs font-medium gap-1.5"
+                  onClick={handleTestServerConnection}
+                >
+                  <RefreshCw size={13} className={isTestingServer ? "animate-spin" : ""} />
+                  {isTestingServer ? "Đang kiểm tra thực tế..." : "Test kết nối Cloudflare + Groq ngay"}
+                </Button>
+
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    disabled={isSavingServer}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5 px-5"
+                    onClick={handleSaveConfig}
+                  >
+                    {isSavingServer ? (
+                      <>
+                        <RefreshCw size={14} className="animate-spin" /> Đang mã hóa & lưu máy chủ...
+                      </>
+                    ) : (
+                      <>
+                        <Check size={14} /> Lưu toàn bộ cấu hình lên máy chủ
+                      </>
+                    )}
                   </Button>
                 </div>
               </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Mô hình AI (Tự động lấy từ Gateway)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => loadModels(config.gatewayUrl, config.apiKey)}
-                    className="text-[11px] text-sky-600 hover:text-sky-800 flex items-center gap-1 font-medium"
-                  >
-                    <RefreshCw size={11} className={loadingModels ? "animate-spin" : ""} />
-                    {loadingModels ? "Đang tải..." : "Làm mới danh sách"}
-                  </button>
-                </div>
-                <select
-                  className="w-full text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-medium"
-                  value={config.model}
-                  onChange={(e) => setConfig({ ...config, model: e.target.value })}
-                >
-                  {availableModels.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.tag || m.id})
-                    </option>
-                  ))}
-                </select>
-                {availableModels.find((m) => m.id === config.model)?.description && (
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    {availableModels.find((m) => m.id === config.model)?.description}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Mức Độ Suy Luận Nâng Cao Mặc Định (Chuẩn Google Gemini) */}
-            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Brain size={14} className="text-indigo-600 dark:text-indigo-400" />
-                Mức Độ Suy Luận Nâng Cao Mặc Định (Reasoning Effort):
-              </label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {REASONING_LEVELS.map((lvl) => {
-                  const isSelected = (config.reasoningLevel || "low") === lvl.id;
-                  return (
-                    <div
-                      key={lvl.id}
-                      onClick={() => handleSelectReasoning(lvl.id)}
-                      className={`cursor-pointer p-3 rounded-xl border text-xs transition-all ${
-                        isSelected
-                          ? "border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-200 font-semibold ring-1 ring-indigo-500/20"
-                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm">{lvl.title}</span>
-                        {isSelected ? (
-                          <Check size={14} className="text-indigo-600 dark:text-indigo-400 font-bold" />
-                        ) : (
-                          <span className="text-[10px] text-slate-400 font-mono">{lvl.latency}</span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-500 font-normal mt-0.5">
-                        {lvl.subtitle}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-2 leading-relaxed">
-                        {lvl.description}
-                      </div>
-                      <div className="mt-2 text-[10px] font-mono text-indigo-600 dark:text-indigo-400">
-                        Model: {lvl.model}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                <span>Khóa API Gateway (x-goog-api-key / Bearer)</span>
-                <span className="text-[11px] text-emerald-600 font-medium">Đã kích hoạt & Sẵn sàng</span>
-              </label>
-              <Input
-                type="text"
-                value={config.apiKey || ""}
-                onChange={(e) => setConfig({ ...config, apiKey: e.target.value })}
-                placeholder="gemi-..."
-                className="text-xs font-mono bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
-              />
-              <p className="text-[11px] text-slate-500">
-                Khóa API xác thực và phân tích chứng từ qua AI Gateway được lưu mã hóa an toàn trên máy chủ.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                System Prompt (Quy tắc & Schema bóc tách hóa đơn)
-              </label>
-              <textarea
-                rows={10}
-                value={config.systemPrompt}
-                onChange={(e) => setConfig({ ...config, systemPrompt: e.target.value })}
-                className="w-full text-xs font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              />
-            </div>
-
-            <div className="pt-2 flex justify-end gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs"
-                onClick={() => setConfig(DEFAULT_AI_CONFIG)}
-              >
-                Khôi phục mặc định
-              </Button>
-              <Button
-                size="sm"
-                disabled={isSavingServer}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5"
-                onClick={handleSaveConfig}
-              >
-                {isSavingServer ? (
-                  <>
-                    <RefreshCw size={14} className="animate-spin" /> Đang lưu máy chủ...
-                  </>
-                ) : (
-                  <>
-                    <Check size={14} /> Lưu cấu hình Gateway lên máy chủ
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {/* MODAL: SIDE-BY-SIDE REVIEW & GROUND TRUTH ANNOTATION */}

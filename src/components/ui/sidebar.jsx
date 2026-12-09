@@ -138,11 +138,11 @@ export const SidebarHeader = () => {
   return (
     <div className="h-[72px] px-4 flex items-center justify-between border-b border-slate-100 select-none">
       <div className="flex items-center gap-3 overflow-hidden">
-        <div className="relative flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-sky-500/20 shrink-0">
+        <div className="relative flex items-center justify-center w-11 h-11 rounded-2xl shadow-lg shadow-blue-600/20 shrink-0">
           <img
             src={images.icon}
             alt="Biểu tượng Trợ Lý Tài Chính"
-            className="w-6 h-6 object-contain drop-shadow"
+            className="w-11 h-11 rounded-2xl object-cover"
             onError={(e) => {
               e.currentTarget.style.display = "none";
             }}

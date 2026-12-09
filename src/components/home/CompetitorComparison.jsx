@@ -1,4 +1,5 @@
 import { Check, X, Minus, Sparkles, Shield, Zap, FileSpreadsheet, Smartphone, BookOpen } from "lucide-react";
+import images from "../../assets/image";
 
 const COMPARISON_ROWS = [
   {
@@ -9,11 +10,11 @@ const COMPARISON_ROWS = [
     manual: { status: "none", text: "Phải tự nhìn hóa đơn và gõ tay từng khoản chi" },
   },
   {
-    feature: "Chia tiền nhóm & Tạo mã VietQR trả nợ",
-    subtitle: "Tính toán số tiền từng người, chia đều hoặc theo tỷ lệ linh hoạt",
-    tltc: { status: "full", text: "Tự tính bù trừ ít lần chuyển nhất + có mã VietQR quét trả ngay" },
-    otherApps: { status: "partial", text: "Chỉ tính số tiền, phải tự hỏi số tài khoản và tự nhập tiền chuyển" },
-    manual: { status: "none", text: "Dễ tính nhầm, phải nhắn tin qua lại nhiều lần để chốt tiền" },
+    feature: "Quản lý quỹ nhóm tách biệt & Chia tiền VietQR",
+    subtitle: "Tạo nhiều quỹ (lớp, team) tách biệt số dư, theo dõi ai đã nộp và chia tiền linh hoạt",
+    tltc: { status: "full", text: "Mỗi quỹ số dư riêng không cộng dồn + theo dõi đã nộp & có mã VietQR 1 chạm" },
+    otherApps: { status: "partial", text: "Chỉ ghi chia tiền đơn lẻ, thiếu theo dõi tiến độ đóng quỹ từng thành viên" },
+    manual: { status: "none", text: "Dễ tính nhầm, lẫn số dư cá nhân và phải dò tin nhắn để đối chiếu đóng quỹ" },
   },
   {
     feature: "Quản lý ngân sách & Hạn mức chi tiêu",
@@ -62,14 +63,13 @@ const COMPARISON_ROWS = [
 export default function CompetitorComparison() {
   return (
     <section id="comparison" className="relative overflow-hidden bg-slate-50/70 py-20 sm:py-28 text-slate-900 border-t border-slate-200/80">
-      {/* Background soft ambient glow */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[500px] w-[750px] rounded-full bg-blue-100/40 blur-[130px]" />
-      </div>
 
-      <div className="relative z-10 mx-auto max-w-[1400px] px-4 sm:px-8 lg:px-10">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-8 lg:px-12 relative z-10">
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            SO SÁNH GIẢI PHÁP
+          </span>
           <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-[2.65rem] text-slate-950 title-3d">
             Tại Sao Nên Chọn Trợ Lý Tài Chính?
           </h2>
@@ -94,9 +94,13 @@ export default function CompetitorComparison() {
                 {/* Trợ Lý Tài Chính Column Header - Highlighted */}
                 <th className="py-4 px-4 bg-gradient-to-b from-blue-50/90 to-blue-100/40 border-x border-blue-200/60 w-[26%] text-blue-900 font-black">
                   <div className="flex items-center gap-2">
-                    <span className="grid h-6 w-6 place-items-center rounded-md bg-blue-600 text-white font-extrabold text-xs shadow-xs">
-                      TL
-                    </span>
+                    <img
+                      src={images.logo}
+                      width={512}
+                      height={512}
+                      alt=""
+                      className="h-7 w-7 shrink-0 object-contain drop-shadow-xs"
+                    />
                     <span className="text-sm">Trợ Lý Tài Chính</span>
                   </div>
                   <div className="text-[11px] font-bold text-emerald-600 mt-1 uppercase tracking-wider">

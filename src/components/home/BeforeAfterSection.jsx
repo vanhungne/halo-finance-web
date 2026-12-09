@@ -18,6 +18,13 @@ const COMPARISONS = [
     afterDescription: ["Xem lịch sử, phân tích thu chi và tiến độ ngân sách từ các khoản đã ghi nhận.", "View transaction history, spending insights and budget progress from your records."],
   },
   {
+    id: "group-funds",
+    before: ["Thu quỹ nhóm rời rạc dễ sót người nộp", "Track group funds in messy spreadsheets"],
+    beforeDescription: ["Ghi nhận ai đã đóng, ai còn thiếu qua Zalo hay Excel dễ thất lạc và dễ cộng nhầm với tiền cá nhân.", "Checking who paid class or team dues in chat logs risks errors and mixing personal cash."],
+    after: ["Quản lý quỹ nhóm tách biệt, rõ từng người", "Isolated group funds with per-member status"],
+    afterDescription: ["Mỗi quỹ quản lý số dư và thu chi riêng biệt không cộng dồn; thấy ngay ai đã nộp, chưa nộp theo định mức.", "Each fund tracks its own balance separately, showing exact paid and pending member status at a glance."],
+  },
+  {
     id: "group-balances",
     before: ["Chia tiền qua nhiều tin nhắn", "Split expenses across message threads"],
     beforeDescription: ["Ai trả hộ, ai còn thiếu? Mỗi lần quyết toán lại phải dò cuộc trò chuyện.", "Who paid for whom, and who still owes? Settlement means searching the conversation again."],
@@ -50,6 +57,9 @@ export default function BeforeAfterSection() {
     <section id="before-after" className="before-after" aria-labelledby="before-after-title">
       <div className="before-after__container">
         <div className="before-after__intro">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            {languageIndex ? "WHY SWITCH" : "HIỆU QUẢ THỰC TẾ"}
+          </span>
           <h2 id="before-after-title" className="text-3xl sm:text-4xl lg:text-[2.65rem] font-black tracking-tight text-slate-950 title-3d">
             {languageIndex ? "A clearer view of your everyday finances" : "Tài chính mỗi ngày, rõ ràng hơn"}
           </h2>

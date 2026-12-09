@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import images from "../../assets/image.js";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import BrandLogo from "../common/BrandLogo.jsx";
 
 const getFooterColumns = (isEn) => [
   {
@@ -128,12 +129,7 @@ export default function Footer({ onOpenQr }) {
           {/* Brand Info & Social Links (Span 7 on Desktop) */}
           <div className="lg:col-span-7 flex flex-col gap-5">
             <Link to="/" className="flex items-center gap-2.5 w-fit group">
-              <img
-                src={images.logo}
-                width={2084} height={440}
-                alt="Trợ Lý Tài Chính"
-                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-              />
+              <BrandLogo variant="footer" coinSrc={images.logo} />
             </Link>
 
             <p className="max-w-xl text-sm leading-relaxed text-white/60">

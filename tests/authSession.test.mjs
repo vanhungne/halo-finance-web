@@ -292,3 +292,34 @@ test("a refresh refusal from an old request cannot broadcast401 authority denial
   assert.ok(axios.isCancel(result.error)); assert.equal(result.error.response, undefined);
   assert.equal(session.getSnapshot().auth.userId, "admin-b");
 });
+
+test("acceptOAuthPair rotates URL-borne credentials once and establishes Admin authority", async () => {
+  const initial = pair("admin-google", "epoch-g1", "Admin");
+  const rotated = pair("admin-google", "epoch-g1", "Admin");
+  let refreshCalls = 0;
+  const { session, storage } = harness(async ({ kind, data }) => {
+    assert.equal(kind, "refresh");
+    assert.equal(data.refreshToken, initial.refreshToken);
+    refreshCalls++;
+    return rotated;
+  });
+  const auth = await session.acceptOAuthPair(initial);
+  assert.equal(refreshCalls, 1);
+  assert.equal(auth.userId, "admin-google");
+  assert.equal(session.getSnapshot().refreshToken, rotated.refreshToken);
+  assert.equal(JSON.parse(storage.getItem(SESSION_STORAGE_KEY)).refreshToken, rotated.refreshToken);
+});
+
+test("acceptOAuthPair rejects non-Admin OAuth accounts without persisting credentials", async () => {
+  const memberPair = pair("member-google", "epoch-m1", "Member");
+  let refreshCalls = 0;
+  const { session, storage } = harness(async () => {
+    refreshCalls++;
+    return pair();
+  });
+  const result = await observe(session.acceptOAuthPair(memberPair));
+  assert.equal(result.error.code, "AUTH_ADMIN_REQUIRED");
+  assert.equal(refreshCalls, 0);
+  assert.equal(session.getSnapshot().auth, null);
+  assert.equal(JSON.parse(storage.getItem(SESSION_STORAGE_KEY)).accessToken, undefined);
+});

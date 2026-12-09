@@ -42,17 +42,17 @@ const SIMULATOR_SCREENS = [
   },
   {
     id: "group-vietqr",
-    tabTitle: "Chia Tiền VietQR",
-    tabSubtitle: "Quyết toán 1 chạm",
+    tabTitle: "Quỹ Nhóm & Chia Tiền",
+    tabSubtitle: "Số dư tách biệt",
     icon: Users2,
-    badge: "Tính năng Hot",
-    tagline: "Đi ăn, du lịch cùng bạn bè — tự động tính ai nợ ai và tạo mã VietQR",
+    badge: "Quản lý quỹ nhóm",
+    tagline: "Quản lý quỹ nhóm minh bạch từng đồng & chia tiền VietQR 1 chạm",
     description:
-      "Tạm biệt những bảng tính Excel phức tạp khi đi chơi nhóm. Trợ Lý Tài Chính tối ưu số lần chuyển khoản giữa các thành viên, tự sinh mã VietQR với đúng số tiền và nội dung để thanh toán tức thì.",
+      "Tạo quỹ lớp, quỹ team hoặc nhóm du lịch với số dư và thu chi riêng biệt không cộng dồn. Theo dõi ngay ai đã nộp, ai chưa nộp theo định mức và tối ưu lượt chuyển khoản VietQR tức thì.",
     highlights: [
-      "Tối ưu thuật toán chia tiền ít lần chuyển nhất",
-      "Tạo mã VietQR quét app ngân hàng trả ngay",
-      "Quản lý quỹ nhóm và quỹ gia đình minh bạch",
+      "Mỗi quỹ quản lý số dư & thu chi riêng biệt, không cộng dồn",
+      "Theo dõi danh sách thành viên đã nộp / chưa nộp tức thì",
+      "Tối ưu chia tiền ít lượt chuyển & tạo mã VietQR 1 chạm",
     ],
     screenType: "group",
   },
@@ -376,16 +376,19 @@ export default function AppInteractiveSimulator({ onOpenQr }) {
                         className="space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-500">Chi Tiêu Nhóm</span>
+                          <span className="text-xs font-bold text-slate-500">Quản Lý Quỹ Nhóm</span>
                           <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                            4 thành viên
+                            Tách biệt số dư
                           </span>
                         </div>
 
                         <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-3.5 text-white shadow-sm">
-                          <p className="text-[11px] text-blue-100 font-medium">Du Lịch Phú Quốc 2026</p>
-                          <p className="text-xl font-black mt-1">9.600.000 đ</p>
-                          <p className="text-[10px] text-blue-200 mt-0.5">Bình quân: 2.400.000 đ / người</p>
+                          <div className="flex items-center justify-between">
+                            <p className="text-[11px] text-blue-100 font-medium">Quỹ lớp 12D • Tách biệt thu chi</p>
+                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-bold">18/30 đã nộp</span>
+                          </div>
+                          <p className="text-xl font-black mt-1">5.650.000 đ</p>
+                          <p className="text-[10px] text-blue-200 mt-0.5">Định mức: 500.000 đ / người • Không cộng dồn</p>
                         </div>
 
                         {/* Settlement breakdown */}

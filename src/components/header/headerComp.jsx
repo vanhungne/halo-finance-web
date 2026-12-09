@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import images from "../../assets/image.js";
 import QrDownloadModal from "../home/QrDownloadModal.jsx";
 import TopAnnouncementBar from "../home/TopAnnouncementBar.jsx";
+import BrandLogo from "../common/BrandLogo.jsx";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import LanguageSwitcher from "../common/LanguageSwitcher.jsx";
 import MobileNavigation from "./MobileNavigation.jsx";
@@ -55,7 +56,7 @@ const itemVariants = {
 // Mega Menu Definitions - FinTech Architecture
 const SOLUTION_ITEMS = [
   { segment: "personal", icon: User, title: "Cá nhân", titleEn: "Personal", descEn: "Track income, spending, budgets and savings goals.", desc: "Ghi thu chi, theo dõi ví, ngân sách và mục tiêu tiết kiệm", href: "#solutions", color: "bg-blue-50 text-blue-600" },
-  { segment: "group", icon: Users2, title: "Nhóm", titleEn: "Groups", descEn: "Record shared expenses, split costs and follow repayments.", desc: "Ghi khoản chung, chia tiền và theo dõi hoàn trả", href: "#solutions", color: "bg-emerald-50 text-emerald-600" },
+  { segment: "group", icon: Users2, title: "Quỹ nhóm & Chia tiền", titleEn: "Group Funds & Split", descEn: "Run isolated group funds, track contributions and split bills via VietQR.", desc: "Quản lý quỹ nhóm tách biệt, theo dõi đã nộp và chia tiền VietQR", href: "#solutions", color: "bg-emerald-50 text-emerald-600" },
   { segment: "business", icon: Briefcase, title: "Kinh doanh", titleEn: "Business", descEn: "Manage companies, projects, income, expenses and reports.", desc: "Quản lý công ty, dự án, thu chi và báo cáo", href: "#solutions", color: "bg-indigo-50 text-indigo-600" },
 ];
 
@@ -194,15 +195,15 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
 
   return (
     <>
-      {/* Top 100% Free Announcement Marquee in #E96C42 */}
+      {/* Top Fintech Navy Announcement Marquee */}
       {!hideAnnouncement && <TopAnnouncementBar />}
 
       {/* Main Dean Studio Style Sticky Header */}
       <header
         ref={headerRef}
         className={`sticky top-0 z-50 w-full transition-all duration-300 ${scrolled
-            ? "border-b border-slate-200/90 bg-white/95 shadow-sm backdrop-blur-2xl"
-            : "border-b border-slate-200/60 bg-white/80 backdrop-blur-xl"
+          ? "border-b border-slate-200/90 bg-white/95 shadow-sm backdrop-blur-2xl"
+          : "border-b border-slate-200/60 bg-white/80 backdrop-blur-xl"
           }`}
       >
         <div className="mx-auto flex h-16 lg:h-[68px] w-full max-w-screen-2xl items-center justify-between px-4 sm:px-8 lg:px-12">
@@ -217,23 +218,10 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              className="group flex items-center shrink-0 gap-3"
+              className="group flex items-center shrink-0"
               aria-label="Trợ Lý Tài Chính - Trang chủ"
             >
-              <img
-                src={images.logo}
-                width={2084} height={440}
-                alt="Trợ Lý Tài Chính"
-                className="h-8 sm:h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-              />
-              <div className="hidden sm:flex flex-col border-l border-slate-200/90 pl-3 leading-tight">
-                <span className="text-[12px] font-black tracking-tight text-slate-900 uppercase">
-                  TRỢ LÝ TÀI CHÍNH
-                </span>
-                <span className="text-[9px] font-bold text-blue-600 tracking-wider uppercase">
-                  Sổ Thu Chi & Hóa Đơn AI
-                </span>
-              </div>
+              <BrandLogo variant="header" />
             </Link>
           </div>
 
@@ -255,7 +243,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
             >
               <span className="relative">
                 {nav.features || "Tính năng"}
-                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-blue-600 transition-all duration-200 group-hover/nav:w-full" />
+                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-[#0065C9] transition-all duration-200 group-hover/nav:w-full" />
               </span>
             </a>
 
@@ -275,23 +263,23 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
               aria-haspopup="true"
               aria-expanded={activeDropdown === "solutions"}
               className={`group/nav relative flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer ${activeDropdown === "solutions"
-                  ? "text-slate-900 font-semibold"
-                  : "text-slate-600 hover:text-slate-900"
+                ? "text-slate-900 font-semibold"
+                : "text-slate-600 hover:text-slate-900"
                 }`}
             >
               <span className="relative">
                 {nav.solutions || "Giải pháp"}
                 <span
-                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-blue-600 transition-all duration-200 ${activeDropdown === "solutions"
-                      ? "w-full"
-                      : "w-0 group-hover/nav:w-full"
+                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-[#0065C9] transition-all duration-200 ${activeDropdown === "solutions"
+                    ? "w-full"
+                    : "w-0 group-hover/nav:w-full"
                     }`}
                 />
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-200 ${activeDropdown === "solutions"
-                    ? "rotate-180 text-blue-600"
-                    : "text-slate-400"
+                  ? "rotate-180 text-[#0065C9]"
+                  : "text-slate-400"
                   }`}
               />
             </button>
@@ -309,23 +297,23 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
               aria-haspopup="true"
               aria-expanded={activeDropdown === "tools"}
               className={`group/nav relative flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer ${activeDropdown === "tools"
-                  ? "text-slate-900 font-semibold"
-                  : "text-slate-600 hover:text-slate-900"
+                ? "text-slate-900 font-semibold"
+                : "text-slate-600 hover:text-slate-900"
                 }`}
             >
               <span className="relative">
                 {nav.tools || "Công cụ tính"}
                 <span
-                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-blue-600 transition-all duration-200 ${activeDropdown === "tools"
-                      ? "w-full"
-                      : "w-0 group-hover/nav:w-full"
+                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-[#0065C9] transition-all duration-200 ${activeDropdown === "tools"
+                    ? "w-full"
+                    : "w-0 group-hover/nav:w-full"
                     }`}
                 />
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-200 ${activeDropdown === "tools"
-                    ? "rotate-180 text-blue-600"
-                    : "text-slate-400"
+                  ? "rotate-180 text-[#0065C9]"
+                  : "text-slate-400"
                   }`}
               />
             </button>
@@ -338,7 +326,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
             >
               <span className="relative">
                 {isEnglish ? "Split Bills" : "Chia tiền nhóm"}
-                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-blue-600 transition-all duration-200 group-hover/nav:w-full" />
+                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-[#0065C9] transition-all duration-200 group-hover/nav:w-full" />
               </span>
             </Link>
 
@@ -350,7 +338,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
             >
               <span className="relative">
                 {nav.comparison || "So sánh"}
-                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-blue-600 transition-all duration-200 group-hover/nav:w-full" />
+                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-[#0065C9] transition-all duration-200 group-hover/nav:w-full" />
               </span>
             </a>
 
@@ -386,23 +374,23 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
               aria-haspopup="true"
               aria-expanded={activeDropdown === "resources"}
               className={`group/nav relative flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer ${activeDropdown === "resources"
-                  ? "text-slate-900 font-semibold"
-                  : "text-slate-600 hover:text-slate-900"
+                ? "text-slate-900 font-semibold"
+                : "text-slate-600 hover:text-slate-900"
                 }`}
             >
               <span className="relative">
                 {nav.resources || "Tài nguyên"}
                 <span
-                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-blue-600 transition-all duration-200 ${activeDropdown === "resources"
-                      ? "w-full"
-                      : "w-0 group-hover/nav:w-full"
+                  className={`pointer-events-none absolute -bottom-1 left-1/2 h-0.5 -translate-x-1/2 rounded-full bg-[#0065C9] transition-all duration-200 ${activeDropdown === "resources"
+                    ? "w-full"
+                    : "w-0 group-hover/nav:w-full"
                     }`}
                 />
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-200 ${activeDropdown === "resources"
-                    ? "rotate-180 text-blue-600"
-                    : "text-slate-400"
+                  ? "rotate-180 text-[#0065C9]"
+                  : "text-slate-400"
                   }`}
               />
             </button>
@@ -451,8 +439,8 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
                 activeDropdown === 'tools'
                   ? { left: '50%', transform: 'translateX(-50%)', "--menu-top": `${menuTop}px` }
                   : leftEdge != null
-                  ? { left: leftEdge, "--menu-top": `${menuTop}px` }
-                  : { left: anchorX, transform: "translateX(-50%)", "--menu-top": `${menuTop}px` }
+                    ? { left: leftEdge, "--menu-top": `${menuTop}px` }
+                    : { left: anchorX, transform: "translateX(-50%)", "--menu-top": `${menuTop}px` }
               }
               onMouseEnter={clearCloseTimer}
               onMouseLeave={scheduleClose}

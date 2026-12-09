@@ -12,8 +12,8 @@ import { getExpenseCategory, getGroupExpenses, getBalances, formatMoney } from '
 import GroupEmptyState from './GroupEmptyState';
 
 const CATEGORY_COLORS = {
-  food: '#f59e0b',
-  coffee: '#f97316',
+  food: '#eab308',
+  coffee: '#06b6d4',
   transport: '#3b82f6',
   hotel: '#6366f1',
   ticket: '#a855f7',
@@ -146,15 +146,15 @@ export default function StatsTab({ group }) {
       {/* 4 Smart Insight Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Top Payer */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/60 border border-amber-200/80 shadow-xs">
-          <div className="flex items-center justify-between text-amber-800 mb-2">
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-50/70 border border-sky-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-sky-800 mb-2">
             <span className="text-xs font-semibold">Người gánh team</span>
-            <Flame className="w-4 h-4 text-amber-600" />
+            <Flame className="w-4 h-4 text-sky-600" />
           </div>
           <div className="text-base font-bold text-slate-900 truncate">
             {topPayer ? topPayer.name : 'Chưa có'}
           </div>
-          <div className="text-xs text-amber-700 font-medium mt-0.5">
+          <div className="text-xs text-sky-700 font-medium mt-0.5">
             {topPayer ? `Đã chi: ${formatMoney(topPayer.paid, currency)}` : '0 đ'}
           </div>
         </div>
