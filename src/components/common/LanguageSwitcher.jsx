@@ -156,9 +156,9 @@ export default function LanguageSwitcher({ variant = "header", className = "" })
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Chọn ngôn ngữ"
         title={lang === "vi" ? "Ngôn ngữ: Tiếng Việt" : "Language: English"}
-        className="p-2 rounded-full text-slate-600 hover:text-blue-600 hover:bg-slate-100/80 active:bg-slate-200/80 border-0 outline-none transition-colors cursor-pointer flex items-center justify-center"
+        className="p-2 rounded-full text-slate-700 hover:text-[#087C9C] hover:bg-white/50 active:bg-white/70 border-0 outline-none transition-colors cursor-pointer flex items-center justify-center"
       >
-        <Globe className="w-4.5 h-4.5 text-slate-700 hover:text-blue-600 transition-colors" />
+        <Globe className="w-4.5 h-4.5 transition-colors" />
       </button>
 
       {/* Language Selection Dropdown */}

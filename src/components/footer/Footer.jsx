@@ -39,7 +39,7 @@ const getFooterColumns = (isEn) => [
     title: isEn ? "Support" : "Hỗ trợ",
     links: [
       { label: isEn ? "Help Center (FAQ)" : "Câu hỏi thường gặp", href: "#faq" },
-      { label: isEn ? "Contact Support" : "Liên hệ hỗ trợ", href: "tel:19006868" },
+      { label: isEn ? "Contact Support" : "Liên hệ hỗ trợ", href: "tel:0901670386" },
       { label: isEn ? "Feedback & Bug Report" : "Báo lỗi & góp ý", href: "mailto:contact@trolytaichinh.vn" },
       { label: isEn ? "User Community" : "Cộng đồng người dùng", href: "#reviews" },
     ],
@@ -169,16 +169,16 @@ export default function Footer({ onOpenQr }) {
             <div className="flex flex-col gap-1 text-xs">
               <div className="flex items-center gap-1.5 text-blue-400 font-semibold tracking-wide">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span>{isEnglish ? "HCMC Office:" : "VP. HCM:"}</span>
+                <span>{isEnglish ? "Ho Chi Minh City Office:" : "Văn phòng Thành phố Hồ Chí Minh:"}</span>
               </div>
               <a
-                href="tel:+84896691313"
+                href="tel:0901670386"
                 className="text-base sm:text-lg font-bold text-white hover:text-blue-400 transition-colors tracking-tight w-fit my-0.5"
               >
-                (+84) 896 69 1313
+                0901670386
               </a>
               <p className="text-white/60 leading-relaxed max-w-sm">
-                Tầng 2, Tòa Jasmine 1, Hà Đô Centrosa Garden, 200 Đường 3/2, Phường Hòa Hưng, TP.HCM
+                Số 25 đường D12, Khu phố 36, Phường Phước Long, Thành phố Hồ Chí Minh, Việt Nam
               </p>
             </div>
 
