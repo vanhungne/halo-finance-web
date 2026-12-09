@@ -33,7 +33,7 @@ export default function AdminHeader() {
     checking: false,
     healthy: null,
     latencyMs: null,
-    model: "gemini-3.7-flash",
+    model: "gemini-3.5-flash-lite",
     message: "Chưa kiểm tra",
   });
   const [showGatewayPopover, setShowGatewayPopover] = useState(false);
@@ -62,7 +62,7 @@ export default function AdminHeader() {
         checking: false,
         healthy: false,
         latencyMs: null,
-        model: "gemini-3.7-flash",
+        model: "gemini-3.5-flash-lite",
         message: "Lỗi kết nối",
       });
     }

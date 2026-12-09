@@ -1,11 +1,6 @@
-import React from "react";
 import {
-  Wallet,
   Users,
-  Briefcase,
-  Sparkles,
   QrCode,
-  Receipt,
   PiggyBank,
   TrendingUp,
   ShieldCheck,
@@ -13,9 +8,9 @@ import {
   FileSpreadsheet,
   Coins,
   ScanLine,
-  Percent,
 } from "lucide-react";
 import images from "../../assets/image";
+import GroupFundShowcaseMockup from "./GroupFundShowcaseMockup";
 import { useLanguage } from "../../contexts/LanguageContext";
 
 export default function CoreSolutionsShowcase() {
@@ -23,14 +18,7 @@ export default function CoreSolutionsShowcase() {
 
   return (
     <div id="solutions" className="relative bg-white text-slate-900 overflow-hidden">
-      {/* Background Subtle Ambient Gradients */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-[5%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-blue-50/50 via-sky-50/20 to-transparent blur-3xl opacity-70" />
-        <div className="absolute top-[40%] right-[5%] w-[600px] h-[600px] bg-purple-50/40 blur-3xl rounded-full" />
-        <div className="absolute top-[75%] left-[5%] w-[600px] h-[600px] bg-emerald-50/40 blur-3xl rounded-full" />
-      </div>
-
-      <div className="mx-auto max-w-[1360px] px-4 sm:px-8 lg:px-12 py-16 sm:py-24 space-y-24 sm:space-y-32">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-8 lg:px-12 py-16 sm:py-24 space-y-20 sm:space-y-28">
 
         {/* ================================================================= */}
         {/* PHẦN 1: QUẢN LÝ TÀI CHÍNH CÁ NHÂN (Ảnh Trái - Thông Tin Phải)      */}
@@ -38,49 +26,36 @@ export default function CoreSolutionsShowcase() {
         <section
           id="solutions-personal"
           aria-labelledby="title-personal"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
         >
           {/* CỘT HÌNH ẢNH MOBILE HERO (BÊN TRÁI) */}
-          <div className="order-2 lg:order-1 lg:col-span-5 flex justify-center relative">
-            {/* Ambient Lighting Behind Phone */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-blue-400/25 via-sky-300/20 to-transparent blur-3xl rounded-full scale-90 -z-10" />
+          <div className="order-2 lg:order-1 lg:col-span-5">
+            <div className="relative rounded-2xl border border-slate-200/80 bg-[#F4F7FB] px-5 py-7 sm:px-8 sm:py-9 flex flex-col items-center justify-center">
+              <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-800 shadow-2xs">
+                  <span className="font-extrabold text-[#0065C9]">AI</span>
+                  <span>Highlands Coffee • 65.000đ</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-700">
+                  <PiggyBank className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>+2.500.000đ (72%)</span>
+                </span>
+              </div>
 
-            {/* Floating Badge 1 (Top Left) */}
-            <div className="hidden sm:flex absolute -top-3 -left-4 sm:-left-8 z-30 items-center gap-2 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg shadow-blue-500/10">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-100 text-emerald-700 text-xs font-black">
-                AI
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-slate-500 font-medium">Bóc tách hóa đơn</p>
-                <p className="text-xs font-bold text-slate-900">Highlands Coffee • 65.000đ</p>
-              </div>
-            </div>
-
-            {/* Floating Badge 2 (Bottom Right) */}
-            <div className="hidden sm:flex absolute -bottom-3 -right-4 sm:-right-6 z-30 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg shadow-blue-500/10">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-blue-100 text-blue-700">
-                <PiggyBank className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-slate-500 font-medium">Tiết kiệm mục tiêu</p>
-                <p className="text-xs font-bold text-emerald-600">Đạt 72% (+2.500.000đ)</p>
-              </div>
-            </div>
-
-            {/* Hero Mobile Image */}
-            <div className="relative z-10 w-full flex items-center justify-center py-4">
               <img
                 src={images.mockupPersonal}
                 alt="Giao diện Quản lý thu chi cá nhân trên Trợ Lý Tài Chính"
-                className="w-auto h-auto max-h-[460px] sm:max-h-[520px] max-w-[280px] sm:max-w-[340px] md:max-w-[380px] object-contain block drop-shadow-[0_20px_50px_rgba(2,132,199,0.22)] transition-transform duration-300 hover:scale-[1.02]"
+                className="w-auto h-auto max-h-[430px] sm:max-h-[470px] max-w-[270px] sm:max-w-[320px] object-contain block drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)]"
                 loading="lazy"
               />
             </div>
           </div>
 
           {/* CỘT THÔNG TIN (BÊN PHẢI) */}
-          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col justify-center space-y-6">
-            {/* Tiêu Đề 3D */}
+          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col justify-center space-y-5">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+              {isEnglish ? "PERSONAL FINANCE" : "GIẢI PHÁP CÁ NHÂN"}
+            </span>
             <h2
               id="title-personal"
               className="title-3d text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-slate-950 tracking-tight leading-[1.18]"
@@ -163,21 +138,25 @@ export default function CoreSolutionsShowcase() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center"
         >
           {/* CỘT THÔNG TIN (BÊN TRÁI - SO LE) */}
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-            {/* Tiêu Đề 3D */}
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#0065C9]/20 bg-[#EEF5FF] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0065C9]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isEnglish ? "FEATURED • GROUP FUNDS & SPLITS" : "TRỌNG TÂM • QUẢN LÝ QUỸ NHÓM"}</span>
+            </div>
+            {/* Tiêu Đề */}
             <h2
               id="title-group"
               className="title-3d text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-slate-950 tracking-tight leading-[1.18]"
             >
               {isEnglish ? (
                 <>
-                  Shared group expenses. <br className="hidden sm:inline" />
-                  Who pays whom, settled in seconds.
+                  Group funds & shared expenses. <br className="hidden sm:inline" />
+                  Isolated balances, clear contributions.
                 </>
               ) : (
                 <>
-                  Chia tiền nhóm & Quỹ chung. <br className="hidden sm:inline" />
-                  Ai trả bao nhiêu, <span className="inline-block">tính ngay chớp mắt.</span>
+                  Quản lý quỹ nhóm & Chia tiền. <br className="hidden sm:inline" />
+                  Tách biệt số dư, <span className="inline-block">minh bạch từng thành viên.</span>
                 </>
               )}
             </h2>
@@ -185,37 +164,51 @@ export default function CoreSolutionsShowcase() {
             {/* Mô Tả Dẫn Dắt */}
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl font-normal">
               {isEnglish
-                ? "Eliminate the spreadsheet nightmare after holidays, dinner parties, and shared apartments. Automatically calculate net debts and generate instant 1-tap VietQR codes to settle up effortlessly."
-                : "Giải quyết triệt để nỗi ám ảnh tính toán sau mỗi chuyến du lịch, tiệc tùng hay tiền phòng trọ. Hệ thống tự động cân đối ai nợ ai và tạo mã VietQR thanh toán chỉ với 1 chạm mà không cần dò lịch sử chat."}
+                ? "Built for class funds, clubs, teams, families and group trips. Each fund keeps an isolated balance and cash-flow ledger without commingling—see who has paid or still owes at a glance, record sponsors, and settle bills via 1-tap VietQR."
+                : "Giải pháp chuyên biệt cho quỹ lớp, quỹ team, câu lạc bộ, gia đình và những chuyến đi chung. Mỗi quỹ quản lý số dư và thu chi riêng biệt không cộng dồn — theo dõi rõ ai đã nộp, chưa nộp theo định mức, ghi nhận nhà tài trợ và thanh toán VietQR chỉ 1 chạm."}
             </p>
 
-            {/* 3 Tính Năng Cốt Lõi (Dính nhau, Không bo góc, Icon ngang hàng Title, Title nhỏ lại) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 border border-slate-200 bg-white pt-0">
-              <div className="p-3.5 sm:p-4 border-b sm:border-b-0 sm:border-r border-slate-200 transition-colors hover:bg-slate-50/70">
+            {/* 4 Tính Năng Cốt Lõi (Lưới 2x2 dính nhau, Không bo góc) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 border border-slate-200 bg-white pt-0">
+              <div className="p-3.5 sm:p-4 border-b sm:border-r border-slate-200 transition-colors hover:bg-slate-50/70">
                 <div className="flex items-center gap-1.5 mb-1.5">
-                  <Coins className="w-3.5 h-3.5 shrink-0 text-slate-800" />
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-slate-800" />
                   <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "Optimal Net Settlement" : "Thuật toán rút gọn nợ"}
+                    {isEnglish ? "Isolated Fund Balances" : "Quỹ nhóm tách biệt 100%"}
                   </span>
                 </div>
                 <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
                   {isEnglish
-                    ? "Eliminates multi-hop transfers. Minimizes repayments into the fewest direct transactions."
-                    : "Tự triệt tiêu các khoản bù trừ nợ qua lại, chỉ giữ lại số lượt chuyển tiền ít nhất trong nhóm."}
+                    ? "Every fund keeps its own balance and income/expense ledger—never commingled across groups or personal wallets."
+                    : "Mỗi quỹ (quỹ lớp, quỹ team, gia đình) quản lý số dư và thu chi riêng biệt, tuyệt đối không cộng dồn."}
+                </p>
+              </div>
+
+              <div className="p-3.5 sm:p-4 border-b border-slate-200 transition-colors hover:bg-slate-50/70">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <Users className="w-3.5 h-3.5 shrink-0 text-slate-800" />
+                  <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
+                    {isEnglish ? "Member Payment Progress" : "Theo dõi đã nộp từng người"}
+                  </span>
+                </div>
+                <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
+                  {isEnglish
+                    ? "Set per-member target dues and monitor real-time paid vs. unpaid member status effortlessly."
+                    : "Thiết lập định mức mỗi thành viên, thống kê tức thì ai đã nộp, còn thiếu và tiến độ thu quỹ."}
                 </p>
               </div>
 
               <div className="p-3.5 sm:p-4 border-b sm:border-b-0 sm:border-r border-slate-200 transition-colors hover:bg-slate-50/70">
                 <div className="flex items-center gap-1.5 mb-1.5">
-                  <Percent className="w-3.5 h-3.5 shrink-0 text-slate-800" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-slate-800" />
                   <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "Flexible Splitting" : "Đa phương thức chia tiền"}
+                    {isEnglish ? "Sponsors, Ledger & Exports" : "Thu chi, tài trợ & xuất sao kê"}
                   </span>
                 </div>
                 <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
                   {isEnglish
-                    ? "Split equally, by exact amount, percentages or custom dishes per person."
-                    : "Chia đều cho cả nhóm, chia theo người tham gia thực tế, theo tỷ lệ % hoặc số phần ăn riêng lẻ."}
+                    ? "Log fund receipts, sponsors and expenses with attachments, then export Excel/PDF summaries anytime."
+                    : "Ghi rõ từng khoản thu, chi, tiền tài trợ kèm ảnh chứng từ và xuất báo cáo Excel / PDF minh bạch."}
                 </p>
               </div>
 
@@ -223,13 +216,13 @@ export default function CoreSolutionsShowcase() {
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <QrCode className="w-3.5 h-3.5 shrink-0 text-slate-800" />
                   <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "VietQR 1-Tap Pay" : "VietQR thanh toán 1 chạm"}
+                    {isEnglish ? "Smart Split & VietQR 1-Tap" : "Chia tiền & VietQR 1 chạm"}
                   </span>
                 </div>
                 <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
                   {isEnglish
-                    ? "Dynamic QR with prefilled bank, amount and note for instant banking transfer."
-                    : "Tạo sẵn mã QR có sẵn STK, số tiền chính xác từng đồng và nội dung chuyển khoản rõ ràng."}
+                    ? "Minimize transfers automatically and generate prefilled VietQR codes for fund dues and trip settlements."
+                    : "Rút gọn nợ ít lượt chuyển nhất và sinh sẵn mã VietQR để thành viên đóng quỹ, trả tiền tức thì."}
                 </p>
               </div>
             </div>
@@ -237,41 +230,10 @@ export default function CoreSolutionsShowcase() {
 
           </div>
 
-          {/* CỘT HÌNH ẢNH MOBILE HERO (BÊN PHẢI - SO LE) */}
-          <div className="lg:col-span-5 flex justify-center relative">
-            {/* Ambient Lighting Behind Phone */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-purple-400/25 via-indigo-300/20 to-transparent blur-3xl rounded-full scale-90 -z-10" />
-
-            {/* Floating Badge 1 (Top Right) */}
-            <div className="hidden sm:flex absolute -top-3 -right-4 sm:-right-6 z-30 items-center gap-2 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg shadow-purple-500/10">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-100 text-indigo-700">
-                <QrCode className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-slate-500 font-medium">VietQR 1 Chạm</p>
-                <p className="text-xs font-bold text-slate-900">Quét app chuyển tiền ngay</p>
-              </div>
-            </div>
-
-            {/* Floating Badge 2 (Bottom Left) */}
-            <div className="hidden sm:flex absolute -bottom-3 -left-4 sm:-left-8 z-30 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg shadow-purple-500/10">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-purple-100 text-purple-700 text-xs font-black">
-                ⚖️
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-slate-500 font-medium">Thuật toán rút gọn nợ</p>
-                <p className="text-xs font-bold text-indigo-600">12 lượt chuyển → chỉ còn 3 lượt</p>
-              </div>
-            </div>
-
-            {/* Hero Mobile Image */}
-            <div className="relative z-10 w-full flex items-center justify-center py-4">
-              <img
-                src={images.mockupGroup}
-                alt="Giao diện Chia tiền nhóm & Quỹ chung trên Trợ Lý Tài Chính"
-                className="w-auto h-auto max-h-[460px] sm:max-h-[520px] max-w-[280px] sm:max-w-[340px] md:max-w-[380px] object-contain block drop-shadow-[0_20px_50px_rgba(127,34,254,0.22)] transition-transform duration-300 hover:scale-[1.02]"
-                loading="lazy"
-              />
+          {/* CỘT HÌNH ẢNH MOBILE HERO (BÊN PHẢI - TƯƠNG TÁC QUỸ NHÓM THẬT) */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F4F7FB] px-4 py-6 sm:px-6 sm:py-8">
+              <GroupFundShowcaseMockup />
             </div>
           </div>
         </section>
@@ -282,49 +244,36 @@ export default function CoreSolutionsShowcase() {
         <section
           id="solutions-business"
           aria-labelledby="title-business"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
         >
           {/* CỘT HÌNH ẢNH MOBILE HERO (BÊN TRÁI - SO LE) */}
-          <div className="order-2 lg:order-1 lg:col-span-5 flex justify-center relative">
-            {/* Ambient Lighting Behind Phone */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-400/25 via-teal-300/20 to-transparent blur-3xl rounded-full scale-90 -z-10" />
+          <div className="order-2 lg:order-1 lg:col-span-5">
+            <div className="relative rounded-2xl border border-slate-200/80 bg-[#F4F7FB] px-5 py-7 sm:px-8 sm:py-9 flex flex-col items-center justify-center">
+              <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-700">
+                  <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>+43.250.000đ (50.6%)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-800 shadow-2xs">
+                  <span className="font-bold text-[#0065C9]">✓</span>
+                  <span>Tạm ứng: 5.000.000đ</span>
+                </span>
+              </div>
 
-            {/* Floating Badge 1 (Top Left) */}
-            <div className="hidden sm:flex absolute -top-3 -left-4 sm:-left-8 z-30 items-center gap-2 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg shadow-emerald-500/10">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-slate-500 font-medium">Lợi nhuận ròng tháng</p>
-                <p className="text-xs font-bold text-emerald-600">+43.250.000đ (50.6%)</p>
-              </div>
-            </div>
-
-            {/* Floating Badge 2 (Bottom Right) */}
-            <div className="hidden sm:flex absolute -bottom-3 -right-4 sm:-right-6 z-30 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg shadow-emerald-500/10">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-teal-100 text-teal-700 text-xs font-black">
-                ✓
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-slate-500 font-medium">Tạm ứng nhân viên</p>
-                <p className="text-xs font-bold text-slate-900">Đã duyệt chi: 5.000.000đ</p>
-              </div>
-            </div>
-
-            {/* Hero Mobile Image */}
-            <div className="relative z-10 w-full flex items-center justify-center py-4">
               <img
                 src={images.mockupBusiness}
                 alt="Giao diện Dòng tiền kinh doanh & Dự án trên Trợ Lý Tài Chính"
-                className="w-auto h-auto max-h-[460px] sm:max-h-[520px] max-w-[280px] sm:max-w-[340px] md:max-w-[380px] object-contain block drop-shadow-[0_20px_50px_rgba(5,150,105,0.22)] transition-transform duration-300 hover:scale-[1.02]"
+                className="w-auto h-auto max-h-[430px] sm:max-h-[470px] max-w-[270px] sm:max-w-[320px] object-contain block drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)]"
                 loading="lazy"
               />
             </div>
           </div>
 
           {/* CỘT THÔNG TIN (BÊN PHẢI) */}
-          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col justify-center space-y-6">
-            {/* Tiêu Đề 3D */}
+          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col justify-center space-y-5">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+              {isEnglish ? "BUSINESS & PROJECTS" : "KINH DOANH & DỰ ÁN"}
+            </span>
             <h2
               id="title-business"
               className="title-3d text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-slate-950 tracking-tight leading-[1.18]"

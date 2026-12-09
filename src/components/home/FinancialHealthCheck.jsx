@@ -140,6 +140,9 @@ export default function FinancialHealthCheck() {
     <section id="health-check" className="py-20 sm:py-28 bg-slate-50/70 border-t border-slate-200/80" aria-labelledby="health-check-title">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12">
         <div className="financial-survey__intro">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            {isEnglish ? "SELF ASSESSMENT" : "ĐÁNH GIÁ SỨC KHỎE TÀI CHÍNH"}
+          </span>
           <h2 id="health-check-title" className="text-3xl sm:text-4xl lg:text-[2.65rem] font-black tracking-tight text-slate-950 title-3d">
             {copy.title}
           </h2>

@@ -31,6 +31,7 @@ export const RECEIPT_WARNING_CODES = {
   POSSIBLE_DUPLICATE: "POSSIBLE_DUPLICATE",
   INVALID_TAX_CODE: "INVALID_TAX_CODE",
   SUBMISSION_ANOMALY: "SUBMISSION_ANOMALY",
+  NOT_A_RECEIPT: "NOT_A_RECEIPT",
 };
 
 // Gemini structured-output schema. Fields that cannot be read are optional and
@@ -330,13 +331,16 @@ export const normalizeAndValidateReceipt = (raw = {}, context = {}) => {
   const legacyMerchant = typeof merchantRaw === "string" ? merchantRaw : "";
   const merchant = {
     name: read(merchantRaw, "name", "Name") || legacyMerchant || "",
-    taxCode: read(merchantRaw, "taxCode", "TaxCode") || "",
+    taxCode: read(merchantRaw, "taxCode", "TaxCode") || read(raw, "merchantTaxCode", "MerchantTaxCode") || "",
     address: read(merchantRaw, "address", "Address") || "",
     phone: read(merchantRaw, "phone", "Phone") || "",
   };
-  const transactionDate = normalizeDate(
-    read(documentRaw, "transactionDate", "TransactionDate") ?? read(raw, "transactionDate", "TransactionDate"),
-  );
+  const dateDefaulted = read(raw, "dateDefaulted", "DateDefaulted") === true;
+  const transactionDate = dateDefaulted
+    ? null
+    : normalizeDate(
+      read(documentRaw, "transactionDate", "TransactionDate") ?? read(raw, "transactionDate", "TransactionDate"),
+    );
   const totalAmount = finiteNumber(
     read(moneyRaw, "totalAmount", "TotalAmount") ?? read(raw, "totalAmount", "TotalAmount") ?? read(raw, "amount", "Amount"),
     currencyCode,
@@ -354,11 +358,11 @@ export const normalizeAndValidateReceipt = (raw = {}, context = {}) => {
     })).filter((item) => item.description || item.lineTotal !== null)
     : [];
 
-  const subtotal = finiteNumber(read(moneyRaw, "subtotal", "Subtotal"), currencyCode);
-  const discountAmount = finiteNumber(read(moneyRaw, "discountAmount", "DiscountAmount"), currencyCode) ?? 0;
-  const serviceCharge = finiteNumber(read(moneyRaw, "serviceCharge", "ServiceCharge"), currencyCode) ?? 0;
+  const subtotal = finiteNumber(read(moneyRaw, "subtotal", "Subtotal") ?? read(raw, "subtotal", "Subtotal"), currencyCode);
+  const discountAmount = finiteNumber(read(moneyRaw, "discountAmount", "DiscountAmount") ?? read(raw, "discountAmount", "DiscountAmount"), currencyCode) ?? 0;
+  const serviceCharge = finiteNumber(read(moneyRaw, "serviceCharge", "ServiceCharge") ?? read(raw, "serviceCharge", "ServiceCharge"), currencyCode) ?? 0;
   const taxAmount = finiteNumber(read(moneyRaw, "taxAmount", "TaxAmount") ?? read(raw, "taxAmount", "TaxAmount"), currencyCode) ?? 0;
-  const tipAmount = finiteNumber(read(moneyRaw, "tipAmount", "TipAmount"), currencyCode) ?? 0;
+  const tipAmount = finiteNumber(read(moneyRaw, "tipAmount", "TipAmount") ?? read(raw, "tipAmount", "TipAmount"), currencyCode) ?? 0;
   const computedSubtotal = lineItems.length && lineItems.every((item) => item.lineTotal !== null)
     ? roundMoney(lineItems.reduce((sum, item) => sum + item.lineTotal, 0))
     : null;
@@ -372,18 +376,29 @@ export const normalizeAndValidateReceipt = (raw = {}, context = {}) => {
   const subtotalMatches = subtotalDifference === null ? null : subtotalDifference <= Math.max(tolerance, 0.01);
   const totalMatches = totalDifference === null ? null : totalDifference <= Math.max(tolerance, 0.01);
 
-  const confidenceObject = typeof confidenceRaw === "object" && confidenceRaw !== null ? confidenceRaw : {};
+  const fieldConfidenceRaw = read(raw, "fieldConfidence", "FieldConfidence");
+  const confidenceObject = (typeof confidenceRaw === "object" && confidenceRaw !== null)
+    ? confidenceRaw
+    : (typeof fieldConfidenceRaw === "object" && fieldConfidenceRaw !== null ? fieldConfidenceRaw : {});
+  const scalarConfidence = (typeof confidenceRaw === "number" || typeof confidenceRaw === "string") ? confidenceRaw : undefined;
   const confidence = {
-    overall: normalizeConfidence(read(confidenceObject, "overall", "Overall") ?? confidenceRaw),
+    overall: normalizeConfidence(read(confidenceObject, "overall", "Overall") ?? scalarConfidence),
     merchant: normalizeConfidence(read(confidenceObject, "merchant", "Merchant")),
     transactionDate: normalizeConfidence(read(confidenceObject, "transactionDate", "TransactionDate", "date", "Date")),
-    totalAmount: normalizeConfidence(read(confidenceObject, "totalAmount", "TotalAmount", "total", "Total")),
+    totalAmount: normalizeConfidence(read(confidenceObject, "totalAmount", "TotalAmount", "total", "Total") ?? scalarConfidence),
     currency: normalizeConfidence(read(confidenceObject, "currency", "Currency")),
     lineItems: normalizeConfidence(read(confidenceObject, "lineItems", "LineItems")),
     category: normalizeConfidence(read(confidenceObject, "category", "Category")),
   };
   const rawWarnings = read(raw, "warnings", "Warnings");
   const warnings = Array.isArray(rawWarnings) ? [...new Set(rawWarnings.map(String))] : [];
+  const rawDocType = read(raw, "documentType", "DocumentType");
+  const rawStatus = read(raw, "status", "Status");
+  const explicitIsFinancial = read(raw, "isFinancialDocument", "IsFinancialDocument");
+  const isFinancialDocument = explicitIsFinancial !== undefined
+    ? explicitIsFinancial !== false
+    : (rawDocType !== "NOT_A_RECEIPT" && rawStatus !== "REJECTED" && !warnings.includes(RECEIPT_WARNING_CODES.NOT_A_RECEIPT));
+  if (!isFinancialDocument) addWarning(warnings, RECEIPT_WARNING_CODES.NOT_A_RECEIPT);
   if (totalAmount === null || totalAmount <= 0) addWarning(warnings, RECEIPT_WARNING_CODES.TOTAL_MISSING);
   if (!/^[A-Z]{3}$/.test(currencyCode)) addWarning(warnings, RECEIPT_WARNING_CODES.CURRENCY_MISSING);
   if (!transactionDate) addWarning(warnings, RECEIPT_WARNING_CODES.DATE_MISSING);
@@ -400,13 +415,26 @@ export const normalizeAndValidateReceipt = (raw = {}, context = {}) => {
   if (qualityRaw.cropped) addWarning(warnings, RECEIPT_WARNING_CODES.IMAGE_CROPPED);
   if (qualityRaw.multipleReceipts) addWarning(warnings, RECEIPT_WARNING_CODES.MULTIPLE_RECEIPTS);
 
+  const categoryRaw = read(raw, "category", "Category");
+  const categoryInfoRaw = read(raw, "categoryInfo", "CategoryInfo");
+  const normalizedCategory = typeof categoryRaw === "string"
+    ? { name: categoryRaw }
+    : (categoryRaw && typeof categoryRaw === "object" && Object.keys(categoryRaw).length > 0)
+      ? categoryRaw
+      : (categoryInfoRaw && typeof categoryInfoRaw === "object")
+        ? {
+          name: read(categoryInfoRaw, "name", "Name") || "",
+          categoryId: read(categoryInfoRaw, "id", "Id") || "",
+        }
+        : {};
+
   const receipt = {
     schemaVersion: RECEIPT_SCHEMA_VERSION,
-    documentType: RECEIPT_DOCUMENT_TYPES.includes(raw.documentType) ? raw.documentType : "RETAIL_RECEIPT",
-    isFinancialDocument: raw.isFinancialDocument !== false,
+    documentType: RECEIPT_DOCUMENT_TYPES.includes(rawDocType) ? rawDocType : "RETAIL_RECEIPT",
+    isFinancialDocument,
     merchant,
     document: {
-      number: read(documentRaw, "number", "Number") || "",
+      number: read(documentRaw, "number", "Number") || read(raw, "documentNumber", "DocumentNumber") || "",
       transactionDate,
       transactionTime: read(documentRaw, "transactionTime", "TransactionTime") || "",
       dueDate: normalizeDate(read(documentRaw, "dueDate", "DueDate")),
@@ -426,7 +454,7 @@ export const normalizeAndValidateReceipt = (raw = {}, context = {}) => {
       method: read(raw, "paymentMethod", "PaymentMethod") || "",
     },
     lineItems,
-    category: typeof raw.category === "string" ? { name: raw.category } : (raw.category || {}),
+    category: normalizedCategory,
     confidence,
     quality: qualityRaw,
     fraudAssessment: read(raw, "fraudAssessment", "FraudAssessment") || {},
@@ -440,7 +468,18 @@ export const normalizeAndValidateReceipt = (raw = {}, context = {}) => {
       difference: totalAmount !== null && computedTotal !== null ? roundMoney(totalAmount - computedTotal) : null,
     },
   };
-  receipt.fraudRisk = assessReceiptFraud(receipt, context);
+  const existingFraudRisk = read(raw, "fraudRisk", "FraudRisk");
+  const hasFraudAssessment = Boolean(read(raw, "fraudAssessment", "FraudAssessment"));
+  const hasContextOverrides = Boolean(context && Object.keys(context).length > 0);
+  receipt.fraudRisk = (!hasFraudAssessment && !hasContextOverrides && existingFraudRisk && typeof existingFraudRisk === "object")
+    ? {
+      score: finiteNumber(read(existingFraudRisk, "score", "Score")) ?? 0,
+      riskLevel: read(existingFraudRisk, "riskLevel", "RiskLevel") || "LOW",
+      requiresManualReview: Boolean(read(existingFraudRisk, "requiresManualReview", "RequiresManualReview")),
+      reasons: Array.isArray(read(existingFraudRisk, "reasons", "Reasons")) ? read(existingFraudRisk, "reasons", "Reasons") : [],
+      decision: read(existingFraudRisk, "decision", "Decision") || "ALLOW",
+    }
+    : assessReceiptFraud(receipt, context);
   if (receipt.fraudRisk.reasons.some((reason) => reason.code === "VISUAL_TAMPERING" || reason.code === "OVERWRITTEN_AMOUNT")) {
     addWarning(receipt.warnings, RECEIPT_WARNING_CODES.POSSIBLE_TAMPERING);
   }

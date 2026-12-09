@@ -6,7 +6,7 @@
 
 export const CATEGORIES = [
   { id: 'food', name: 'Ăn uống', icon: '🍜', color: 'bg-amber-100 text-amber-700' },
-  { id: 'coffee', name: 'Cà phê & Đồ uống', icon: '☕', color: 'bg-orange-100 text-orange-700' },
+  { id: 'coffee', name: 'Cà phê & Đồ uống', icon: '☕', color: 'bg-cyan-100 text-cyan-800' },
   { id: 'transport', name: 'Đi lại & Xăng xe', icon: '🚗', color: 'bg-blue-100 text-blue-700' },
   { id: 'hotel', name: 'Chỗ ở & Khách sạn', icon: '🏨', color: 'bg-indigo-100 text-indigo-700' },
   { id: 'ticket', name: 'Vé & Vui chơi', icon: '🎟️', color: 'bg-purple-100 text-purple-700' },
@@ -48,8 +48,8 @@ export function getGroupExpenses(group) {
 }
 
 export const AVATAR_COLORS = [
-  '#0A8DE6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6',
-  '#06b6d4', '#f97316', '#6366f1', '#14b8a6', '#84cc16'
+  '#0A8DE6', '#10b981', '#0ea5e9', '#ec4899', '#8b5cf6',
+  '#06b6d4', '#2563eb', '#6366f1', '#14b8a6', '#84cc16'
 ];
 
 export const POPULAR_CURRENCIES = [

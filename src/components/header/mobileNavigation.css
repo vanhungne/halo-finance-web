@@ -2,8 +2,8 @@
 .landing-mobile-navigation[open] { display: flex; flex-direction: column; }
 .landing-mobile-navigation::backdrop { background: #fff; }
 .landing-mobile-navigation__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: max(12px, env(safe-area-inset-top)) 20px 12px; border-bottom: 1px solid #dfe5ef; flex-shrink: 0; }
-.landing-mobile-navigation__header a { min-width: 0; display: inline-flex; align-items: center; min-height: 44px; }
-.landing-mobile-navigation__header img { display: block; max-width: min(220px, 100%); width: auto; height: 32px; object-fit: contain; }
+.landing-mobile-navigation__header a { min-width: 0; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.landing-mobile-navigation__header img { display: block; flex-shrink: 0; width: 36px; height: 36px; object-fit: contain; }
 .landing-mobile-navigation__close { display: grid; place-items: center; height: 44px; width: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; color: #0f172a; background: #f2f5fa; cursor: pointer; }
 .landing-mobile-navigation__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 24px 24px; }
 .landing-mobile-navigation__body nav { display: block; }
@@ -32,5 +32,5 @@
 .landing-mobile-navigation__footer > button:hover { background: #2037c3; }
 .landing-mobile-navigation :is(a,button):focus-visible { outline: 2px solid #2845ed; outline-offset: 3px; }
 .landing-mobile-navigation ::selection { background: #dce4ff; color: #122469; }
-@media (max-width: 359px) { .landing-mobile-navigation__header { padding-inline: 16px; } .landing-mobile-navigation__header img { max-width: 195px; height: 29px; } .landing-mobile-navigation__body { padding-inline: 20px; } .landing-mobile-navigation__footer { padding-inline: 20px; } }
+@media (max-width: 359px) { .landing-mobile-navigation__header { padding-inline: 16px; } .landing-mobile-navigation__header img { width: 32px; height: 32px; } .landing-mobile-navigation__body { padding-inline: 20px; } .landing-mobile-navigation__footer { padding-inline: 20px; } }
 @media (prefers-reduced-motion: reduce) { .landing-mobile-navigation__section svg { transition: none; } }

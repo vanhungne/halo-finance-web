@@ -56,6 +56,9 @@ export default function SecurityCompliance() {
     >
       <div className="security-section__container relative z-10">
         <div className="security-section__heading">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            {copy.badge}
+          </span>
           <h2 id="security-title" className="text-3xl sm:text-4xl lg:text-[2.65rem] font-black tracking-tight text-slate-950 title-3d">
             {isEnglish ? "Feel more at ease with your data" : "An tâm hơn với dữ liệu của bạn"}
           </h2>

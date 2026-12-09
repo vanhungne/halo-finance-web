@@ -30,8 +30,8 @@ const BlogCard = ({ mockBlogs }) => {
 
                         {/* Category Badge */}
                         <div className="flex items-center gap-2">
-                            <Tag className="w-4 h-4 text-amber-600" />
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-700 rounded-lg text-sm font-semibold shadow-sm">
+                            <Tag className="w-4 h-4 text-blue-600" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 text-blue-700 rounded-lg text-sm font-semibold shadow-sm">
                                 <span>{blog.category.icon}</span>
                                 <span>{blog.category.name}</span>
                             </span>
@@ -46,7 +46,7 @@ const BlogCard = ({ mockBlogs }) => {
                     <div className="mt-5 pt-4 border-t border-slate-100">
                         <Link
                             to={blog.id}
-                            className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white py-2.5 rounded-lg font-semibold shadow-sm hover:shadow-md transition-all duration-300"
+                            className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-2.5 rounded-lg font-semibold shadow-sm hover:shadow-md transition-all duration-300"
                         >
                             <span>Xem chi tiết</span>
                             <ArrowRight className="w-4 h-4" />

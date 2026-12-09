@@ -192,7 +192,32 @@ export function createSessionCoordinator({ storage, locks, request, decode, nonc
     return { serverRevoked };
   };
 
-  return { initialize, sync, login, verifyTwoFactor, refresh, logout, invalidate,
+  const acceptOAuthPair = async (pairInput) => {
+    await initialize();
+    const pending = await state(() => write({ ...anonymous(), kind: "pending" }));
+    try {
+      const initial = inspectPair(pairInput, decode, { now, allowExpired: false });
+      const rotated = await locked(SESSION_EXCHANGE_LOCK, () => {
+        if (sync().contextId !== pending.contextId) throw changed();
+        return exchange("refresh", pending.contextId, { refreshToken: pairInput.refreshToken });
+      });
+      const next = inspectPair(rotated, decode, { now, allowExpired: false });
+      if (initial.userId !== next.userId || initial.epoch !== next.epoch)
+        throw new AuthSessionError("AUTH_INVALID_SESSION_RESPONSE", 401);
+      const accepted = await state((current) => {
+        if (current.contextId !== pending.contextId || current.kind !== "pending") throw changed();
+        return write({ v: 1, kind: "authenticated", contextId: pending.contextId, revision: nonce(),
+          accessToken: rotated.accessToken, refreshToken: rotated.refreshToken });
+      });
+      return accepted.auth;
+    } catch (error) {
+      const bounded = sessionFailure(error);
+      await invalidate({ contextId: pending.contextId }, bounded.code);
+      throw bounded;
+    }
+  };
+
+  return { initialize, sync, login, verifyTwoFactor, acceptOAuthPair, refresh, logout, invalidate,
     getSnapshot: () => snapshot,
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); } };
 }

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import axios from "axios";
 import Header from "../../components/header/headerComp.jsx";
 import Footer from "../../components/footer/Footer.jsx";
 import QrDownloadModal from "../../components/home/QrDownloadModal.jsx";
 import { Trash2, AlertTriangle, CheckCircle2, Mail, Clock, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { apiBaseURL } from "../../services/auth/session.js";
 import "../../styles/landingTheme.css";
 
 export default function DeleteAccountRequestPage() {
@@ -12,17 +14,35 @@ export default function DeleteAccountRequestPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !confirmed) return;
+    if (!email || !confirmed || loading) return;
     setLoading(true);
-    // Giả lập lưu request xóa tài khoản
-    setTimeout(() => {
-      setLoading(false);
+    setErrorMessage("");
+    try {
+      const normalizedBase = String(apiBaseURL || "/api/").replace(/\/+$/, "");
+      await axios.post(
+        `${normalizedBase}/auth/delete-account-request`,
+        {
+          email: email.trim(),
+          reason: reason.trim() || null,
+        },
+        { timeout: 15_000 },
+      );
       setSubmitted(true);
-    }, 900);
+    } catch (err) {
+      const serverMsg =
+        err?.response?.data?.message ||
+        (Array.isArray(err?.response?.data?.message) ? err.response.data.message[0] : null) ||
+        err?.message ||
+        "Không thể gửi yêu cầu vào lúc này. Vui lòng thử lại sau hoặc liên hệ hotro.trolytaichinh@gmail.com.";
+      setErrorMessage(String(serverMsg));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -146,6 +166,12 @@ export default function DeleteAccountRequestPage() {
                     Tôi hiểu rằng toàn bộ dữ liệu tài khoản, lịch sử giao dịch và ví tiền của tôi sẽ bị xóa vĩnh viễn và không thể phục hồi.
                   </label>
                 </div>
+
+                {errorMessage ? (
+                  <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm text-red-700">
+                    {errorMessage}
+                  </div>
+                ) : null}
 
                 <button
                   type="submit"

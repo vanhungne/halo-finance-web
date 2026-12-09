@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import images from "../../assets/image";
+import BrandLogo from "../../components/common/BrandLogo";
 import { AuthContext } from "../../contexts/AuthSessionContext.js";
 import { authSessionMessage } from "../../services/auth/sessionMessages";
 import { readAdminLocale } from "../../adminV2/adminMessages";
@@ -38,7 +39,7 @@ function LoginPage() {
   const [error, setError] = useState("");
   const [twoFactor, setTwoFactor] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const { auth, login, verifyTwoFactor, sessionError } = useContext(AuthContext);
+  const { auth, login, verifyTwoFactor, acceptOAuthPair, sessionError } = useContext(AuthContext);
   const locale = readAdminLocale(() => window.localStorage);
   const visibleError = error || (sessionError ? authSessionMessage(sessionError, locale) : "");
   const navigate = useNavigate();
@@ -70,13 +71,29 @@ function LoginPage() {
   };
 
   useEffect(() => {
-    // The legacy OAuth redirect carries bearer credentials in the URL. Do not
-    // import that second token store into the coordinated Admin session.
     const params = new URLSearchParams(window.location.search);
-    if (["accessToken", "refreshToken", "error"].some((key) => params.has(key))) {
+    const accessToken = params.get("accessToken");
+    const refreshToken = params.get("refreshToken");
+    const oauthError = params.get("error");
+    if (accessToken || refreshToken || oauthError) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
-  }, []);
+    if (oauthError) {
+      setError(authSessionMessage("AUTH_ACCOUNT_UNAVAILABLE", locale));
+      return;
+    }
+    if (accessToken && refreshToken && typeof acceptOAuthPair === "function") {
+      setLoading(true);
+      setError("");
+      void acceptOAuthPair({ accessToken, refreshToken })
+        .catch((err) => {
+          setError(authSessionMessage(err?.code, locale));
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
+  }, [acceptOAuthPair, locale]);
 
   useEffect(() => {
     if (auth?.roleName === "Admin") navigate("/admin", { replace: true });
@@ -121,7 +138,7 @@ function LoginPage() {
             className="group flex items-center rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 shadow-[0_18px_55px_-28px_rgba(14,165,233,0.85)] backdrop-blur-2xl transition hover:border-sky-400/35 hover:bg-slate-900/65"
             aria-label="Về trang chủ"
           >
-            <img src={images.logo} alt="Trợ Lý Tài Chính" className="h-9 w-auto sm:h-10" />
+            <BrandLogo variant="login" coinSrc={images.logo} />
             <span className="mx-3 h-6 w-px bg-white/10" />
             <ArrowLeft className="h-4 w-4 text-slate-400 transition group-hover:-translate-x-1 group-hover:text-sky-300" />
           </button>
@@ -277,13 +294,17 @@ function LoginPage() {
 
             <button
               type="button"
-              disabled
-              aria-describedby="google-login-status"
-              className="flex h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/[0.065] font-bold text-white opacity-50"
+              disabled={loading}
+              onClick={() => {
+                setLoading(true);
+                setError("");
+                const returnUrl = `${window.location.origin}/login`;
+                window.location.assign(`/api/auth/oauth-login?provider=Google&returnUrl=${encodeURIComponent(returnUrl)}`);
+              }}
+              className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] font-bold text-white transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-white/[0.13] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleIcon /> Đăng nhập bằng Google
             </button>
-            <p id="google-login-status" className="mt-2 text-center text-xs text-slate-400">Đăng nhập Google chưa khả dụng trên cổng quản trị.</p>
 
             <button
               type="button"

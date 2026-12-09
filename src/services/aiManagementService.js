@@ -1,5 +1,5 @@
-import { buildReceiptSystemPrompt, normalizeAndValidateReceipt, toLegacyReceiptResult } from "./receiptIntelligence";
-import { instance } from "./instance";
+import { buildReceiptSystemPrompt, normalizeAndValidateReceipt, toLegacyReceiptResult } from "./receiptIntelligence.js";
+import { instance } from "./instance.js";
 
 const STORAGE_KEY_CONFIG = "ai_gateway_config";
 const STORAGE_KEY_SAMPLES = "ai_receipt_samples";
@@ -19,7 +19,7 @@ export const REASONING_LEVELS = [
     title: "Trung bình",
     subtitle: "Độ sâu cân bằng",
     description: "Cân bằng hoàn hảo giữa tốc độ và độ chính xác phân tích, phù hợp phân loại thu chi và tư vấn tài chính.",
-    model: "gemini-3.7-flash",
+    model: "gemini-3.8-flash",
     badge: "⚖️ Cân Bằng",
     latency: "~4-6s",
   },
@@ -34,13 +34,48 @@ export const REASONING_LEVELS = [
   },
 ];
 
+export const CLOUDFLARE_VISION_MODELS = [
+  {
+    id: "@cf/meta/llama-4-scout-17b-16e-instruct",
+    name: "Llama 4 Scout 17B Vision (Khuyên dùng - Free 10k Neurons/ngày)",
+  },
+  {
+    id: "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    name: "Mistral Small 3.1 24B Vision (Mạnh bảng nhiều dòng hàng)",
+  },
+  {
+    id: "@cf/google/gemma-3-12b-it",
+    name: "Google Gemma 3 12B Vision",
+  },
+];
+
+export const GROQ_CHAT_MODELS = [
+  {
+    id: "openai/gpt-oss-20b",
+    name: "OpenAI GPT-OSS 20B (Free 1.000 câu/ngày - Siêu tốc 1.000 tok/s, khuyên dùng)",
+  },
+  {
+    id: "qwen/qwen3.8-27b",
+    name: "Qwen 3.8 27B (Free 1.000 câu/ngày - Rất giỏi tiếng Việt, ~0.2s)",
+  },
+  {
+    id: "openai/gpt-oss-120b",
+    name: "OpenAI GPT-OSS 120B (Free 1.000 câu/ngày - Thông minh nhất)",
+  },
+];
+
 export const DEFAULT_AI_CONFIG = {
   provider: "gateway",
   promptVersion: "receipt-intelligence-v2",
-  gatewayUrl: "https://gemini.amzpro.space",
-  model: "gemini-3.5-flash-lite",
+  gatewayUrl: "",
+  model: "@cf/meta/llama-4-scout-17b-16e-instruct",
   reasoningLevel: "low",
-  apiKey: import.meta.env.VITE_AI_GATEWAY_API_KEY || "",
+  apiKey: import.meta.env?.VITE_AI_GATEWAY_API_KEY || "",
+  cloudflareAccountId: "",
+  cloudflareApiToken: "",
+  cloudflareVisionModel: "@cf/meta/llama-4-scout-17b-16e-instruct",
+  groqApiKey: "",
+  groqChatModel: "openai/gpt-oss-20b",
   temperature: 0.1,
   systemPrompt: buildReceiptSystemPrompt(),
 };
@@ -119,20 +154,48 @@ export const aiManagementService = {
     }
   },
 
-  async saveServerSettings({ gatewayUrl, apiKey, receiptModel, reasoningLevel }) {
+  async saveServerSettings({
+    gatewayUrl,
+    apiKey,
+    receiptModel,
+    reasoningLevel,
+    cloudflareAccountId,
+    cloudflareApiToken,
+    cloudflareVisionModel,
+    groqApiKey,
+    groqChatModel,
+  }) {
     const payload = {};
     if (gatewayUrl !== undefined) payload.gatewayUrl = gatewayUrl;
     if (apiKey !== undefined && apiKey !== "") payload.apiKey = apiKey;
     if (receiptModel !== undefined) payload.receiptModel = receiptModel;
     if (reasoningLevel !== undefined) payload.reasoningLevel = reasoningLevel;
+    if (cloudflareAccountId !== undefined) payload.cloudflareAccountId = cloudflareAccountId;
+    if (cloudflareApiToken !== undefined && cloudflareApiToken !== "") payload.cloudflareApiToken = cloudflareApiToken;
+    if (cloudflareVisionModel !== undefined) payload.cloudflareVisionModel = cloudflareVisionModel;
+    if (groqApiKey !== undefined && groqApiKey !== "") payload.groqApiKey = groqApiKey;
+    if (groqChatModel !== undefined) payload.groqChatModel = groqChatModel;
     const response = await instance.put("admin/receipt-ai/settings", payload);
     return response.data;
   },
 
-  async testServerConnection({ gatewayUrl, apiKey }) {
+  async testServerConnection({
+    gatewayUrl,
+    apiKey,
+    cloudflareAccountId,
+    cloudflareApiToken,
+    cloudflareVisionModel,
+    groqApiKey,
+    groqChatModel,
+  }) {
     const response = await instance.post("admin/receipt-ai/settings/test", {
       gatewayUrl: gatewayUrl || undefined,
       apiKey: apiKey || undefined,
+      cloudflareAccountId: cloudflareAccountId || undefined,
+      cloudflareApiToken: cloudflareApiToken || undefined,
+      cloudflareVisionModel: cloudflareVisionModel || undefined,
+      groqApiKey: groqApiKey || undefined,
+      groqChatModel: groqChatModel || undefined,
     });
     return response.data;
   },
@@ -148,9 +211,13 @@ export const aiManagementService = {
       const apiKey = (!stored.apiKey || stored.apiKey.startsWith("gemi-z4YS"))
         ? DEFAULT_AI_CONFIG.apiKey
         : stored.apiKey;
+      const migratedModel = stored.model === "gemini-3.7-flash"
+        ? "gemini-3.8-flash"
+        : (stored.model || DEFAULT_AI_CONFIG.model);
       return {
         ...DEFAULT_AI_CONFIG,
         ...stored,
+        model: migratedModel,
         gatewayUrl,
         apiKey,
         provider: "gateway",
@@ -253,11 +320,11 @@ export const aiManagementService = {
     }
 
     return {
-      healthy: true,
-      latencyMs: 75,
-      gateway: cleanUrl,
-      model: config.model || "gemini-3.5-flash-lite",
-      message: `AI Gateway Cloud (${cleanUrl}) sẵn sàng kết nối qua máy chủ Backend`,
+      healthy: false,
+      latencyMs: null,
+      gateway: cleanUrl || "trolytaichinh-api",
+      model: config.model || "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      message: "Chưa kết nối được API quản trị AI trên máy chủ (kiểm tra đăng nhập Admin hoặc kết nối mạng).",
       checkedAt: new Date().toISOString(),
     };
   },
@@ -319,10 +386,10 @@ export const aiManagementService = {
 
     return [
       { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite (Siêu Tốc)", description: "Tối ưu hóa phản hồi bóc tách biên lai tức thì" },
-      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash (Khuyên Dùng)", description: "Mô hình thế hệ mới cân bằng tốc độ và suy luận" },
-      { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash (Trợ Giúp Toàn Diện)", description: "Cân bằng tốc độ và độ chuẩn xác" },
+      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash (Cân Bằng)", description: "Mô hình thế hệ mới cân bằng tốc độ và suy luận" },
       { id: "gemini-3.1-pro", name: "Gemini 3.1 Pro (Suy Luận Đa Tầng)", description: "Chuyên sâu đối soát báo cáo tài chính phức tạp" },
-      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", description: "Bản sao lưu ổn định cao" },
+      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen (Trợ giúp hằng ngày)", description: "Mô hình đa phương thức tốc độ cao" },
+      { id: "gemini-4-neon", name: "Gemini 4 Neon", description: "Mô hình phân tích nâng cao" },
     ];
   },
 
@@ -340,14 +407,25 @@ export const aiManagementService = {
     if (!isLocalGateway) {
       try {
         const form = new FormData();
-        const blob = this.base64ToBlob(imageBase64, mimeType);
-        form.append("invoice", blob, "receipt.jpg");
-        if (config.model) form.append("model", config.model);
+        const safeMime = mimeType || "image/jpeg";
+        const ext = safeMime.includes("png")
+          ? "png"
+          : safeMime.includes("webp")
+          ? "webp"
+          : safeMime.includes("heic")
+          ? "heic"
+          : safeMime.includes("heif")
+          ? "heif"
+          : "jpg";
+        const blob = this.base64ToBlob(imageBase64, safeMime);
+        form.append("invoice", blob, `receipt.${ext}`);
+        const effectiveModel = config.cloudflareVisionModel || config.model;
+        if (effectiveModel) form.append("model", effectiveModel);
         if (config.reasoningLevel) form.append("reasoningLevel", config.reasoningLevel);
 
         // NOTE: Do NOT set "Content-Type": "multipart/form-data" header manually in Axios,
         // so that Axios automatically sets Content-Type with the correct boundary!
-        const response = await instance.post("admin/receipt-ai/analyze", form);
+        const response = await instance.post("admin/receipt-ai/analyze", form, { timeout: 65_000 });
 
         const latencyMs = Math.round(performance.now() - startTime);
         const backendData = response.data;

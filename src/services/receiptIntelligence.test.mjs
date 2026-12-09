@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAndValidateReceipt } from "./receiptIntelligence.js";
+import { normalizeAndValidateReceipt, toLegacyReceiptResult } from "./receiptIntelligence.js";
+import { REASONING_LEVELS } from "./aiManagementService.js";
 
 test("normalizes Vietnamese money and completes a reconciled receipt", () => {
   const result = normalizeAndValidateReceipt({
@@ -65,4 +66,79 @@ test("historical duplicate is a backend-context risk, not an AI guess", () => {
 
   assert.equal(result.fraudRisk.requiresManualReview, true);
   assert.ok(result.warnings.includes("POSSIBLE_DUPLICATE"));
+});
+
+test("normalizes backend ExpenseOcrResponse fields (categoryInfo, fieldConfidence, status)", () => {
+  const result = normalizeAndValidateReceipt({
+    schemaVersion: "2.0",
+    status: "COMPLETED",
+    requiresReview: false,
+    amount: 115000,
+    currency: "VND",
+    transactionDate: "2026-11-19T00:00:00+00:00",
+    dateDefaulted: false,
+    categoryInfo: { id: "cat-food", name: "Ăn uống" },
+    documentType: "RESTAURANT_RECEIPT",
+    merchant: "Highlands Coffee",
+    merchantTaxCode: "0102879179",
+    subtotal: 115000,
+    taxAmount: 0,
+    confidence: 0.96,
+    fieldConfidence: {
+      merchant: 0.98,
+      transactionDate: 0.95,
+      totalAmount: 0.99,
+      currency: 0.99,
+      lineItems: 0.94,
+      category: 0.95,
+    },
+    items: [
+      { description: "Phin Sữa Đá", quantity: 2, unitPrice: 45000, lineTotal: 90000 },
+      { description: "Bánh Mì Que", quantity: 1, unitPrice: 25000, lineTotal: 25000 },
+    ],
+    warnings: [],
+    fraudRisk: {
+      score: 0,
+      riskLevel: "LOW",
+      decision: "ALLOW",
+      requiresManualReview: false,
+      reasons: [],
+    },
+  });
+
+  const legacy = toLegacyReceiptResult(result);
+  assert.equal(result.status, "COMPLETED");
+  assert.equal(result.confidence.totalAmount, 0.99);
+  assert.equal(legacy.category, "Ăn uống");
+  assert.equal(legacy.totalAmount, 115000);
+  assert.ok(!result.warnings.includes("LOW_CONFIDENCE"));
+});
+
+test("preserves REJECTED status and clears defaulted date for non-receipt images", () => {
+  const result = normalizeAndValidateReceipt({
+    schemaVersion: "2.0",
+    status: "REJECTED",
+    requiresReview: false,
+    amount: 0,
+    currency: "VND",
+    transactionDate: "2026-11-19T10:00:00+00:00",
+    dateDefaulted: true,
+    documentType: "NOT_A_RECEIPT",
+    merchant: "",
+    confidence: 0.1,
+    fieldConfidence: { totalAmount: 0 },
+    items: [],
+    warnings: ["NOT_A_RECEIPT", "TOTAL_MISSING"],
+  });
+
+  assert.equal(result.isFinancialDocument, false);
+  assert.equal(result.status, "REJECTED");
+  assert.equal(result.document.transactionDate, null);
+  assert.ok(result.warnings.includes("NOT_A_RECEIPT"));
+});
+
+test("REASONING_LEVELS use valid gateway models and exclude removed gemini-3.7-flash", () => {
+  const medium = REASONING_LEVELS.find((lvl) => lvl.id === "medium");
+  assert.equal(medium?.model, "gemini-3.8-flash");
+  assert.ok(REASONING_LEVELS.every((lvl) => lvl.model !== "gemini-3.7-flash"));
 });

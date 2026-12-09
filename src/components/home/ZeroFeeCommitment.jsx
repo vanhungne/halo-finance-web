@@ -55,8 +55,11 @@ export default function ZeroFeeCommitment({ onOpenQr }) {
     >
       <div className="relative z-10 mx-auto max-w-[1400px] px-4 sm:px-8 lg:px-10">
 
-        {/* Section Header - Clean, No Badge, High Typography */}
+        {/* Section Header - Clean, Executive Eyebrow + Typography */}
         <div className="mx-auto max-w-3xl text-center">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700">
+            {isEn ? "100% FREE ACCESS" : "CAM KẾT MIỄN PHÍ"}
+          </span>
           <h2
             id="free-section-title"
             className="text-3xl sm:text-4xl lg:text-[2.65rem] font-black tracking-tight text-slate-950 title-3d"

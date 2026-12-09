@@ -97,13 +97,11 @@ export default function FaqSection() {
 
   return (
     <section id="faq" className="relative w-full py-20 sm:py-28 bg-white text-slate-900 overflow-hidden border-t border-slate-200/80">
-      {/* Subtle Ambient Reflections */}
-      <div className="pointer-events-none absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-blue-100/40 blur-[140px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-1/4 h-96 w-96 rounded-full bg-indigo-100/40 blur-[140px]" />
-
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-12">
-        {/* Section Heading matching Dean Studio */}
         <div className="text-center">
+          <span className="block mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
+            {isEnglish ? "FAQ & SUPPORT" : "GIẢI ĐÁP NHANH"}
+          </span>
           <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-black tracking-tight text-slate-950 title-3d">
             {isEnglish ? "Frequently Asked Questions" : "Câu hỏi thường gặp"}
           </h2>
