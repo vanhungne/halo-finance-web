@@ -7,7 +7,7 @@ const VARIANT_CONFIG = {
     titleWrap: "text-[16px] sm:text-[18px] font-bold tracking-[-0.025em] leading-[1.25] whitespace-nowrap",
     primaryWord: "text-[#0A1F44]",
     accentWord: "text-[#C97E10]",
-    subtitle: "text-[11px] sm:text-[11.5px] font-medium text-slate-500 tracking-[0.005em] leading-[1.35] whitespace-nowrap",
+    subtitle: "text-[11px] sm:text-[11.5px] font-medium text-slate-600 tracking-[0.005em] leading-[1.35] whitespace-nowrap",
   },
   drawer: {
     coinSize: "h-9 w-9",
