@@ -3,15 +3,63 @@ import {
   QrCode,
   PiggyBank,
   TrendingUp,
-  ShieldCheck,
+  Wallet,
+  Split,
+  ReceiptText,
+  Scale,
+  CheckCircle2,
   Building2,
   FileSpreadsheet,
   Coins,
   ScanLine,
 } from "lucide-react";
 import images from "../../assets/image";
-import GroupFundShowcaseMockup from "./GroupFundShowcaseMockup";
 import { useLanguage } from "../../contexts/LanguageContext";
+
+function GroupSolution({ id, title, subtitle, description, features, previewLeft, image, imageAlt }) {
+  return (
+    <section
+      id={`solutions-${id}`}
+      aria-labelledby={`title-${id}`}
+      className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
+    >
+      <div className="lg:col-span-7 space-y-5">
+        <h2
+          id={`title-${id}`}
+          className="title-3d text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-slate-950 tracking-tight leading-[1.18] text-balance"
+        >
+          {title}
+          <span className="block">{subtitle}</span>
+        </h2>
+        <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">{description}</p>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px border border-slate-200 bg-slate-200">
+          {features.map((feature) => {
+            const [Icon, label, detail] = feature;
+            return (
+              <li key={label} className="p-3.5 sm:p-4 bg-white">
+                <h3 className="solution-feature-title flex items-center gap-1.5 mb-1.5">
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {label}
+                </h3>
+                <p className="solution-feature-desc">{detail}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className={`lg:col-span-5 rounded-2xl border border-slate-200/80 bg-[#F4F7FB] px-3 py-6 sm:px-6 sm:py-8 ${previewLeft ? "lg:order-first" : ""}`}>
+        <img
+          src={image}
+          alt={imageAlt}
+          width={250}
+          height={506}
+          className="mx-auto block h-auto max-w-full object-contain drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)]"
+          loading="lazy"
+        />
+      </div>
+    </section>
+  );
+}
 
 export default function CoreSolutionsShowcase() {
   const { isEnglish } = useLanguage();
@@ -129,125 +177,65 @@ export default function CoreSolutionsShowcase() {
           </div>
         </section>
 
-        {/* ================================================================= */}
-        {/* PHẦN 2: CHIA TIỀN NHÓM & QUỸ CHUNG (Thông Tin Trái - Ảnh Phải)     */}
-        {/* ================================================================= */}
-        <section
-          id="solutions-group"
-          aria-labelledby="title-group"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center"
-        >
-          {/* CỘT THÔNG TIN (BÊN TRÁI - SO LE) */}
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#0065C9]/20 bg-[#EEF5FF] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0065C9]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{isEnglish ? "FEATURED • GROUP FUNDS & SPLITS" : "TRỌNG TÂM • QUẢN LÝ QUỸ NHÓM"}</span>
-            </div>
-            {/* Tiêu Đề */}
-            <h2
-              id="title-group"
-              className="title-3d text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-slate-950 tracking-tight leading-[1.18]"
-            >
-              {isEnglish ? (
-                <>
-                  Group funds & shared expenses. <br className="hidden sm:inline" />
-                  Isolated balances, clear contributions.
-                </>
-              ) : (
-                <>
-                  Quản lý quỹ nhóm & Chia tiền. <br className="hidden sm:inline" />
-                  Tách biệt số dư, <span className="inline-block">minh bạch từng thành viên.</span>
-                </>
-              )}
-            </h2>
+        <GroupSolution
+          id="fund"
+          title={isEnglish ? "Group funds" : "Quỹ nhóm"}
+          subtitle={isEnglish ? "Who’s paid? What’s left?" : "Ai đã đóng, quỹ còn bao nhiêu?"}
+          description={isEnglish
+            ? "Collecting dues for a class reunion? Set a target for each classmate, record contributions and deduct expenses like the venue deposit. You can see how much is left for the event."
+            : "Chuẩn bị họp lớp, bạn đặt mức đóng cho mỗi người rồi ghi lại từng khoản đã thu. Sau khi đặt cọc nhà hàng, bạn biết ngay quỹ còn bao nhiêu để mua quà cho thầy cô."}
+          features={isEnglish ? [
+            [Wallet, "Separate balances", "Keep a separate record of income and expenses for each class, club or team fund."],
+            [Users, "Member contributions", "Check how much each person has paid and who still owes dues."],
+            [QrCode, "VietQR contributions", "Share a QR code with the amount and payment reference filled in."],
+            [FileSpreadsheet, "Fund reports", "Record sponsorships and expenses, attach receipts and export Excel or PDF reports."],
+          ] : [
+            [Wallet, "Số dư riêng từng quỹ", "Quỹ lớp, quỹ gia đình hay quỹ câu lạc bộ đều có sổ thu chi và số dư riêng."],
+            [Users, "Theo dõi từng thành viên", "Xem mỗi người đã đóng bao nhiêu, ai còn thiếu và tiến độ thu quỹ."],
+            [QrCode, "Đóng quỹ bằng VietQR", "Tạo mã QR có sẵn số tiền và nội dung chuyển khoản để gửi cho thành viên."],
+            [FileSpreadsheet, "Báo cáo thu chi", "Ghi nhận tiền tài trợ, lưu ảnh chứng từ và xuất báo cáo Excel hoặc PDF."],
+          ]}
+          image={images.mockupGroupFund}
+          imageAlt={isEnglish
+            ? "Balances and progress toward the goals of four active funds for a class, a family, a football team and a charity"
+            : "Số dư và tiến độ đạt mục tiêu của bốn quỹ đang hoạt động gồm quỹ lớp, gia đình, bóng đá và thiện nguyện"}
+        />
 
-            {/* Mô Tả Dẫn Dắt */}
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl font-normal">
-              {isEnglish
-                ? "Built for class funds, clubs, teams, families and group trips. Each fund keeps an isolated balance and cash-flow ledger without commingling—see who has paid or still owes at a glance, record sponsors, and settle bills via 1-tap VietQR."
-                : "Giải pháp chuyên biệt cho quỹ lớp, quỹ team, câu lạc bộ, gia đình và những chuyến đi chung. Mỗi quỹ quản lý số dư và thu chi riêng biệt không cộng dồn — theo dõi rõ ai đã nộp, chưa nộp theo định mức, ghi nhận nhà tài trợ và thanh toán VietQR chỉ 1 chạm."}
-            </p>
-
-            {/* 4 Tính Năng Cốt Lõi (Lưới 2x2 dính nhau, Không bo góc) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 border border-slate-200 bg-white pt-0">
-              <div className="p-3.5 sm:p-4 border-b sm:border-r border-slate-200 transition-colors hover:bg-slate-50/70">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-slate-800" />
-                  <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "Isolated Fund Balances" : "Quỹ nhóm tách biệt 100%"}
-                  </span>
-                </div>
-                <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
-                  {isEnglish
-                    ? "Every fund keeps its own balance and income/expense ledger—never commingled across groups or personal wallets."
-                    : "Mỗi quỹ (quỹ lớp, quỹ team, gia đình) quản lý số dư và thu chi riêng biệt, tuyệt đối không cộng dồn."}
-                </p>
-              </div>
-
-              <div className="p-3.5 sm:p-4 border-b border-slate-200 transition-colors hover:bg-slate-50/70">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <Users className="w-3.5 h-3.5 shrink-0 text-slate-800" />
-                  <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "Member Payment Progress" : "Theo dõi đã nộp từng người"}
-                  </span>
-                </div>
-                <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
-                  {isEnglish
-                    ? "Set per-member target dues and monitor real-time paid vs. unpaid member status effortlessly."
-                    : "Thiết lập định mức mỗi thành viên, thống kê tức thì ai đã nộp, còn thiếu và tiến độ thu quỹ."}
-                </p>
-              </div>
-
-              <div className="p-3.5 sm:p-4 border-b sm:border-b-0 sm:border-r border-slate-200 transition-colors hover:bg-slate-50/70">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-slate-800" />
-                  <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "Sponsors, Ledger & Exports" : "Thu chi, tài trợ & xuất sao kê"}
-                  </span>
-                </div>
-                <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
-                  {isEnglish
-                    ? "Log fund receipts, sponsors and expenses with attachments, then export Excel/PDF summaries anytime."
-                    : "Ghi rõ từng khoản thu, chi, tiền tài trợ kèm ảnh chứng từ và xuất báo cáo Excel / PDF minh bạch."}
-                </p>
-              </div>
-
-              <div className="p-3.5 sm:p-4 transition-colors hover:bg-slate-50/70">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <QrCode className="w-3.5 h-3.5 shrink-0 text-slate-800" />
-                  <span className="solution-feature-title font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                    {isEnglish ? "Smart Split & VietQR 1-Tap" : "Chia tiền & VietQR 1 chạm"}
-                  </span>
-                </div>
-                <p className="solution-feature-desc text-[11px] sm:text-xs text-slate-500 leading-relaxed font-normal">
-                  {isEnglish
-                    ? "Minimize transfers automatically and generate prefilled VietQR codes for fund dues and trip settlements."
-                    : "Rút gọn nợ ít lượt chuyển nhất và sinh sẵn mã VietQR để thành viên đóng quỹ, trả tiền tức thì."}
-                </p>
-              </div>
-            </div>
-
-
-          </div>
-
-          {/* CỘT HÌNH ẢNH MOBILE HERO (BÊN PHẢI - TƯƠNG TÁC QUỸ NHÓM THẬT) */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200/80 bg-[#F4F7FB] px-4 py-6 sm:px-6 sm:py-8">
-              <GroupFundShowcaseMockup />
-            </div>
-          </div>
-        </section>
+        <GroupSolution
+          id="group"
+          previewLeft
+          title={isEnglish ? "Group expenses" : "Nhóm chi tiêu"}
+          subtitle={isEnglish ? "Who owes whom?" : "Ai cần trả lại tiền cho ai?"}
+          description={isEnglish
+            ? "On a trip with friends, Nam pays for the hotel and Lan covers dinner. Record who shared each expense and the app works out who owes whom at the end of the trip."
+            : "Đi du lịch cùng bạn bè, Nam trả tiền phòng, Lan trả tiền ăn. Chỉ cần ghi ai đã trả và những ai cùng chia từng khoản, cuối chuyến cả nhóm sẽ biết mỗi người cần trả thêm hay nhận lại bao nhiêu."}
+          features={isEnglish ? [
+            [ReceiptText, "Record shared costs", "Choose who paid, add the people involved and attach a receipt."],
+            [Split, "Choose how to split", "Split equally, by amount, percentage or number of shares."],
+            [Scale, "See each balance", "Compare what each person paid with their share across all expenses."],
+            [CheckCircle2, "Confirm repayments", "Record repayments and check which ones the recipient has confirmed."],
+          ] : [
+            [ReceiptText, "Ghi khoản chi chung", "Chọn người trả tiền, những người cùng chia và đính kèm hóa đơn."],
+            [Split, "Chia theo thỏa thuận", "Chia đều, theo số tiền cụ thể, tỷ lệ phần trăm hoặc số phần của mỗi người."],
+            [Scale, "Bù trừ các khoản đã trả", "Đối chiếu số tiền mỗi người đã ứng với phần họ phải chịu trong cả chuyến đi."],
+            [CheckCircle2, "Xác nhận hoàn trả", "Ghi lại khoản đã trả và xem người nhận đã xác nhận hay chưa."],
+          ]}
+          image={images.mockupGroup}
+          imageAlt={isEnglish
+            ? "Expense groups showing how much you owe or are owed in each group"
+            : "Danh sách nhóm chi tiêu và số tiền bạn đang nợ hoặc được nhận trong từng nhóm"}
+        />
 
         {/* ================================================================= */}
-        {/* PHẦN 3: DÒNG TIỀN KINH DOANH & DỰ ÁN (Ảnh Trái - Thông Tin Phải)   */}
+        {/* PHẦN 4: DÒNG TIỀN KINH DOANH & DỰ ÁN */}
         {/* ================================================================= */}
         <section
           id="solutions-business"
           aria-labelledby="title-business"
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
         >
-          {/* CỘT HÌNH ẢNH MOBILE HERO (BÊN TRÁI - SO LE) */}
-          <div className="order-2 lg:order-1 lg:col-span-5">
+          {/* CỘT HÌNH ẢNH MOBILE HERO */}
+          <div className="order-2 lg:col-span-5">
             <div className="relative rounded-2xl border border-slate-200/80 bg-[#F4F7FB] px-5 py-7 sm:px-8 sm:py-9 flex flex-col items-center justify-center">
               <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-700">
@@ -269,8 +257,8 @@ export default function CoreSolutionsShowcase() {
             </div>
           </div>
 
-          {/* CỘT THÔNG TIN (BÊN PHẢI) */}
-          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col justify-center space-y-5">
+          {/* CỘT THÔNG TIN */}
+          <div className="order-1 lg:col-span-7 flex flex-col justify-center space-y-5">
             <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#0065C9]">
               {isEnglish ? "BUSINESS & PROJECTS" : "KINH DOANH & DỰ ÁN"}
             </span>

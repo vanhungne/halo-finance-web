@@ -1,4 +1,4 @@
-import { Check, X, Minus, Sparkles, Shield, Zap, FileSpreadsheet, Smartphone, BookOpen } from "lucide-react";
+import { Check, X, Minus, FileSpreadsheet, Smartphone } from "lucide-react";
 import images from "../../assets/image";
 
 const COMPARISON_ROWS = [
@@ -10,11 +10,18 @@ const COMPARISON_ROWS = [
     manual: { status: "none", text: "Phải tự nhìn hóa đơn và gõ tay từng khoản chi" },
   },
   {
-    feature: "Quản lý quỹ nhóm tách biệt & Chia tiền VietQR",
-    subtitle: "Tạo nhiều quỹ (lớp, team) tách biệt số dư, theo dõi ai đã nộp và chia tiền linh hoạt",
-    tltc: { status: "full", text: "Mỗi quỹ số dư riêng không cộng dồn + theo dõi đã nộp & có mã VietQR 1 chạm" },
-    otherApps: { status: "partial", text: "Chỉ ghi chia tiền đơn lẻ, thiếu theo dõi tiến độ đóng quỹ từng thành viên" },
-    manual: { status: "none", text: "Dễ tính nhầm, lẫn số dư cá nhân và phải dò tin nhắn để đối chiếu đóng quỹ" },
+    feature: "Quỹ nhóm",
+    subtitle: "Theo dõi số dư, thu chi và tiến độ đóng quỹ của từng thành viên",
+    tltc: { status: "full", text: "Mỗi quỹ có sổ riêng, danh sách người đã đóng và mã VietQR nộp quỹ" },
+    otherApps: { status: "partial", text: "Tùy ứng dụng, có thể cần danh sách riêng để theo dõi người đã đóng" },
+    manual: { status: "partial", text: "Thủ quỹ tự đối chiếu từng khoản thu với danh sách thành viên" },
+  },
+  {
+    feature: "Nhóm chi tiêu",
+    subtitle: "Chia chi phí đi chơi, ăn uống hoặc ở chung theo từng khoản",
+    tltc: { status: "full", text: "Tính phần mỗi người, bù trừ các khoản đã ứng và theo dõi hoàn trả" },
+    otherApps: { status: "partial", text: "Cách chia và khả năng theo dõi hoàn trả tùy từng ứng dụng" },
+    manual: { status: "partial", text: "Tự cộng các khoản mỗi người đã trả và trừ đi phần họ phải chịu" },
   },
   {
     feature: "Quản lý ngân sách & Hạn mức chi tiêu",

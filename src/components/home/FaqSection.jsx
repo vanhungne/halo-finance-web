@@ -10,8 +10,8 @@ const getFaqData = (isEn) => [
       ? "What is TroLyTaiChinh platform used for?"
       : "Nền tảng Trợ Lý Tài Chính dùng để làm gì?",
     a: isEn
-      ? "TroLyTaiChinh is an intelligent personal finance platform that automates expense tracking via AI receipt scanning, manages group funds with 1-tap VietQR debt settlement, applies the 50/30/20 budgeting rule, and monitors total net worth in real-time."
-      : "Trợ Lý Tài Chính là giải pháp quản lý tài chính thông minh giúp bạn tự động ghi chép thu chi qua hóa đơn AI, quản lý quỹ nhóm & chia tiền VietQR, lập ngân sách 50/30/20 và theo dõi dòng tiền cá nhân lẫn kinh doanh.",
+      ? "TroLyTaiChinh is an intelligent personal finance platform that automates expense tracking via AI receipt scanning, tracks contributions to group funds, splits shared expenses, applies the 50/30/20 budgeting rule, and monitors total net worth in real-time."
+      : "Trợ Lý Tài Chính là giải pháp quản lý tài chính thông minh giúp bạn tự động ghi chép thu chi qua hóa đơn AI, quản lý quỹ nhóm, chia chi phí với bạn bè, lập ngân sách 50/30/20 và theo dõi dòng tiền cá nhân lẫn kinh doanh.",
   },
   {
     q: isEn
@@ -38,12 +38,16 @@ const getFaqData = (isEn) => [
       : "Dữ liệu được mã hóa đầu cuối với chuẩn AES-256 cao cấp nhất của ngành ngân hàng. Chúng tôi tuân thủ nghiêm ngặt Nghị định 13/2023/NĐ-CP và cam kết không bao giờ bán hoặc chia sẻ dữ liệu cho bên thứ ba.",
   },
   {
-    q: isEn
-      ? "How does Group Fund and 1-tap VietQR split work?"
-      : "Tính năng Quỹ nhóm và Chia tiền VietQR hoạt động ra sao?",
+    q: isEn ? "What can a class treasurer track with Group funds?" : "Quỹ nhóm giúp thủ quỹ lớp theo dõi những gì?",
     a: isEn
-      ? "Create a group fund for family, roommates, or trips. When expenses arise, the algorithm calculates debt netting to minimize transfers and generates personalized VietQR codes for instant 1-tap reconciliation."
-      : "Bạn có thể tạo quỹ nhóm cho gia đình hoặc hội bạn. Hệ thống tự động tính toán bù trừ nợ thông minh với số lần chuyển khoản ít nhất, đồng thời tạo mã VietQR cá nhân hóa để mọi người gạch nợ tức thì.",
+      ? "Set a contribution target, see who has paid, and record sponsorships and expenses. Each fund has its own balance and reports you can export to Excel or PDF."
+      : "Bạn có thể đặt mức đóng, xem ai đã nộp và ghi lại tiền tài trợ cùng các khoản chi. Mỗi quỹ có số dư riêng và báo cáo có thể xuất ra Excel hoặc PDF.",
+  },
+  {
+    q: isEn ? "How do I split a trip with Group expenses?" : "Nhóm chi tiêu chia tiền chuyến đi như thế nào?",
+    a: isEn
+      ? "For each expense, choose who paid, who took part and how to split the cost. The app shows who owes whom so you can confirm repayments once the money changes hands."
+      : "Với từng khoản chi, bạn chọn người trả tiền, những người cùng chia và cách chia. Ứng dụng tổng hợp phần của mỗi người để cả nhóm biết ai cần trả cho ai và xác nhận sau khi hoàn tiền.",
   },
   {
     q: isEn

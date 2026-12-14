@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ArrowRight, Menu, Users2, User, Briefcase, HelpCircle, Scale } from "lucide-react";
+import { ChevronDown, ArrowRight, Menu, Wallet, Users2, User, Briefcase, HelpCircle, Scale } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import images from "../../assets/image.js";
 import QrDownloadModal from "../home/QrDownloadModal.jsx";
@@ -55,9 +55,10 @@ const itemVariants = {
 
 // Mega Menu Definitions - FinTech Architecture
 const SOLUTION_ITEMS = [
-  { segment: "personal", icon: User, title: "Cá nhân", titleEn: "Personal", descEn: "Track income, spending, budgets and savings goals.", desc: "Ghi thu chi, theo dõi ví, ngân sách và mục tiêu tiết kiệm", href: "#solutions", color: "bg-blue-50 text-blue-600" },
-  { segment: "group", icon: Users2, title: "Quỹ nhóm & Chia tiền", titleEn: "Group Funds & Split", descEn: "Run isolated group funds, track contributions and split bills via VietQR.", desc: "Quản lý quỹ nhóm tách biệt, theo dõi đã nộp và chia tiền VietQR", href: "#solutions", color: "bg-emerald-50 text-emerald-600" },
-  { segment: "business", icon: Briefcase, title: "Kinh doanh", titleEn: "Business", descEn: "Manage companies, projects, income, expenses and reports.", desc: "Quản lý công ty, dự án, thu chi và báo cáo", href: "#solutions", color: "bg-indigo-50 text-indigo-600" },
+  { icon: User, title: "Cá nhân", titleEn: "Personal", descEn: "Track income, spending, budgets and savings goals.", desc: "Ghi thu chi, theo dõi ví, ngân sách và mục tiêu tiết kiệm", href: "#solutions-personal", color: "bg-blue-50 text-blue-600" },
+  { icon: Wallet, title: "Quỹ nhóm", titleEn: "Group funds", descEn: "Track contributions, fund expenses and remaining balances.", desc: "Theo dõi đóng góp, thu chi và số dư từng quỹ", href: "#solutions-fund", color: "bg-emerald-50 text-emerald-600" },
+  { icon: Users2, title: "Nhóm chi tiêu", titleEn: "Group expenses", descEn: "Split shared expenses and see who owes whom.", desc: "Chia chi phí chung và xem ai cần trả lại tiền cho ai", href: "#solutions-group", color: "bg-amber-50 text-amber-700" },
+  { icon: Briefcase, title: "Kinh doanh", titleEn: "Business", descEn: "Manage companies, projects, income, expenses and reports.", desc: "Quản lý công ty, dự án, thu chi và báo cáo", href: "#solutions-business", color: "bg-indigo-50 text-indigo-600" },
 ];
 
 const RESOURCE_ITEMS = [
@@ -77,7 +78,7 @@ const RESOURCE_ITEMS = [
   },
 ];
 
-export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = false }) {
+export default function Header({ onOpenQr, hideAnnouncement = false }) {
   const location = useLocation();
   const toAnchor = (href) => href.startsWith('#') && location.pathname !== '/' ? '/' + href : href;
   const { strings, isEnglish } = useLanguage();
@@ -462,7 +463,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
                 >
                   <div className="pb-3 border-b border-slate-100 mb-3">
                     <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                      Giải Pháp Cho Mọi Đối Tượng
+                      {isEnglish ? "Solutions" : "Giải pháp cho mọi đối tượng"}
                     </span>
                   </div>
 
@@ -473,7 +474,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
                         <Motion.div key={item.title} variants={itemVariants}>
                           <a
                             href={toAnchor(item.href)}
-                            onClick={() => { onSelectSolution?.(item.segment); setActiveDropdown(null); }}
+                            onClick={() => setActiveDropdown(null)}
                             className="group/mi flex items-start gap-3 rounded-xl p-2.5 transition-colors hover:bg-slate-50"
                           >
                             <div
@@ -485,7 +486,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
                               <div className="flex items-center gap-2">
                                 <span className="relative w-fit">
                                   <span className="font-bold text-xs text-slate-900 group-hover/mi:text-blue-600 transition-colors">
-                                    {item.title}
+                                    {isEnglish ? item.titleEn : item.title}
                                   </span>
                                   <span className="pointer-events-none absolute -bottom-0.5 left-0 h-px w-0 bg-blue-600 transition-all duration-200 group-hover/mi:w-full" />
                                 </span>
@@ -496,7 +497,7 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
                                 )}
                               </div>
                               <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                                {item.desc}
+                                {isEnglish ? item.descEn : item.desc}
                               </p>
                             </div>
                           </a>
@@ -587,7 +588,6 @@ export default function Header({ onOpenQr, onSelectSolution, hideAnnouncement = 
             { id: "resources", label: nav.resources || "Tài nguyên", items: RESOURCE_ITEMS },
           ]}
           onOpenQr={handleOpenQr}
-          onSelectSolution={onSelectSolution}
         />
 
       </header>
