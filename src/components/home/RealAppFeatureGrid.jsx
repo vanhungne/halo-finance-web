@@ -28,17 +28,22 @@ const FEATURE_GROUPS = [
     ],
   },
   {
-    id: "group", name: ["Nhóm & Quỹ Nhóm", "Groups & Funds"],
+    id: "fund", name: ["Quỹ nhóm", "Group funds"],
     features: [
       ["group-funds", Wallet, "Quản lý quỹ nhóm độc lập", "Isolated group funds", "Tạo quỹ lớp, quỹ team, CLB với số dư và thu chi riêng biệt từng quỹ, không cộng dồn.", "Create class, club, or team funds with strictly isolated balances and ledgers.", true],
       ["fund-members", UsersRound, "Theo dõi thành viên đã nộp", "Member contribution tracking", "Thiết lập định mức mỗi thành viên, thống kê rõ số người đã nộp, còn thiếu và tiến độ quỹ.", "Set per-member contribution targets and monitor paid vs. unpaid progress clearly.", true],
       ["fund-sponsors", HandCoins, "Ghi nhận thu chi & tài trợ quỹ", "Fund ledger & sponsors", "Theo dõi chi tiết mọi khoản đóng góp, tiền tài trợ, hóa đơn chi quỹ và số dư tức thời.", "Record member deposits, sponsors, and fund expenses with live isolated balance updates."],
       ["fund-export", FileChartColumn, "Xuất báo cáo & VietQR đóng quỹ", "Fund reports & VietQR", "Tạo mã QR đóng quỹ cá nhân hóa cho từng thành viên và xuất sao kê quỹ Excel, PDF.", "Generate instant VietQR contribution codes and export transparent Excel or PDF fund summaries."],
+    ],
+  },
+  {
+    id: "group", name: ["Nhóm chi tiêu", "Group expenses"],
+    features: [
       ["membership", UserRoundPlus, "Tạo và tham gia nhóm", "Create & join groups", "Lập nhóm chi tiêu, mời thành viên và cùng theo dõi các khoản chung.", "Create a spending group, invite members and track shared expenses."],
       ["expenses", ReceiptText, "Ghi nhận chi phí chung", "Shared expense records", "Ghi số tiền, người trả và các thành viên tham gia từng khoản chi.", "Record each expense, who paid and which members took part."],
       ["split", Split, "Chia tiền linh hoạt", "Flexible expense splitting", "Chia đều, theo số tiền, tỷ lệ phần trăm hoặc số phần của mỗi người.", "Split equally, by exact amounts, percentages or individual shares.", true],
       ["balances", Scale, "Số dư từng thành viên", "Member balances", "Biết ai đã trả hộ, ai cần trả thêm và số tiền chênh lệch trong nhóm.", "See who paid for others and how much each member owes or is owed."],
-      ["settlements", Repeat2, "Đối soát và quyết toán", "Settlements", "Ghi nhận, xác nhận các khoản hoàn trả và theo dõi lịch sử quyết toán.", "Record and confirm repayments and review settlement history.", true],
+      ["settlements", Repeat2, "Đối soát và quyết toán", "Settlements", "Ghi nhận, xác nhận và xem lại các khoản hoàn trả. Xem hướng dẫn VietQR khi có đủ thông tin nhận tiền.", "Record, confirm and review repayments. See VietQR instructions when the recipient’s details are available.", true],
       ["discussion", Paperclip, "Bình luận và chứng từ", "Comments & attachments", "Trao đổi ngay tại khoản chi và đính kèm chứng từ để cả nhóm xem lại.", "Discuss expenses and attach supporting documents for the group."],
       ["recurring", CalendarClock, "Chi phí nhóm định kỳ", "Recurring group expenses", "Thiết lập những khoản chi chung lặp lại theo lịch của nhóm.", "Set up shared expenses that repeat on your group's schedule."],
       ["statistics", ChartColumnIncreasing, "Thống kê chi tiêu nhóm", "Group spending insights", "Tổng hợp các khoản chi, xem phân bổ và xuất dữ liệu của nhóm.", "Review spending totals and breakdowns, and export group data."],
@@ -82,8 +87,8 @@ export default function RealAppFeatureGrid({ onOpenQr }) {
           </h2>
           <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-[17px] text-slate-600 leading-relaxed font-normal max-w-3xl mx-auto">
             {english
-              ? "From daily personal expense tracking and transparent group funds to multi-project business cash flow."
-              : "Từ sổ thu chi cá nhân mỗi ngày, quỹ nhóm bạn bè minh bạch đến dòng tiền kinh doanh đa dự án."}
+              ? "Track personal spending, manage group funds, split shared expenses and monitor business cash flow."
+              : "Ghi chép thu chi cá nhân, quản lý quỹ nhóm, chia chi phí với bạn bè và theo dõi dòng tiền kinh doanh."}
           </p>
         </div>
 
@@ -122,7 +127,7 @@ export default function RealAppFeatureGrid({ onOpenQr }) {
                           type="button"
                           className="feature-directory__item"
                           onClick={onOpenQr}
-                          aria-label={english ? `Trải nghiệm ${title} trên ứng dụng` : `Trải nghiệm ${title} trên ứng dụng`}
+                          aria-label={english ? `Try ${title} in the app` : `Trải nghiệm ${title} trên ứng dụng`}
                         >
                           {content}
                         </button>

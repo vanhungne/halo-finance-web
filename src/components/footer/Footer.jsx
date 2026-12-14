@@ -22,8 +22,9 @@ const getFooterColumns = (isEn) => [
     title: isEn ? "Product" : "Sản phẩm",
     links: [
       { label: isEn ? "Personal Finance" : "Tài chính cá nhân", href: "#features-personal" },
+      { label: isEn ? "Group funds" : "Quỹ nhóm", href: "#features-fund" },
+      { label: isEn ? "Group expenses" : "Nhóm chi tiêu", href: "#features-group" },
       { label: isEn ? "Business Finance" : "Tài chính kinh doanh", href: "#features-business" },
-      { label: isEn ? "Group Expense" : "Nhóm chi tiêu", href: "#features-group" },
       { label: isEn ? "Group Splitter (Free)" : "Chia tiền nhóm (Miễn phí)", href: "/split-bills", isRouter: true },
       { label: isEn ? "AI Assistant" : "Trợ lý AI", href: "#features" },
     ],
@@ -134,8 +135,8 @@ export default function Footer({ onOpenQr }) {
 
             <p className="max-w-xl text-sm leading-relaxed text-white/60">
               {isEnglish
-                ? "Smart financial management app for personal wealth, group expenses, and business cash flow. Easily track income and expenses, plan budgets, monitor debts, view visual reports, and leverage AI for instant receipt scanning and voice transaction entry."
-                : "Ứng dụng quản lý tài chính cá nhân, chi tiêu nhóm và dòng tiền kinh doanh. Hỗ trợ ghi chép thu chi, lập ngân sách, theo dõi công nợ và xem báo cáo trực quan, tích hợp AI giúp quét hóa đơn và nhập giao dịch bằng giọng nói."}
+                ? "Smart financial management app for personal wealth, group funds, group expenses, and business cash flow. Easily track income and expenses, plan budgets, monitor debts, view visual reports, and leverage AI for instant receipt scanning and voice transaction entry."
+                : "Ứng dụng quản lý tài chính cá nhân, quỹ nhóm, chi tiêu nhóm và dòng tiền kinh doanh. Hỗ trợ ghi chép thu chi, lập ngân sách, theo dõi công nợ và xem báo cáo trực quan, tích hợp AI giúp quét hóa đơn và nhập giao dịch bằng giọng nói."}
             </p>
 
             {/* Social Links (Theo dõi chúng tôi - Nằm dưới mô tả) */}

@@ -15,6 +15,7 @@ import mobileDashboard from "./mobile-dashboard.jpg";
 import readyMockup from "./ready-mockup.png";
 import heroMockupDual from "./hero-mockup-dual.png";
 import mockupPersonal from "./mockup-personal.png";
+import mockupGroupFund from "./mockup-group-fund.png";
 import mockupGroup from "./mockup-group.png";
 import mockupBusiness from "./mockup-business.png";
 
@@ -32,6 +33,7 @@ const images = {
     readyMockup,
     heroMockupDual,
     mockupPersonal,
+    mockupGroupFund,
     mockupGroup,
     mockupBusiness,
     question,

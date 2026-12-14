@@ -3,6 +3,7 @@ import {
   Sparkles,
   Zap,
   Users2,
+  Wallet,
   Clock,
   QrCode,
 } from "lucide-react";
@@ -38,12 +39,20 @@ export default function ZeroFeeCommitment({ onOpenQr }) {
         : "Tự do nhận diện, bóc tách hóa đơn ăn uống, mua sắm và tự động phân loại danh mục trong 3 giây với độ chính xác cao.",
     },
     {
-      icon: Users2,
+      icon: Wallet,
       iconColor: "text-emerald-600",
-      title: isEn ? "Group Funds & VietQR" : "Quỹ Nhóm & VietQR 1 Chạm",
+      title: isEn ? "Group funds" : "Quỹ nhóm",
       desc: isEn
-        ? "Create shared funds for family, trips and events with 1-tap VietQR payment and automated settlement."
-        : "Quản lý quỹ gia đình, hội nhóm minh bạch. Tự động tính toán bù trừ và tạo mã QR thanh toán 1 chạm tiện lợi.",
+        ? "Track contributions, share a VietQR code for dues and check how much is left in each fund."
+        : "Theo dõi từng khoản đóng góp, tạo mã VietQR nộp quỹ và kiểm tra số dư từng quỹ.",
+    },
+    {
+      icon: Users2,
+      iconColor: "text-blue-600",
+      title: isEn ? "Group expenses" : "Nhóm chi tiêu",
+      desc: isEn
+        ? "Split shared costs and check how much each person owes or should get back."
+        : "Chia chi phí chung, xem mỗi người cần trả thêm hay nhận lại bao nhiêu và theo dõi các khoản hoàn trả.",
     },
   ];
 
@@ -75,8 +84,8 @@ export default function ZeroFeeCommitment({ onOpenQr }) {
           </p>
         </div>
 
-        {/* 3 Value Pillars - Sharp Corners (rounded-none), Natural Icons, Lift on Hover */}
-        <div className="mt-10 sm:mt-14 grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+        {/* Value pillars */}
+        <div className="mt-10 sm:mt-14 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6">
           {VALUE_PILLARS.map((pillar) => {
             const Icon = pillar.icon;
             return (

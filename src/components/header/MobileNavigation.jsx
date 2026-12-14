@@ -7,7 +7,7 @@ import BrandLogo from '../common/BrandLogo.jsx';
 import './mobileNavigation.css';
 import ToolsMenuGroups from './ToolsMenuGroups.jsx';
 
-export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr, onSelectSolution, pathname }) {
+export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr, pathname }) {
   const dialogRef = useRef(null);
   const [expanded, setExpanded] = useState(null);
   const { isEnglish } = useLanguage();
@@ -32,11 +32,6 @@ export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr
   }, [open, onClose]);
 
   if (!open) return null;
-
-  function selectItem(item) {
-    onClose();
-    if (item.segment) onSelectSolution?.(item.segment);
-  }
 
   function handleKeyDown(event) {
     if (event.key !== 'Tab') return;
@@ -82,7 +77,7 @@ export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr
                   {group.groupedTools ? <ToolsMenuGroups isEnglish={isEnglish} toHref={homeHref} onSelect={onClose} idPrefix="mobile-tool-group" /> : group.items.map((item) => {
                     const Icon = item.icon;
                     return (
-                      <a key={item.title} href={homeHref(item.href)} onClick={() => selectItem(item)}>
+                      <a key={item.title} href={homeHref(item.href)} onClick={onClose}>
                         <Icon size={20} aria-hidden="true" />
                         <span><strong>{isEnglish ? item.titleEn || item.title : item.title}</strong><small>{isEnglish ? item.descEn || item.desc : item.desc}</small></span>
                       </a>

@@ -108,6 +108,7 @@ button.feature-directory__item:hover {
 
 .feature-directory__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -134,6 +135,7 @@ button.feature-directory__item:hover {
 
 .feature-directory__identity {
   display: flex;
+  flex: 1 1 9rem;
   align-items: center;
   gap: 10px;
 }
