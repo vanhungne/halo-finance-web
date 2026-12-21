@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { createAdminSubscriptionApi, deleteAdminSubscriptionApi, getAdminSubscriptionApi, getAdminSubscriptionCatalogOptionsApi, setAdminSubscriptionStatusApi, updateAdminSubscriptionApi } from "../services/admin";
 import { useAdminV2Capabilities } from "./AdminV2CapabilitiesContext";
+import { useAdminLocale } from "./AdminV2LocaleContext";
+import { adminMessages } from "./adminMessages";
 import { adminQueryKey } from "./adminQueryClient";
 import { AdminV2DangerConfirmation, AdminV2Panel, AdminV2StatusBadge } from "./AdminV2Primitives";
 import { AdminV2State } from "./AdminV2State";
@@ -10,31 +12,40 @@ import { buildSubscriptionPayload, formatSubscriptionVnd, subscriptionCommandErr
 import { adminReceiptState } from "./adminCommandOutcome";
 import { adminRecoveryJournal, resolveAdminRecovery } from "./adminRecoveryJournal";
 
-const featureLabels = {
-  ManualExpenseTracking: "Ghi chi tiêu thủ công", BasicAnalysis: "Phân tích cơ bản", CsvImportExport: "Nhập và xuất CSV", MultiCurrency: "Nhiều loại tiền", BlogAccess: "Đọc bài viết", LightTheme: "Giao diện sáng",
-  ReceiptScan: "Quét hóa đơn", VoiceInput: "Nhập bằng giọng nói", ChatInput: "Nhập qua hội thoại", BudgetLimit: "Ngân sách", SavingsGoalLimit: "Mục tiêu tiết kiệm", CategoryLimit: "Danh mục", PushNotifications: "Thông báo", BudgetAlerts: "Cảnh báo ngân sách", BasicForecast: "Dự báo cơ bản", DarkTheme: "Giao diện tối",
-  UnlimitedReceiptScan: "Quét hóa đơn không giới hạn", PersonalizedAdvice: "Tư vấn cá nhân", UnlimitedBudget: "Ngân sách không giới hạn", UnlimitedSavingsGoal: "Mục tiêu tiết kiệm không giới hạn",
+const titleKeyForMode = {
+  view: "subscriptions.mode.view",
+  create: "subscriptions.mode.create",
+  edit: "subscriptions.mode.edit",
+  delete: "subscriptions.mode.delete",
+  status: "subscriptions.mode.status",
 };
-const titleForMode = { view: "Chi tiết gói dịch vụ", create: "Tạo gói dịch vụ", edit: "Chỉnh sửa thông tin gói", delete: "Xóa gói chưa sử dụng", status: "Thay đổi trạng thái bán" };
+
+function resolveFeatureLabel(type, t) {
+  const key = `subscriptions.feature.${type}`;
+  return Object.hasOwn(adminMessages.vi, key) ? t(key) : type;
+}
 
 export default function AdminV2SubscriptionEditor({ selection, onClose, onCommitted, onBusyChange }) {
+  const { t } = useAdminLocale();
   const capabilities = useAdminV2Capabilities();
   const actorId = capabilities?.data?.actorUserId;
   const readEnabled = capabilities?.status === "success" && capabilities.data?.modules?.some((module) => module.key === "admin.subscriptions.read" && module.availability === "V2_READ");
   const optionsQuery = useQuery({ queryKey: adminQueryKey(actorId ?? "anonymous", "subscription-options"), queryFn: ({ signal }) => getAdminSubscriptionCatalogOptionsApi({ signal }), enabled: Boolean(actorId && readEnabled && selection.mode === "create"), refetchOnWindowFocus: false, refetchOnReconnect: false });
   const detailQuery = useQuery({ queryKey: adminQueryKey(actorId ?? "anonymous", "subscription-detail", { id: selection.id }), queryFn: ({ signal }) => getAdminSubscriptionApi(selection.id, { signal }), enabled: Boolean(actorId && readEnabled && selection.mode !== "create"), staleTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false });
   const source = selection.mode === "create" ? optionsQuery : detailQuery;
-  return <AdminV2Panel title={titleForMode[selection.mode]} className="admin-v2-subscription-editor-panel">
-    {!readEnabled ? <AdminV2State title="Chưa có quyền đọc danh mục" tone="danger">Quyền đọc gói dịch vụ chưa được máy chủ xác nhận.</AdminV2State>
-      : source.isPending || source.isFetching ? <AdminV2State title="Đang tải dữ liệu">Đang lấy thông tin mới nhất từ máy chủ…</AdminV2State>
-        : source.isError ? <AdminV2State title="Không tải được gói dịch vụ" tone="danger" action={<button type="button" className="admin-v2-text-button" onClick={() => source.refetch()}>Thử tải lại</button>}>Gói có thể đã bị xóa hoặc phiên đăng nhập không còn quyền truy cập.</AdminV2State>
+  const titleKey = titleKeyForMode[selection.mode] ?? "subscriptions.mode.view";
+  return <AdminV2Panel title={t(titleKey)} className="admin-v2-subscription-editor-panel">
+    {!readEnabled ? <AdminV2State title={t("subscriptions.noRead")} tone="danger">{t("subscriptions.noReadHelp")}</AdminV2State>
+      : source.isPending || source.isFetching ? <AdminV2State title={t("subscriptions.loadingDetail")}>{t("subscriptions.loadingDetailHelp")}</AdminV2State>
+        : source.isError ? <AdminV2State title={t("subscriptions.detailError")} tone="danger" action={<button type="button" className="admin-v2-text-button" onClick={() => source.refetch()}>{t("subscriptions.editorRetry")}</button>}>{t("subscriptions.detailErrorHelp")}</AdminV2State>
           : <SubscriptionForm key={`${actorId}:${selection.mode}:${selection.id ?? "new"}`} actorId={actorId} selection={selection} plan={detailQuery.data} options={optionsQuery.data} onClose={onClose} onCommitted={onCommitted} onBusyChange={onBusyChange} />}
-    {(source.isPending || source.isError || !readEnabled) && <button type="button" className="admin-v2-text-button" onClick={onClose}>Đóng</button>}
+    {(source.isPending || source.isError || !readEnabled) && <button type="button" className="admin-v2-text-button" onClick={onClose}>{t("subscriptions.close")}</button>}
   </AdminV2Panel>;
 }
 
 function SubscriptionForm({ actorId, selection, plan, options, onClose, onCommitted, onBusyChange }) {
   const { mode } = selection;
+  const { locale, t } = useAdminLocale();
   const capabilities = useAdminV2Capabilities();
   const action = mode === "edit" ? "update" : mode === "status" ? (plan?.isActive ? "retire" : "activate") : mode;
   const capabilityKey = mode === "status" ? "admin.subscriptions.mutate" : "admin.subscriptions.crud";
@@ -64,7 +75,7 @@ function SubscriptionForm({ actorId, selection, plan, options, onClose, onCommit
     let attempt = attemptRef.current;
     if (!attempt) {
       try {
-        if (mode !== "create" && !/^\d+$/.test(plan?.version ?? "")) throw new Error("Gói chưa có phiên bản hợp lệ. Hãy tải lại dữ liệu.");
+        if (mode !== "create" && !/^\d+$/.test(plan?.version ?? "")) throw new Error(t("subscriptions.invalidVersion"));
         const idempotencyKey = crypto.randomUUID();
         const expectedVersion = mode === "create" ? "0" : String(plan?.version ?? "");
         const actionName = mode === "create" ? "SUBSCRIPTION_CREATE" : mode === "edit" ? "SUBSCRIPTION_UPDATE" : mode === "delete" ? "SUBSCRIPTION_DELETE" : "SUBSCRIPTION_SET_STATUS";
@@ -78,7 +89,7 @@ function SubscriptionForm({ actorId, selection, plan, options, onClose, onCommit
     sendingRef.current = true;
     onBusyChange(true);
     setConfirming(false);
-    setState({ status: "loading", message: "Đang gửi thao tác…", receipt: null });
+    setState({ status: "loading", message: t("subscriptions.submitting"), receipt: null });
     let sent = false;
     try {
       adminRecoveryJournal.reserve(attempt.locator);
@@ -90,16 +101,16 @@ function SubscriptionForm({ actorId, selection, plan, options, onClose, onCommit
       if (!mountedRef.current) return;
       const outcome = adminReceiptState(receipt);
       if (outcome === "uncertain") {
-        setState({ status: "uncertain", message: "Máy chủ chưa xác nhận hoàn tất. Kiểm tra lại cùng thao tác.", receipt: null });
+        setState({ status: "uncertain", message: t("subscriptions.uncertain"), receipt: null });
         return;
       }
       resolveAdminRecovery(attempt.locator, receipt);
       attemptRef.current = null;
-      setState({ status: outcome, message: outcome === "success" ? "Thao tác đã được ghi nhận." : "Máy chủ đã từ chối thao tác.", receipt });
+      setState({ status: outcome, message: outcome === "success" ? t("subscriptions.saved") : t("subscriptions.rejected"), receipt });
       if (outcome === "success") onCommitted(receipt);
     } catch (error) {
       if (!mountedRef.current) return;
-      const result = sent ? subscriptionCommandError(error) : { uncertain: false, message: "Không thể lưu metadata phục hồi. Thao tác chưa được gửi; hãy xử lý lệnh đang chờ trước." };
+      const result = sent ? subscriptionCommandError(error) : { uncertain: false, message: t("subscriptions.notSent") };
       if (!result.uncertain) {
         try {
           const current = adminRecoveryJournal.read(actorId);
@@ -113,31 +124,31 @@ function SubscriptionForm({ actorId, selection, plan, options, onClose, onCommit
   const requestSubmit = (event) => { event.preventDefault(); if (mode === "delete" || mode === "status") setConfirming(true); else void submit(); };
   const readOnly = mode !== "create" && mode !== "edit";
   return <div className="admin-v2-subscription-editor">
-    <h3 className="admin-v2-editor-heading" ref={headingRef} tabIndex={-1}>{mode === "create" ? "Thông tin và quyền của gói mới" : plan?.name}</h3>
-    {mode !== "create" && <div className="admin-v2-subscription-summary"><span className="admin-v2-mono">{formatSubscriptionVnd(plan?.price)}</span><span>{plan?.durationInDays} ngày</span><AdminV2StatusBadge tone={plan?.isActive ? "success" : "neutral"}>{plan?.isActive ? "Đang bán" : "Ngừng bán"}</AdminV2StatusBadge><span className="admin-v2-freshness">Phiên bản {plan?.version}</span></div>}
-    {mode === "edit" && <p className="admin-v2-editor-help">Giá, thời hạn và quyền tính năng được giữ nguyên để bảo vệ người đã đăng ký. Tạo gói mới khi cần thay đổi điều kiện dịch vụ.</p>}
-    {mode === "delete" && <p className="admin-v2-editor-help">Chỉ xóa gói mới chưa từng được bán và chưa có lịch sử đăng ký. Các gói đã sử dụng cần được ngừng bán và giữ lại.</p>}
-    {mode === "create" && <p className="admin-v2-editor-help">Gói mới được tạo ở trạng thái ngừng bán. Nhãn mô tả và quyền tính năng là hai phần riêng.</p>}
+    <h3 className="admin-v2-editor-heading" ref={headingRef} tabIndex={-1}>{mode === "create" ? t("subscriptions.createHeading") : plan?.name}</h3>
+    {mode !== "create" && <div className="admin-v2-subscription-summary"><span className="admin-v2-mono">{formatSubscriptionVnd(plan?.price, locale)}</span><span>{plan?.durationInDays} {t("common.days")}</span><AdminV2StatusBadge tone={plan?.isActive ? "success" : "neutral"}>{plan?.isActive ? t("subscriptions.active") : t("subscriptions.inactive")}</AdminV2StatusBadge><span className="admin-v2-freshness">{t("subscriptions.version", { version: plan?.version ?? "" })}</span></div>}
+    {mode === "edit" && <p className="admin-v2-editor-help">{t("subscriptions.editProtection")}</p>}
+    {mode === "delete" && <p className="admin-v2-editor-help">{t("subscriptions.deleteProtection")}</p>}
+    {mode === "create" && <p className="admin-v2-editor-help">{t("subscriptions.createHelp")}</p>}
     <form onSubmit={requestSubmit}>
       {!readOnly && <fieldset disabled={locked || !commandEnabled} className="admin-v2-editor-fields">
-        <div className="admin-v2-form-grid"><label className="admin-v2-search-label">Tên gói<input className="admin-v2-search" required maxLength={255} value={form.name} onChange={(event) => setField("name", event.target.value)} /></label>
+        <div className="admin-v2-form-grid"><label className="admin-v2-search-label">{t("subscriptions.name")}<input className="admin-v2-search" required maxLength={255} value={form.name} onChange={(event) => setField("name", event.target.value)} /></label>
           {mode === "create" && <>
-            <label className="admin-v2-search-label"><span id="admin-subscription-price-label">Giá (VND)</span><input className="admin-v2-search admin-v2-mono" inputMode="numeric" pattern="[0-9]+" required value={form.price} onChange={(event) => setField("price", event.target.value)} aria-labelledby="admin-subscription-price-label" aria-describedby="admin-subscription-price-help" /><small id="admin-subscription-price-help">Số nguyên, tối đa {formatSubscriptionVnd(options?.maximumPrice)}.</small></label>
-            <label className="admin-v2-search-label"><span id="admin-subscription-duration-label">Thời hạn (ngày)</span><input className="admin-v2-search" inputMode="numeric" pattern="[0-9]+" required value={form.durationInDays} onChange={(event) => setField("durationInDays", event.target.value)} aria-labelledby="admin-subscription-duration-label" aria-describedby="admin-subscription-duration-help" /><small id="admin-subscription-duration-help">{options?.minimumDurationInDays}–{options?.maximumDurationInDays} ngày.</small></label>
+            <label className="admin-v2-search-label"><span id="admin-subscription-price-label">{t("subscriptions.priceVnd")}</span><input className="admin-v2-search admin-v2-mono" inputMode="numeric" pattern="[0-9]+" required value={form.price} onChange={(event) => setField("price", event.target.value)} aria-labelledby="admin-subscription-price-label" aria-describedby="admin-subscription-price-help" /><small id="admin-subscription-price-help">{t("subscriptions.maximumPrice", { price: formatSubscriptionVnd(options?.maximumPrice, locale) })}</small></label>
+            <label className="admin-v2-search-label"><span id="admin-subscription-duration-label">{t("subscriptions.durationDays")}</span><input className="admin-v2-search" inputMode="numeric" pattern="[0-9]+" required value={form.durationInDays} onChange={(event) => setField("durationInDays", event.target.value)} aria-labelledby="admin-subscription-duration-label" aria-describedby="admin-subscription-duration-help" /><small id="admin-subscription-duration-help">{t("subscriptions.durationRange", { min: options?.minimumDurationInDays ?? "", max: options?.maximumDurationInDays ?? "" })}</small></label>
           </>}
         </div>
-        <div className="admin-v2-form-grid"><label className="admin-v2-search-label">Mô tả<textarea className="admin-v2-search" rows={3} maxLength={500} value={form.description} onChange={(event) => setField("description", event.target.value)} /></label><label className="admin-v2-search-label">Nhãn tính năng<textarea className="admin-v2-search" rows={3} value={form.features} onChange={(event) => setField("features", event.target.value)} /><small>Mỗi dòng một nhãn. Nhãn không tự cấp quyền tính năng.</small></label></div>
-        {mode === "create" && <><h3 className="admin-v2-editor-heading">Quyền tính năng</h3><div className="admin-v2-toolbar"><label className="admin-v2-search-label"><span id="admin-subscription-feature-label">Thêm quyền</span><select className="admin-v2-search" aria-labelledby="admin-subscription-feature-label" value={newFeature} onChange={(event) => setNewFeature(event.target.value)}><option value="">Chọn tính năng</option>{availableFeatures.map((type) => <option key={type} value={type}>{featureLabels[type] ?? type}</option>)}</select></label><button className="admin-v2-text-button" type="button" disabled={!newFeature || !availableFeatures.includes(newFeature)} onClick={() => { setField("featurePermissions", [...form.featurePermissions, { featureType: newFeature, isEnabled: true, maxLimit: "" }]); setNewFeature(""); }}><Plus size={15} aria-hidden="true" /> Thêm</button></div>
-          {form.featurePermissions.length === 0 ? <p className="admin-v2-editor-help">Chưa chọn quyền tính năng cho gói này.</p> : <div className="admin-v2-subscription-grants">{form.featurePermissions.map((permission) => <div className="admin-v2-subscription-grant" key={permission.featureType}><label className="admin-v2-subscription-toggle"><input type="checkbox" checked={permission.isEnabled} onChange={(event) => updatePermission(permission.featureType, { isEnabled: event.target.checked })} />{featureLabels[permission.featureType] ?? permission.featureType}</label><label className="admin-v2-search-label">Giới hạn<input className="admin-v2-search" inputMode="numeric" pattern="[0-9]*" placeholder="Không đặt giới hạn" value={permission.maxLimit} onChange={(event) => updatePermission(permission.featureType, { maxLimit: event.target.value })} /></label><button type="button" className="admin-v2-icon-button" aria-label={`Bỏ quyền ${featureLabels[permission.featureType] ?? permission.featureType}`} onClick={() => setField("featurePermissions", form.featurePermissions.filter((item) => item.featureType !== permission.featureType))}><Trash2 size={15} aria-hidden="true" /></button></div>)}</div>}
+        <div className="admin-v2-form-grid"><label className="admin-v2-search-label">{t("subscriptions.descriptionField")}<textarea className="admin-v2-search" rows={3} maxLength={500} value={form.description} onChange={(event) => setField("description", event.target.value)} /></label><label className="admin-v2-search-label">{t("subscriptions.featureLabelsField")}<textarea className="admin-v2-search" rows={3} value={form.features} onChange={(event) => setField("features", event.target.value)} /><small>{t("subscriptions.featureLabelsHelp")}</small></label></div>
+        {mode === "create" && <><h3 className="admin-v2-editor-heading">{t("subscriptions.featurePermissions")}</h3><div className="admin-v2-toolbar"><label className="admin-v2-search-label"><span id="admin-subscription-feature-label">{t("subscriptions.addPermission")}</span><select className="admin-v2-search" aria-labelledby="admin-subscription-feature-label" value={newFeature} onChange={(event) => setNewFeature(event.target.value)}><option value="">{t("subscriptions.chooseFeature")}</option>{availableFeatures.map((type) => <option key={type} value={type}>{resolveFeatureLabel(type, t)}</option>)}</select></label><button className="admin-v2-text-button" type="button" disabled={!newFeature || !availableFeatures.includes(newFeature)} onClick={() => { setField("featurePermissions", [...form.featurePermissions, { featureType: newFeature, isEnabled: true, maxLimit: "" }]); setNewFeature(""); }}><Plus size={15} aria-hidden="true" /> {t("subscriptions.add")}</button></div>
+          {form.featurePermissions.length === 0 ? <p className="admin-v2-editor-help">{t("subscriptions.noPermissionsSelected")}</p> : <div className="admin-v2-subscription-grants">{form.featurePermissions.map((permission) => <div className="admin-v2-subscription-grant" key={permission.featureType}><label className="admin-v2-subscription-toggle"><input type="checkbox" checked={permission.isEnabled} onChange={(event) => updatePermission(permission.featureType, { isEnabled: event.target.checked })} />{resolveFeatureLabel(permission.featureType, t)}</label><label className="admin-v2-search-label">{t("subscriptions.limit")}<input className="admin-v2-search" inputMode="numeric" pattern="[0-9]*" placeholder={t("subscriptions.noLimit")} value={permission.maxLimit} onChange={(event) => updatePermission(permission.featureType, { maxLimit: event.target.value })} /></label><button type="button" className="admin-v2-icon-button" aria-label={t("subscriptions.removePermission", { feature: resolveFeatureLabel(permission.featureType, t) })} onClick={() => setField("featurePermissions", form.featurePermissions.filter((item) => item.featureType !== permission.featureType))}><Trash2 size={15} aria-hidden="true" /></button></div>)}</div>}
         </>}
       </fieldset>}
-      {mode === "view" && <><p className="admin-v2-editor-help">{plan?.description || "Gói chưa có mô tả."}</p><h3 className="admin-v2-editor-heading">Nhãn hiển thị</h3>{plan?.features?.length ? <ul className="admin-v2-subscription-labels">{plan.features.map((feature, index) => <li key={`${index}:${feature}`}>{feature}</li>)}</ul> : <p className="admin-v2-editor-help">Chưa có nhãn.</p>}</>}
-      {mode !== "create" && <><h3 className="admin-v2-editor-heading">Quyền tính năng hiện tại</h3>{plan?.featurePermissions?.length ? <div className="admin-v2-table-wrap"><table className="admin-v2-table"><thead><tr><th>Tính năng</th><th>Quyền</th><th>Giới hạn</th></tr></thead><tbody>{plan.featurePermissions.map((permission) => <tr key={permission.featureType}><td data-label="Tính năng">{featureLabels[permission.featureType] ?? permission.featureType}</td><td data-label="Quyền">{permission.isEnabled ? "Được cấp" : "Không cấp"}</td><td data-label="Giới hạn" className="admin-v2-mono">{permission.maxLimit ?? "Không đặt giới hạn"}</td></tr>)}</tbody></table></div> : <p className="admin-v2-editor-help">Chưa có quyền tính năng.</p>}</>}
-      {mode !== "view" && mode !== "create" && <div className="admin-v2-form-grid"><label className="admin-v2-search-label">Lý do (không bắt buộc)<textarea className="admin-v2-search" rows={2} maxLength={500} value={form.reason} disabled={locked || !commandEnabled} onChange={(event) => setField("reason", event.target.value)} /></label></div>}
-      {state.status !== "idle" && <div aria-live="polite"><AdminV2State title={state.status === "success" ? "Đã hoàn tất" : state.status === "loading" ? "Đang xử lý" : state.status === "uncertain" ? "Cần kiểm tra kết quả" : "Chưa thực hiện được"} tone={state.status === "success" ? "success" : state.status === "error" ? "danger" : "neutral"}>{state.message}{state.receipt && <div className="admin-v2-freshness">Mã thao tác <span className="admin-v2-mono">{state.receipt.operationId}</span> · Audit <span className="admin-v2-mono">{state.receipt.auditId}</span></div>}</AdminV2State></div>}
-      {mode !== "view" && !commandEnabled && <AdminV2State title="Thao tác chưa được mở">Máy chủ chưa xác nhận khả năng thực hiện thao tác này.</AdminV2State>}
-      <div className="admin-v2-dialog-actions"><button className="admin-v2-text-button" type="button" onClick={onClose} disabled={state.status === "loading" || state.status === "uncertain"}>Đóng</button>{mode !== "view" && commandEnabled && state.status !== "success" && <button className={mode === "delete" ? "admin-v2-danger-button" : "admin-v2-primary-button"} type="submit" disabled={state.status === "loading"}>{state.status === "loading" ? "Đang xử lý…" : state.status === "uncertain" ? "Kiểm tra lại cùng thao tác" : mode === "create" ? "Tạo gói" : mode === "edit" ? "Lưu thông tin" : mode === "delete" ? "Xóa gói" : plan?.isActive ? "Ngừng bán" : "Mở bán"}</button>}</div>
+      {mode === "view" && <><p className="admin-v2-editor-help">{plan?.description || t("subscriptions.noDescription")}</p><h3 className="admin-v2-editor-heading">{t("subscriptions.displayLabels")}</h3>{plan?.features?.length ? <ul className="admin-v2-subscription-labels">{plan.features.map((feature, index) => <li key={`${index}:${feature}`}>{feature}</li>)}</ul> : <p className="admin-v2-editor-help">{t("subscriptions.noLabels")}</p>}</>}
+      {mode !== "create" && <><h3 className="admin-v2-editor-heading">{t("subscriptions.currentPermissions")}</h3>{plan?.featurePermissions?.length ? <div className="admin-v2-table-wrap"><table className="admin-v2-table"><thead><tr><th>{t("subscriptions.feature")}</th><th>{t("subscriptions.permission")}</th><th>{t("subscriptions.limit")}</th></tr></thead><tbody>{plan.featurePermissions.map((permission) => <tr key={permission.featureType}><td data-label={t("subscriptions.feature")}>{resolveFeatureLabel(permission.featureType, t)}</td><td data-label={t("subscriptions.permission")}>{permission.isEnabled ? t("subscriptions.granted") : t("subscriptions.notGranted")}</td><td data-label={t("subscriptions.limit")} className="admin-v2-mono">{permission.maxLimit ?? t("subscriptions.noLimit")}</td></tr>)}</tbody></table></div> : <p className="admin-v2-editor-help">{t("subscriptions.noPermissions")}</p>}</>}
+      {mode !== "view" && mode !== "create" && <div className="admin-v2-form-grid"><label className="admin-v2-search-label">{t("subscriptions.reasonOptional")}<textarea className="admin-v2-search" rows={2} maxLength={500} value={form.reason} disabled={locked || !commandEnabled} onChange={(event) => setField("reason", event.target.value)} /></label></div>}
+      {state.status !== "idle" && <div aria-live="polite"><AdminV2State title={state.status === "success" ? t("subscriptions.completed") : state.status === "loading" ? t("subscriptions.processing") : state.status === "uncertain" ? t("subscriptions.checkResult") : t("subscriptions.notExecuted")} tone={state.status === "success" ? "success" : state.status === "error" ? "danger" : "neutral"}>{state.message}{state.receipt && <div className="admin-v2-freshness">{t("subscriptions.operationId")} <span className="admin-v2-mono">{state.receipt.operationId}</span> · {t("subscriptions.auditId")} <span className="admin-v2-mono">{state.receipt.auditId}</span></div>}</AdminV2State></div>}
+      {mode !== "view" && !commandEnabled && <AdminV2State title={t("subscriptions.commandUnavailable")}>{t("subscriptions.commandUnavailableHelp")}</AdminV2State>}
+      <div className="admin-v2-dialog-actions"><button className="admin-v2-text-button" type="button" onClick={onClose} disabled={state.status === "loading" || state.status === "uncertain"}>{t("subscriptions.close")}</button>{mode !== "view" && commandEnabled && state.status !== "success" && <button className={mode === "delete" ? "admin-v2-danger-button" : "admin-v2-primary-button"} type="submit" disabled={state.status === "loading"}>{state.status === "loading" ? t("subscriptions.processingButton") : state.status === "uncertain" ? t("subscriptions.retrySame") : mode === "create" ? t("subscriptions.createButton") : mode === "edit" ? t("subscriptions.saveButton") : mode === "delete" ? t("subscriptions.deleteButton") : plan?.isActive ? t("subscriptions.retireButton") : t("subscriptions.activateButton")}</button>}</div>
     </form>
-    <AdminV2DangerConfirmation open={confirming} title={mode === "delete" ? "Xóa gói dịch vụ?" : plan?.isActive ? "Ngừng bán gói?" : "Mở bán gói?"} description={`${plan?.name}. Máy chủ sẽ kiểm phiên bản và các điều kiện bảo vệ lịch sử trước khi thực hiện.`} confirmLabel={mode === "delete" ? "Xóa gói" : "Xác nhận"} cancelLabel="Quay lại" onCancel={() => setConfirming(false)} onConfirm={() => void submit()} />
+    <AdminV2DangerConfirmation open={confirming} title={mode === "delete" ? t("subscriptions.deleteConfirm") : plan?.isActive ? t("subscriptions.retireConfirm") : t("subscriptions.activateConfirm")} description={t("subscriptions.confirmDescription", { name: plan?.name ?? "" })} confirmLabel={mode === "delete" ? t("subscriptions.deleteButton") : t("common.confirm")} cancelLabel={t("subscriptions.back")} onCancel={() => setConfirming(false)} onConfirm={() => void submit()} />
   </div>;
 }

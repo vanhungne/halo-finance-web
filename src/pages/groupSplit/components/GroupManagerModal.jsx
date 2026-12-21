@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Users, FolderPlus, Search, Star, Archive, ArchiveRestore, 
   Trash2, X, Check, ArrowRight, Layers
 } from 'lucide-react';
+import { useLanguage } from '../../../contexts/LanguageContext.jsx';
 import { formatMoney } from '../groupSplitLogic';
 import { 
   toggleStarGroup, 
@@ -19,11 +20,16 @@ export default function GroupManagerModal({
   onCreateGroup,
   onDeleteGroup
 }) {
+  const { lang, isEnglish } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'starred' | 'archived'
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
-  const [newGroupCurrency, setNewGroupCurrency] = useState('VND');
+  const [newGroupCurrency, setNewGroupCurrency] = useState(() => (isEnglish ? 'USD' : 'VND'));
+
+  useEffect(() => {
+    setNewGroupCurrency(isEnglish ? 'USD' : 'VND');
+  }, [isEnglish]);
 
   // Trigger state refresh for star/archive toggles
   const [, setRefreshKey] = useState(0);
@@ -313,7 +319,7 @@ export default function GroupManagerModal({
                       <span>{g.expenseCount} khoản chi</span>
                       <span>•</span>
                       <span className="font-semibold text-slate-700">
-                        {formatMoney(g.totalSpending, g.currency)}
+                        {formatMoney(g.totalSpending, g.currency, lang)}
                       </span>
                     </div>
                   </div>

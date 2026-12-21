@@ -1,5 +1,5 @@
 import { Activity, CheckCircle2, XCircle } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAdminMaintenanceApi, getAdminOperationsReadinessApi, setAdminMaintenanceApi } from "../services/admin";
 import { AdminV2PageHeader, AdminV2State } from "./AdminV2State";
@@ -10,10 +10,9 @@ import { adminCommandError, adminReceiptState } from "./adminCommandOutcome";
 import { adminRecoveryJournal, resolveAdminRecovery } from "./adminRecoveryJournal";
 import { useAdminLocale } from "./AdminV2LocaleContext";
 
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
-
 export default function AdminV2OperationsPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilities = useAdminV2Capabilities();
   const enabled = capabilities?.status === "success" && capabilities.data?.modules?.some((module) => module.key === "admin.operations.read" && module.availability === "V2_READ");
   const actorId = capabilities?.data?.actorUserId;

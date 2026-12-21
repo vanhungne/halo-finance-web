@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useContext } from "react"
 import {
   Inbox,
   Plus,
@@ -34,8 +34,13 @@ import { getUserStatisticApi } from "../../services/statistic"
 import { getListUserApi } from "../../services/user"
 import FullPageLoader from "../../components/common/FullPageLoader";
 import { formatCleanDateTime } from "../../utils/dateFormat";
+import { LanguageContext } from "../../contexts/LanguageContext.jsx";
+import { resolveWebLocale } from "../../utils/locale.js";
 
 function UserPage() {
+  const langCtx = useContext(LanguageContext);
+  const activeLocale = langCtx?.lang ?? resolveWebLocale();
+  const notUpdatedText = activeLocale === "en" ? "Not updated" : "Chưa cập nhật";
   // Query/filter state
   const [query, setQuery] = useState({
     Keyword: "",
@@ -534,7 +539,7 @@ function UserPage() {
                     Số điện thoại
                   </div>
                   <div className="text-base font-semibold text-slate-900 dark:text-white">
-                    {modalUser.phoneNumber || "Chưa cập nhật"}
+                    {modalUser.phoneNumber || notUpdatedText}
                   </div>
                 </div>
 
@@ -556,7 +561,7 @@ function UserPage() {
                     Ngày sinh
                   </div>
                   <div className="text-base font-semibold text-slate-900 dark:text-white">
-                    {modalUser.dob || "Chưa cập nhật"}
+                    {modalUser.dob || notUpdatedText}
                   </div>
                 </div>
 
@@ -567,7 +572,7 @@ function UserPage() {
                     Ngày đăng ký
                   </div>
                   <div className="text-base font-semibold text-slate-900 dark:text-white">
-                    {formatCleanDateTime(modalUser.createdTime)}
+                    {formatCleanDateTime(modalUser.createdTime, activeLocale)}
                   </div>
                 </div>
               </div>

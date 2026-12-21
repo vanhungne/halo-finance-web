@@ -221,7 +221,7 @@ function TransactionPage() {
                 <TableRow>
                   <TableHead className="text-xs sm:text-sm">Người thực hiện</TableHead>
                   <TableHead className="text-xs sm:text-sm sm:text-center">Loại giao dịch</TableHead>
-                  <TableHead className="text-xs sm:text-sm">Số tiền</TableHead>
+                  <TableHead className="text-xs sm:text-sm">Số tiền (VND)</TableHead>
                   <TableHead className="text-xs sm:text-sm sm:text-center">Nguồn giao dịch</TableHead>
                   <TableHead className="text-xs sm:text-sm sm:text-center lg:table-cell hidden">Thời gian tạo</TableHead>
                 </TableRow>
@@ -275,7 +275,7 @@ function TransactionPage() {
                         </TableCell>
                         <TableCell className="">
                           <div className="space-y-1">
-                            <span className="text-xs sm:text-sm">{formatPrice(transaction.plan.price)} đ</span>
+                            <span className="text-xs sm:text-sm font-medium">{formatPrice(transaction.plan.price)} ₫</span>
                           </div>
                         </TableCell>
                         <TableCell className="">

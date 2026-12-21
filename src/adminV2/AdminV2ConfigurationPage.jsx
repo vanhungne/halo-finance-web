@@ -12,8 +12,6 @@ import { adminRecoveryJournal, resolveAdminRecovery } from "./adminRecoveryJourn
 import { useAdminCommandRecovery } from "./useAdminCommandRecovery";
 import { useAdminLocale } from "./AdminV2LocaleContext";
 
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
-
 const emptyForm = () => ({ Key: "", Value: "", ValueType: "string", Category: "General", Description: "" });
 
 const capabilityAllows = (projection, action) => projection?.status === "success"
@@ -22,7 +20,8 @@ const capabilityAllows = (projection, action) => projection?.status === "success
     && module.actions?.includes(action));
 
 export default function AdminV2ConfigurationPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilities = useAdminV2Capabilities();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editor, setEditor] = useState(null);

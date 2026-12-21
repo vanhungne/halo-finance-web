@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { CurrencyFlag } from './ToolsVisual.jsx';
 import './currencyPicker.css';
 
 const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 
 export default function CurrencyPicker({ label, value, options, onChange, compact = false }) {
+  const { lang, isEnglish } = useLanguage();
   const id = useId(), triggerRef = useRef(null), dialogRef = useRef(null), searchRef = useRef(null);
   const [open, setOpen] = useState(false), [search, setSearch] = useState(''), [activeCode, setActiveCode] = useState(value);
   const selected = options.find(option => option.code === value);
@@ -74,24 +76,49 @@ export default function CurrencyPicker({ label, value, options, onChange, compac
       onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setSearch(''); setActiveCode(value); setOpen(true); } }}>
       <CurrencyFlag code={value} /><span id={`${id}-value`}>{value}{!compact && ` · ${selected?.name ?? value}`}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
-    {open && createPortal(<dialog ref={dialogRef} id={`${id}-dialog`} className="tool-currency-dialog" aria-labelledby={`${id}-title`}
+    {open && createPortal(<dialog ref={dialogRef} id={`${id}-dialog`} lang={lang} className="tool-currency-dialog" aria-labelledby={`${id}-title`}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); setOpen(false); }} onClose={() => setOpen(false)}
       onClick={event => {
         if (event.target !== event.currentTarget) return;
         const rect = event.currentTarget.getBoundingClientRect();
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) setOpen(false);
       }}>
-      <div className="tool-currency-dialog__header"><h2 id={`${id}-title`}>{label}</h2><button type="button" aria-label="Đóng chọn tiền tệ" onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button></div>
-      <div className="tool-currency-search"><Search size={18} aria-hidden="true" /><input ref={searchRef} type="text" role="combobox" aria-label="Tìm mã hoặc tên tiền tệ"
-        aria-autocomplete="list" aria-expanded="true" aria-controls={`${id}-list`} aria-activedescendant={active ? `${id}-${active.code}` : undefined}
-        value={search} autoComplete="off" maxLength={100} placeholder="Tìm mã hoặc tên tiền tệ…" onChange={event => { setSearch(event.target.value); setActiveCode(''); }} onKeyDown={handleKeyDown} /></div>
+      <div className="tool-currency-dialog__header">
+        <h2 id={`${id}-title`}>{label}</h2>
+        <button type="button" aria-label={isEnglish ? 'Close currency picker' : 'Đóng chọn tiền tệ'} onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button>
+      </div>
+      <div className="tool-currency-search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          ref={searchRef}
+          type="text"
+          role="combobox"
+          aria-label={isEnglish ? 'Search currency code or name' : 'Tìm mã hoặc tên tiền tệ'}
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls={`${id}-list`}
+          aria-activedescendant={active ? `${id}-${active.code}` : undefined}
+          value={search}
+          autoComplete="off"
+          maxLength={100}
+          placeholder={isEnglish ? 'Search currency code or name…' : 'Tìm mã hoặc tên tiền tệ…'}
+          onChange={event => { setSearch(event.target.value); setActiveCode(''); }}
+          onKeyDown={handleKeyDown}
+        />
+      </div>
       <div className="tool-currency-options" id={`${id}-list`} role="listbox" aria-label={label}>
         {rows.map(option => <button type="button" role="option" tabIndex={-1} id={`${id}-${option.code}`} key={option.code} aria-selected={value === option.code}
           data-highlighted={active?.code === option.code} onPointerMove={() => setActiveCode(option.code)} onClick={() => choose(option.code)}>
           <CurrencyFlag code={option.code} loading="lazy" /><span><strong>{option.code}</strong><span>{option.name}</span></span>{value === option.code && <Check size={18} aria-hidden="true" />}
         </button>)}
       </div>
-      {!rows.length && <p className="tool-currency-empty" role="status">Không tìm thấy tiền tệ. Thử mã như USD hoặc tên đồng tiền.</p>}
+      {!rows.length && (
+        <p className="tool-currency-empty" role="status">
+          {isEnglish
+            ? 'No matching currency found. Try a code like USD or a currency name.'
+            : 'Không tìm thấy tiền tệ. Thử mã như USD hoặc tên đồng tiền.'}
+        </p>
+      )}
     </dialog>, document.body)}
   </div>;
 }

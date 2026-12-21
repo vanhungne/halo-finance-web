@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useContext } from "react";
 import Calendar from "react-calendar";
 import { Calendar as CalendarIcon, X } from "lucide-react";
+import { LanguageContext } from "../../contexts/LanguageContext.jsx";
+import { resolveWebLocale } from "../../utils/locale.js";
 
-export default function DateRangePickerCustom({ value, onChange }) {
+export default function DateRangePickerCustom({ value, onChange, label }) {
+  const langCtx = useContext(LanguageContext);
+  const isEnglish = langCtx ? Boolean(langCtx.isEnglish) : resolveWebLocale() === "en";
   const [internalRange, setInternalRange] = useState(value || [new Date(), new Date()]);
   const [showCalendar, setShowCalendar] = useState(false);
   const wrapperRef = useRef(null);
@@ -22,14 +26,13 @@ export default function DateRangePickerCustom({ value, onChange }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Hàm format ngày về dạng dd/MM/yyyy
   const formatDate = (date) => {
     if (!date) return "";
     const d = new Date(date);
     const day = String(d.getDate()).padStart(2, "0");
     const month = String(d.getMonth() + 1).padStart(2, "0");
     const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
+    return isEnglish ? `${month}/${day}/${year}` : `${day}/${month}/${year}`;
   };
 
   const handleClear = (e) => {
@@ -43,7 +46,7 @@ export default function DateRangePickerCustom({ value, onChange }) {
     <div className="relative inline-block w-full sm:w-auto" ref={wrapperRef}>
       {/* Label */}
       <span className="absolute -top-2.5 left-3 bg-white px-2 text-xs font-sm text-slate-500 z-10">
-        Chọn thời gian
+        {label || (isEnglish ? "Select date range" : "Chọn thời gian")}
       </span>
 
       {/* Button hiển thị range */}
@@ -86,7 +89,7 @@ export default function DateRangePickerCustom({ value, onChange }) {
               setShowCalendar(false);
             }}
             value={internalRange}
-            locale="vi-VN"
+            locale={isEnglish ? "en-US" : "vi-VN"}
           />
         </div>
       )}

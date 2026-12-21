@@ -23,7 +23,14 @@
 .group-form-member-header h3 > span { margin-left: 5px; color: #64748b; font-size: 12px; font-weight: 400; }
 .group-form-add { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 6px 0 6px 6px; border: 0; border-radius: 6px; background: transparent; color: #2845ed; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 .group-form-member-list { display: flex; flex-direction: column; gap: 8px; }
+.group-form-member-block { display: flex; flex-direction: column; gap: 8px; }
 .group-form-member { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.group-form-payment-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; min-height: 34px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #334155; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.group-form-payment-toggle.is-configured { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+.group-form-payment-drawer { display: grid; gap: 10px; margin-left: 25px; padding: 12px; border: 1px solid #dbeafe; border-radius: 10px; background: #f8fafc; }
+.group-form-payment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.group-form-hint { margin: 2px 0 0; color: #64748b; font-size: 12px; line-height: 1.45; }
+select:disabled { opacity: 0.65; cursor: not-allowed; }
 .group-form-member-index { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; color: #64748b; font-size: 12px; font-variant-numeric: tabular-nums; }
 .group-form-error { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff0ee; color: #b42318; font-size: 13px; line-height: 1.7; }
 .group-form-error > svg { flex: 0 0 auto; margin-top: 3px; }
@@ -38,6 +45,8 @@
   .group-form-header { padding: 10px 12px 10px 18px; }
   .group-form-body { padding: 18px; gap: 16px; }
   .group-form-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .group-form-payment-grid { grid-template-columns: minmax(0, 1fr); }
+  .group-form-payment-drawer { margin-left: 0; }
   .group-form-inline :is(input, select, textarea) { font-size: 16px; }
   .group-form-footer { padding: 12px 18px; }
 }

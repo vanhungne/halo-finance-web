@@ -1,18 +1,29 @@
 import React, { useState, useEffect, useId, useRef } from 'react';
-import { X, Plus, Trash2, AlertCircle, ChevronDown } from 'lucide-react';
-import { AVATAR_COLORS } from '../groupSplitLogic';
+import { X, Plus, Trash2, AlertCircle, ChevronDown, ChevronUp, CreditCard, Landmark, Wallet } from 'lucide-react';
+import { useLanguage } from '../../../contexts/LanguageContext.jsx';
+import { getGroupSplitMessage } from '../../../i18n/groupSplitMessages.js';
+import {
+  AVATAR_COLORS,
+  US_SETTLEMENT_METHODS,
+  getUsSettlementMethod,
+  getUsSettlementMethodLabel,
+} from '../groupSplitLogic';
+import { VIETNAM_BANKS } from '../vietnamBanks';
 import './groupForm.css';
 import './expenseForm.css';
 
 const CURRENCY_PRESETS = [
-  { code: 'VND', name: 'Đồng Việt Nam (VND)' },
-  { code: 'USD', name: 'Đô la Mỹ (USD)' },
-  { code: 'EUR', name: 'Euro (EUR)' },
-  { code: 'JPY', name: 'Yên Nhật (JPY)' },
-  { code: 'CNY', name: 'Nhân dân tệ (CNY)' },
-  { code: 'THB', name: 'Baht Thái (THB)' },
-  { code: 'KRW', name: 'Won Hàn Quốc (KRW)' },
-  { code: 'SGD', name: 'Đô la Singapore (SGD)' },
+  { code: 'VND', name: 'Đồng Việt Nam (VND)', nameEn: 'Vietnamese Dong (VND)' },
+  { code: 'USD', name: 'Đô la Mỹ (USD)', nameEn: 'US Dollar (USD)' },
+  { code: 'EUR', name: 'Euro (EUR)', nameEn: 'Euro (EUR)' },
+  { code: 'GBP', name: 'Bảng Anh (GBP)', nameEn: 'British Pound (GBP)' },
+  { code: 'CAD', name: 'Đô la Canada (CAD)', nameEn: 'Canadian Dollar (CAD)' },
+  { code: 'AUD', name: 'Đô la Úc (AUD)', nameEn: 'Australian Dollar (AUD)' },
+  { code: 'JPY', name: 'Yên Nhật (JPY)', nameEn: 'Japanese Yen (JPY)' },
+  { code: 'CNY', name: 'Nhân dân tệ (CNY)', nameEn: 'Chinese Yuan (CNY)' },
+  { code: 'THB', name: 'Baht Thái (THB)', nameEn: 'Thai Baht (THB)' },
+  { code: 'KRW', name: 'Won Hàn Quốc (KRW)', nameEn: 'South Korean Won (KRW)' },
+  { code: 'SGD', name: 'Đô la Singapore (SGD)', nameEn: 'Singapore Dollar (SGD)' },
 ];
 
 export default function GroupFormModal({
@@ -22,25 +33,28 @@ export default function GroupFormModal({
   groupToEdit = null,
   inline = false
 }) {
+  const { lang, isEnglish } = useLanguage();
   const isEditMode = !!groupToEdit;
+  const hasExpenses = isEditMode && (groupToEdit?.expenses || []).length > 0;
   const fieldId = useId(), dialogRef = useRef(null), nameRef = useRef(null), errorRef = useRef(null);
 
   const formRef = useRef(null);
   const closeRef = useRef(null);
 
+  const defaultNewCurrency = isEnglish ? 'USD' : 'VND';
   const [name, setName] = useState('');
-  const [currency, setCurrency] = useState('VND');
+  const [currency, setCurrency] = useState(defaultNewCurrency);
   const [information, setInformation] = useState('');
   const [participants, setParticipants] = useState([
     { name: '' },
     { name: '' },
     { name: '' }
   ]);
+  const [expandedPaymentIndex, setExpandedPaymentIndex] = useState(null);
 
   const [errorMsg, setErrorMsg] = useState('');
   const [showNotes, setShowNotes] = useState(false);
 
-  // Prefill when editing or reset when creating
   useEffect(() => {
     if (!isOpen) return;
 
@@ -55,13 +69,14 @@ export default function GroupFormModal({
         avatarColor: p.avatarColor,
         bankCode: p.bankCode || '',
         bankAccount: p.bankAccount || '',
-        bankAccountName: p.bankAccountName || ''
+        bankAccountName: p.bankAccountName || '',
+        paymentMethod: p.paymentMethod || '',
+        paymentHandle: p.paymentHandle || '',
       }));
       setParticipants(existingParts.length > 0 ? existingParts : [{ name: '' }, { name: '' }]);
-
     } else {
       setName('');
-      setCurrency('VND');
+      setCurrency(isEnglish ? 'USD' : 'VND');
       setInformation('');
       setShowNotes(false);
       setParticipants([
@@ -69,10 +84,10 @@ export default function GroupFormModal({
         { name: '' },
         { name: '' }
       ]);
-
     }
+    setExpandedPaymentIndex(null);
     setErrorMsg('');
-  }, [isOpen, groupToEdit]);
+  }, [isOpen, groupToEdit, isEnglish]);
 
   useEffect(() => {
     if (!isOpen || !dialogRef.current) return;
@@ -100,25 +115,29 @@ export default function GroupFormModal({
 
   if (!isOpen) return null;
 
+  const isVndCurrency = currency === 'VND';
+
   const handleAddParticipant = () => {
     setParticipants(prev => [
       ...prev,
-      { name: '' }
+      { name: '', bankCode: '', bankAccount: '', bankAccountName: '', paymentMethod: '', paymentHandle: '' }
     ]);
     requestAnimationFrame(() => formRef.current?.querySelector(`input[data-participant-index="${participants.length}"]`)?.focus());
   };
 
-  const handleUpdateParticipantName = (index, val) => {
-    setParticipants(prev => prev.map((participant, position) => position === index ? { ...participant, name: val } : participant));
+  const handleUpdateParticipantField = (index, field, val) => {
+    setParticipants(prev => prev.map((participant, position) => (
+      position === index ? { ...participant, [field]: val } : participant
+    )));
   };
 
   const handleRemoveParticipant = (index) => {
     if (participants.length <= 1) {
-      setErrorMsg('Nhóm cần ít nhất 1 thành viên');
+      setErrorMsg(isEnglish ? 'A group requires at least 1 member.' : 'Nhóm cần ít nhất 1 thành viên');
       return;
     }
     setParticipants(prev => prev.filter((_, idx) => idx !== index));
-
+    if (expandedPaymentIndex === index) setExpandedPaymentIndex(null);
   };
 
   const handleSubmit = (e) => {
@@ -126,48 +145,52 @@ export default function GroupFormModal({
     setErrorMsg('');
 
     if (!name.trim()) {
-      setErrorMsg('Vui lòng nhập tên nhóm của bạn');
+      setErrorMsg(isEnglish ? 'Please enter a name for your group.' : 'Vui lòng nhập tên nhóm của bạn');
       return;
     }
 
-    // Clean participants: ignore completely empty rows
     const normalizedParts = participants
       .map((p, idx) => ({
         id: p.id || ('p-' + (idx + 1) + '-' + Math.random().toString(36).substring(2, 6)),
-        name: p.name.trim(),
+        name: (p.name || '').trim(),
         avatarColor: p.avatarColor || AVATAR_COLORS[idx % AVATAR_COLORS.length],
         bankCode: p.bankCode || '',
-        bankAccount: p.bankAccount || '',
-        bankAccountName: p.bankAccountName || ''
+        bankAccount: (p.bankAccount || '').trim(),
+        bankAccountName: (p.bankAccountName || '').trim().toUpperCase(),
+        paymentMethod: p.paymentMethod || '',
+        paymentHandle: p.paymentMethod === 'CASH' ? '' : (p.paymentHandle || '').trim(),
       }));
     const validParts = normalizedParts.filter(p => p.name.length > 0);
 
     if (validParts.length === 0) {
-      setErrorMsg('Vui lòng nhập tên cho ít nhất 1 thành viên');
+      setErrorMsg(isEnglish ? 'Please enter a name for at least 1 member.' : 'Vui lòng nhập tên cho ít nhất 1 thành viên');
       return;
     }
 
-    // Check duplicate names
     const namesSet = new Set();
     for (const p of validParts) {
       const lower = p.name.toLowerCase();
       if (namesSet.has(lower)) {
-        setErrorMsg(`Tên "${p.name}" bị trùng lặp. Vui lòng đặt tên khác nhau cho mỗi thành viên.`);
+        setErrorMsg(isEnglish
+          ? `Member name "${p.name}" is duplicated. Please give each member a distinct name.`
+          : `Tên "${p.name}" bị trùng lặp. Vui lòng đặt tên khác nhau cho mỗi thành viên.`);
         return;
       }
       namesSet.add(lower);
     }
 
+    const effectiveCurrency = hasExpenses ? (groupToEdit.currency || 'VND') : (currency.trim() || defaultNewCurrency);
+
     const saved = onSave({
       ...(isEditMode ? { id: groupToEdit.id } : {}),
       name: name.trim(),
-      currency: currency.trim() || 'VND',
+      currency: effectiveCurrency,
       information: information.trim(),
       participants: validParts
     });
 
     if (saved === null || saved === false) {
-      setErrorMsg('Chưa lưu được nhóm. Vui lòng thử lại.');
+      setErrorMsg(isEnglish ? 'Could not save group. Please try again.' : 'Chưa lưu được nhóm. Vui lòng thử lại.');
       return;
     }
 
@@ -177,10 +200,24 @@ export default function GroupFormModal({
   const form = (
     <form ref={formRef} onSubmit={handleSubmit} noValidate>
       <header className={inline ? 'group-form-header' : 'expense-dialog-header'}>
-        <h2 id={`${fieldId}-title`}>{inline ? 'Thông tin nhóm' : isEditMode ? 'Chỉnh sửa nhóm' : 'Tạo nhóm'}</h2>
-        {!inline && <button ref={closeRef} type="button" className="expense-icon-button" onClick={onClose} aria-label="Đóng">
-          <X size={20} aria-hidden="true" />
-        </button>}
+        <h2 id={`${fieldId}-title`}>
+          {inline
+            ? (isEnglish ? 'Group details' : 'Thông tin nhóm')
+            : isEditMode
+              ? (isEnglish ? 'Edit group' : 'Chỉnh sửa nhóm')
+              : (isEnglish ? 'Create group' : 'Tạo nhóm')}
+        </h2>
+        {!inline && (
+          <button
+            ref={closeRef}
+            type="button"
+            className="expense-icon-button"
+            onClick={onClose}
+            aria-label={isEnglish ? 'Close' : 'Đóng'}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        )}
       </header>
 
       <div className={inline ? 'group-form-body' : 'expense-dialog-body'}>
@@ -192,70 +229,245 @@ export default function GroupFormModal({
         )}
         <div className="group-form-fields">
           <div className="group-form-field">
-            <label htmlFor={`${fieldId}-name`}>Tên nhóm <span aria-hidden="true">*</span></label>
+            <label htmlFor={`${fieldId}-name`}>
+              {isEnglish ? 'Group name' : 'Tên nhóm'} <span aria-hidden="true">*</span>
+            </label>
             <input
-              ref={nameRef} id={`${fieldId}-name`} type="text" required
-              placeholder="Ví dụ: Du lịch Đà Lạt" value={name}
+              ref={nameRef}
+              id={`${fieldId}-name`}
+              type="text"
+              required
+              placeholder={isEnglish ? 'e.g. NYC Weekend Trip' : 'Ví dụ: Du lịch Đà Lạt'}
+              value={name}
               onChange={(event) => setName(event.target.value)}
             />
           </div>
           <div className="group-form-field">
-            <label htmlFor={`${fieldId}-currency`}>Tiền tệ</label>
-            <select id={`${fieldId}-currency`} value={currency} onChange={(event) => setCurrency(event.target.value)}>
-              {!CURRENCY_PRESETS.some(item => item.code === currency) && <option value={currency}>{currency} · Đơn vị đang dùng</option>}
-              {CURRENCY_PRESETS.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+            <label htmlFor={`${fieldId}-currency`}>{isEnglish ? 'Currency' : 'Tiền tệ'}</label>
+            <select
+              id={`${fieldId}-currency`}
+              value={currency}
+              disabled={hasExpenses}
+              onChange={(event) => setCurrency(event.target.value)}
+            >
+              {!CURRENCY_PRESETS.some(item => item.code === currency) && (
+                <option value={currency}>
+                  {currency} · {isEnglish ? 'Current unit' : 'Đơn vị đang dùng'}
+                </option>
+              )}
+              {CURRENCY_PRESETS.map(item => (
+                <option key={item.code} value={item.code}>
+                  {isEnglish ? item.nameEn : item.name}
+                </option>
+              ))}
             </select>
+            {hasExpenses && (
+              <p className="group-form-hint">
+                {getGroupSplitMessage(lang, 'currencyLockedHint')}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="group-form-notes">
           <button
-            type="button" className={inline ? 'group-form-note-toggle' : 'expense-text-button expense-notes-toggle self-start'} aria-expanded={showNotes}
-            aria-controls={`${fieldId}-notes`} onClick={() => setShowNotes(value => !value)}
+            type="button"
+            className={inline ? 'group-form-note-toggle' : 'expense-text-button expense-notes-toggle self-start'}
+            aria-expanded={showNotes}
+            aria-controls={`${fieldId}-notes`}
+            onClick={() => setShowNotes(value => !value)}
           >
             {!inline && <ChevronDown size={15} aria-hidden="true" />}
-            {showNotes ? 'Ẩn ghi chú' : 'Thêm ghi chú (không bắt buộc)'}
+            {showNotes
+              ? (isEnglish ? 'Hide notes' : 'Ẩn ghi chú')
+              : (isEnglish ? 'Add notes (optional)' : 'Thêm ghi chú (không bắt buộc)')}
           </button>
-          {showNotes && <textarea
-            id={`${fieldId}-notes`} aria-label="Ghi chú nhóm" rows={2}
-            placeholder="Lịch trình, địa điểm hoặc lưu ý cho nhóm" value={information}
-            onChange={(event) => setInformation(event.target.value)}
-          />}
+          {showNotes && (
+            <textarea
+              id={`${fieldId}-notes`}
+              aria-label={isEnglish ? 'Group notes' : 'Ghi chú nhóm'}
+              rows={2}
+              placeholder={isEnglish ? 'Itinerary, locations, or shared group notes' : 'Lịch trình, địa điểm hoặc lưu ý cho nhóm'}
+              value={information}
+              onChange={(event) => setInformation(event.target.value)}
+            />
+          )}
         </div>
 
         <section className="group-form-members" aria-labelledby={`${fieldId}-members`}>
           <div className="group-form-member-header">
-            <h3 id={`${fieldId}-members`}>Thành viên <span>({participants.length})</span></h3>
+            <div>
+              <h3 id={`${fieldId}-members`}>
+                {isEnglish ? 'Members' : 'Thành viên'} <span>({participants.length})</span>
+              </h3>
+              <p className="group-form-hint">
+                {isVndCurrency
+                  ? getGroupSplitMessage(lang, 'paymentDrawerHintVnd')
+                  : getGroupSplitMessage(lang, 'paymentDrawerHintUs')}
+              </p>
+            </div>
             <button type="button" className="group-form-add" onClick={handleAddParticipant}>
-              <Plus size={16} aria-hidden="true" /> Thêm thành viên
+              <Plus size={16} aria-hidden="true" /> {isEnglish ? 'Add member' : 'Thêm thành viên'}
             </button>
           </div>
           <div className="group-form-member-list">
-            {participants.map((item, index) => (
-              <div key={item.id || index} className="group-form-member">
-                <span className="group-form-member-index" aria-hidden="true">{index + 1}</span>
-                <input
-                  type="text" aria-label={`Tên thành viên ${index + 1}`} data-participant-index={index}
-                  placeholder={`Tên thành viên ${index + 1}`} value={item.name} autoComplete="off"
-                  onChange={(event) => handleUpdateParticipantName(index, event.target.value)}
-                />
-                <button
-                  type="button" className="group-form-remove" disabled={participants.length <= 1}
-                  onClick={() => handleRemoveParticipant(index)} aria-label={`Xóa thành viên ${item.name || index + 1}`}
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
+            {participants.map((item, index) => {
+              const isExpanded = expandedPaymentIndex === index;
+              const hasVndBank = !!(item.bankCode && item.bankAccount);
+              const hasUsPayment = !!(item.paymentMethod && (item.paymentMethod === 'CASH' || item.paymentHandle));
+              const isConfigured = isVndCurrency ? hasVndBank : hasUsPayment;
+              const currentUsMethod = item.paymentMethod || 'ZELLE';
+              const usMethodMeta = getUsSettlementMethod(currentUsMethod);
+
+              let badgeLabel;
+              if (isVndCurrency) {
+                badgeLabel = hasVndBank
+                  ? `${item.bankCode} •••${item.bankAccount.slice(-3)}`
+                  : getGroupSplitMessage(lang, 'addBankShort');
+              } else {
+                badgeLabel = hasUsPayment
+                  ? getUsSettlementMethodLabel(item.paymentMethod, lang)
+                  : getGroupSplitMessage(lang, 'addPaymentShort');
+              }
+
+              return (
+                <div key={item.id || index} className="group-form-member-block">
+                  <div className="group-form-member">
+                    <span className="group-form-member-index" aria-hidden="true">{index + 1}</span>
+                    <input
+                      type="text"
+                      aria-label={isEnglish ? `Member ${index + 1} name` : `Tên thành viên ${index + 1}`}
+                      data-participant-index={index}
+                      placeholder={isEnglish ? `Member ${index + 1} name` : `Tên thành viên ${index + 1}`}
+                      value={item.name}
+                      autoComplete="off"
+                      onChange={(event) => handleUpdateParticipantField(index, 'name', event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedPaymentIndex(isExpanded ? null : index)}
+                      className={`group-form-payment-toggle${isConfigured ? ' is-configured' : ''}`}
+                      title={isVndCurrency
+                        ? (isEnglish ? 'Configure receiving bank account' : 'Cài đặt STK ngân hàng nhận VietQR')
+                        : getGroupSplitMessage(lang, 'paymentMethodLabel')}
+                    >
+                      {isVndCurrency
+                        ? (hasVndBank ? <Landmark size={13} aria-hidden="true" /> : <CreditCard size={13} aria-hidden="true" />)
+                        : <Wallet size={13} aria-hidden="true" />}
+                      <span>{badgeLabel}</span>
+                      {isExpanded ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+                    </button>
+                    <button
+                      type="button"
+                      className="group-form-remove"
+                      disabled={participants.length <= 1}
+                      onClick={() => handleRemoveParticipant(index)}
+                      aria-label={isEnglish
+                        ? `Remove member ${item.name || index + 1}`
+                        : `Xóa thành viên ${item.name || index + 1}`}
+                    >
+                      <Trash2 size={17} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="group-form-payment-drawer">
+                      {isVndCurrency ? (
+                        <>
+                          <div className="group-form-payment-grid">
+                            <label className="expense-field">
+                              <span>{isEnglish ? 'Bank' : 'Ngân hàng'}</span>
+                              <select
+                                value={item.bankCode || 'VCB'}
+                                onChange={(e) => handleUpdateParticipantField(index, 'bankCode', e.target.value)}
+                              >
+                                {VIETNAM_BANKS.map(b => (
+                                  <option key={b.code} value={b.code}>
+                                    {b.shortName} ({b.code})
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="expense-field">
+                              <span>{isEnglish ? 'Account number' : 'Số tài khoản'}</span>
+                              <input
+                                type="text"
+                                placeholder={isEnglish ? 'Account number...' : 'Nhập số tài khoản...'}
+                                value={item.bankAccount || ''}
+                                onChange={(e) => {
+                                  const nextAcc = e.target.value;
+                                  handleUpdateParticipantField(index, 'bankAccount', nextAcc);
+                                  if (!item.bankCode && nextAcc.trim()) {
+                                    handleUpdateParticipantField(index, 'bankCode', 'VCB');
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                          <label className="expense-field">
+                            <span>{isEnglish ? 'Account holder (no accents)' : 'Tên chủ tài khoản (không dấu)'}</span>
+                            <input
+                              type="text"
+                              placeholder={isEnglish ? 'e.g. NGUYEN VAN A' : 'VD: NGUYEN VAN A'}
+                              value={item.bankAccountName || ''}
+                              onChange={(e) => handleUpdateParticipantField(index, 'bankAccountName', e.target.value.toUpperCase())}
+                            />
+                          </label>
+                        </>
+                      ) : (
+                        <div className="group-form-payment-grid">
+                          <label className="expense-field">
+                            <span>{getGroupSplitMessage(lang, 'paymentMethodLabel')}</span>
+                            <select
+                              value={currentUsMethod}
+                              onChange={(e) => handleUpdateParticipantField(index, 'paymentMethod', e.target.value)}
+                            >
+                              {US_SETTLEMENT_METHODS.map(opt => (
+                                <option key={opt.code} value={opt.code}>
+                                  {getUsSettlementMethodLabel(opt.code, lang)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          {usMethodMeta.requiresHandle && (
+                            <label className="expense-field">
+                              <span>{getGroupSplitMessage(lang, 'paymentHandleLabel')}</span>
+                              <input
+                                type="text"
+                                placeholder={isEnglish ? usMethodMeta.placeholderEn : usMethodMeta.placeholderVi}
+                                value={item.paymentHandle || ''}
+                                onChange={(e) => {
+                                  const nextHandle = e.target.value;
+                                  handleUpdateParticipantField(index, 'paymentHandle', nextHandle);
+                                  if (!item.paymentMethod && nextHandle.trim()) {
+                                    handleUpdateParticipantField(index, 'paymentMethod', 'ZELLE');
+                                  }
+                                }}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
-
       </div>
 
       <footer className={inline ? 'group-form-footer' : 'expense-dialog-footer'}>
         <div>
-          <button type="button" className={inline ? 'group-form-cancel' : 'expense-cancel'} onClick={onClose}>Hủy</button>
-          <button type="submit" className={inline ? 'group-form-submit' : 'expense-submit'}>{isEditMode ? 'Lưu thay đổi' : 'Tạo nhóm'}</button>
+          <button type="button" className={inline ? 'group-form-cancel' : 'expense-cancel'} onClick={onClose}>
+            {isEnglish ? 'Cancel' : 'Hủy'}
+          </button>
+          <button type="submit" className={inline ? 'group-form-submit' : 'expense-submit'}>
+            {isEditMode
+              ? (isEnglish ? 'Save changes' : 'Lưu thay đổi')
+              : (isEnglish ? 'Create group' : 'Tạo nhóm')}
+          </button>
         </div>
       </footer>
     </form>
@@ -274,11 +486,11 @@ export default function GroupFormModal({
       ref={dialogRef}
       className="expense-dialog group-form-dialog"
       aria-labelledby={`${fieldId}-title`}
-      lang="vi"
+      lang={lang}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
-        const controls = [...event.currentTarget.querySelectorAll('button:not([disabled]), input, select, textarea')]
+        const controls = [...event.currentTarget.querySelectorAll('button:not([disabled]), input, select:not([disabled]), textarea')]
           .filter(control => control.getClientRects().length > 0);
         const first = controls[0], last = controls.at(-1);
         const focused = document.activeElement;

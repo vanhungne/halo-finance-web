@@ -1,9 +1,12 @@
 const integerFormat = new Intl.NumberFormat("vi-VN");
+const integerFormatEn = new Intl.NumberFormat("en-US");
 
-export function formatSubscriptionVnd(value) {
-  if (typeof value === "number" && !Number.isSafeInteger(value)) return "Xem giá ở chi tiết";
+export function formatSubscriptionVnd(value, locale = "vi") {
+  const isEn = locale === "en";
+  if (typeof value === "number" && !Number.isSafeInteger(value)) return isEn ? "See price in details" : "Xem giá ở chi tiết";
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? ""));
-  if (!match) return "Chưa có giá hợp lệ";
+  if (!match) return isEn ? "Invalid price" : "Chưa có giá hợp lệ";
+  if (isEn) return `${integerFormatEn.format(BigInt(match[1]))}${match[2] ? `.${match[2]}` : ""} VND`;
   return `${integerFormat.format(BigInt(match[1]))}${match[2] ? `,${match[2]}` : ""} ₫`;
 }
 

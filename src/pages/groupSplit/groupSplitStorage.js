@@ -1,4 +1,13 @@
-import { AVATAR_COLORS, SPLIT_MODES, getBalances, getGroupExpenses, getSuggestedReimbursements } from './groupSplitLogic.js';
+import {
+  AVATAR_COLORS,
+  SPLIT_MODES,
+  getBalances,
+  getCurrencyMinorScale,
+  getGroupExpenses,
+  getSuggestedReimbursements,
+  isSettlement,
+  parseMoneyToMinorUnits,
+} from './groupSplitLogic.js';
 
 const STORAGE_KEY = 'halo_group_splitter_v1';
 const ACTIVE_GROUP_KEY = 'halo_group_splitter_active_id';
@@ -71,6 +80,70 @@ export function createSampleGroup() {
   };
 }
 
+export function migrateLegacyGroupMinorUnits(group) {
+  if (!group || typeof group !== 'object') return { group, migrated: false };
+  const currency = group.currency || 'VND';
+  const scale = getCurrencyMinorScale(currency);
+
+  // Normalize participant payment fields without marking as migrated unless scaling is needed
+  const normalizedParticipants = Array.isArray(group.participants)
+    ? group.participants.map(p => ({
+        ...p,
+        bankCode: p.bankCode || '',
+        bankAccount: p.bankAccount || '',
+        bankAccountName: p.bankAccountName || '',
+        paymentMethod: p.paymentMethod || '',
+        paymentHandle: p.paymentHandle || '',
+      }))
+    : [];
+
+  if (group.minorUnitsVersion || scale === 0) {
+    return {
+      group: {
+        ...group,
+        participants: normalizedParticipants,
+      },
+      migrated: false,
+    };
+  }
+
+  const migratedExpenses = (group.expenses || []).map(exp => {
+    const scaleSharesAsMoney = exp.splitMode === SPLIT_MODES.BY_AMOUNT || isSettlement(exp);
+    return {
+      ...exp,
+      amount: parseMoneyToMinorUnits(exp.amount, currency),
+      ...(Array.isArray(exp.payers)
+        ? {
+            payers: exp.payers.map(payer => ({
+              ...payer,
+              amount: parseMoneyToMinorUnits(payer.amount, currency),
+            })),
+          }
+        : {}),
+      ...(Array.isArray(exp.paidFor)
+        ? {
+            paidFor: exp.paidFor.map(pf => ({
+              ...pf,
+              shares: scaleSharesAsMoney
+                ? parseMoneyToMinorUnits(pf.shares, currency)
+                : pf.shares,
+            })),
+          }
+        : {}),
+    };
+  });
+
+  return {
+    group: {
+      ...group,
+      minorUnitsVersion: 1,
+      participants: normalizedParticipants,
+      expenses: migratedExpenses,
+    },
+    migrated: true,
+  };
+}
+
 export function loadGroups() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -87,7 +160,16 @@ export function loadGroups() {
       setActiveGroupId(sample.id);
       return [sample];
     }
-    return parsed;
+    let anyMigrated = false;
+    const normalized = parsed.map(item => {
+      const { group, migrated } = migrateLegacyGroupMinorUnits(item);
+      if (migrated) anyMigrated = true;
+      return group;
+    });
+    if (anyMigrated) {
+      saveGroups(normalized);
+    }
+    return normalized;
   } catch (err) {
     console.error('Lỗi khi đọc dữ liệu chia tiền từ localStorage', err);
     const sample = createSampleGroup();
@@ -125,23 +207,30 @@ export function setActiveGroupId(id) {
   }
 }
 
-export function createNewGroup(nameOrConfig, legacyCurrency = 'VND', legacyMemberNames = []) {
+export function createNewGroup(nameOrConfig, legacyCurrency, legacyMemberNames = [], lang = 'vi') {
   const groups = loadGroups();
   const id = 'grp-' + Date.now();
-  
-  let name = 'Nhóm mới';
-  let currency = 'VND';
+  const effectiveLang = (typeof nameOrConfig === 'object' && nameOrConfig !== null && nameOrConfig.lang)
+    ? nameOrConfig.lang
+    : lang;
+  const isEn = typeof effectiveLang === 'string' && effectiveLang.trim().toLowerCase().startsWith('en');
+  const defaultCurrency = isEn ? 'USD' : 'VND';
+  const defaultGroupName = isEn ? 'New group' : 'Nhóm mới';
+  const defaultMemberName = (idx) => (isEn ? `Member ${idx + 1}` : `Thành viên ${idx + 1}`);
+
+  let name = defaultGroupName;
+  let currency = defaultCurrency;
   let information = '';
   let rawParticipants = [];
 
   if (typeof nameOrConfig === 'object' && nameOrConfig !== null) {
-    name = nameOrConfig.name || 'Nhóm mới';
-    currency = nameOrConfig.currency || 'VND';
+    name = nameOrConfig.name || defaultGroupName;
+    currency = nameOrConfig.currency || defaultCurrency;
     information = nameOrConfig.information || '';
     rawParticipants = nameOrConfig.participants || [];
   } else {
-    name = nameOrConfig || 'Nhóm mới';
-    currency = legacyCurrency || 'VND';
+    name = nameOrConfig || defaultGroupName;
+    currency = legacyCurrency || defaultCurrency;
     rawParticipants = legacyMemberNames || [];
   }
 
@@ -155,30 +244,35 @@ export function createNewGroup(nameOrConfig, legacyCurrency = 'VND', legacyMembe
           avatarColor: AVATAR_COLORS[idx % AVATAR_COLORS.length],
           bankCode: '',
           bankAccount: '',
-          bankAccountName: ''
+          bankAccountName: '',
+          paymentMethod: '',
+          paymentHandle: ''
         };
       }
       return {
         id: item.id || ('p-' + (idx + 1) + '-' + Math.random().toString(36).substring(2, 6)),
-        name: (item.name || `Thành viên ${idx + 1}`).trim(),
+        name: (item.name || defaultMemberName(idx)).trim(),
         avatarColor: item.avatarColor || AVATAR_COLORS[idx % AVATAR_COLORS.length],
         bankCode: item.bankCode || '',
         bankAccount: item.bankAccount || '',
-        bankAccountName: item.bankAccountName || ''
+        bankAccountName: item.bankAccountName || '',
+        paymentMethod: item.paymentMethod || '',
+        paymentHandle: item.paymentHandle || ''
       };
     });
   } else {
     finalParticipants = [
-      { id: 'p-1', name: 'Thành viên 1', avatarColor: AVATAR_COLORS[0], bankCode: '', bankAccount: '', bankAccountName: '' },
-      { id: 'p-2', name: 'Thành viên 2', avatarColor: AVATAR_COLORS[1], bankCode: '', bankAccount: '', bankAccountName: '' },
-      { id: 'p-3', name: 'Thành viên 3', avatarColor: AVATAR_COLORS[2], bankCode: '', bankAccount: '', bankAccountName: '' }
+      { id: 'p-1', name: defaultMemberName(0), avatarColor: AVATAR_COLORS[0], bankCode: '', bankAccount: '', bankAccountName: '', paymentMethod: '', paymentHandle: '' },
+      { id: 'p-2', name: defaultMemberName(1), avatarColor: AVATAR_COLORS[1], bankCode: '', bankAccount: '', bankAccountName: '', paymentMethod: '', paymentHandle: '' },
+      { id: 'p-3', name: defaultMemberName(2), avatarColor: AVATAR_COLORS[2], bankCode: '', bankAccount: '', bankAccountName: '', paymentMethod: '', paymentHandle: '' }
     ];
   }
 
   const newGroup = {
     id,
-    name: name.trim() || 'Nhóm mới',
-    currency: currency || 'VND',
+    name: name.trim() || defaultGroupName,
+    currency: currency || defaultCurrency,
+    minorUnitsVersion: 1,
     information: information.trim(),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -204,11 +298,18 @@ export function updateGroup(groupId, updates) {
     return null;
   }
 
+  const hasExistingExpenses = (groups[index].expenses || []).length > 0;
+  const lockedCurrency = hasExistingExpenses
+    ? groups[index].currency
+    : (updates.currency || groups[index].currency);
+
   groups[index] = {
     ...groups[index],
     ...updates,
+    currency: lockedCurrency,
     id: groups[index].id,
     isReadOnly: groups[index].isReadOnly,
+    minorUnitsVersion: groups[index].minorUnitsVersion || 1,
     updatedAt: new Date().toISOString()
   };
 
@@ -230,16 +331,18 @@ export function deleteGroup(groupId) {
   return groups[0];
 }
 
-export function cloneGroup(groupId) {
+export function cloneGroup(groupId, lang = 'vi') {
   const groups = loadGroups();
   const group = groups.find(g => g.id === groupId);
   if (!group || group.isReadOnly) return null;
 
+  const isEn = typeof lang === 'string' && lang.trim().toLowerCase().startsWith('en');
+  const copySuffix = isEn ? '(My copy)' : '(Bản của tôi)';
   const newId = 'grp-' + Date.now();
   const clonedGroup = {
     ...group,
     id: newId,
-    name: `${group.name.replace(/\s*\(Bản xem chia sẻ\)\s*/g, '')} (Bản của tôi)`,
+    name: `${group.name.replace(/\s*\((?:Bản xem chia sẻ|Shared view)\)\s*/g, '')} ${copySuffix}`,
     isReadOnly: false,
     sharedAt: null,
     createdAt: new Date().toISOString(),

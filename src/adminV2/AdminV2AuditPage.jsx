@@ -10,10 +10,9 @@ import { adminQueryKey } from "./adminQueryClient";
 import { useAdminLocale } from "./AdminV2LocaleContext";
 import { buildAdminAuditFilters } from "./adminAuditFilters";
 
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
-
 export default function AdminV2AuditPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilities = useAdminV2Capabilities();
   const [searchParams, setSearchParams] = useSearchParams();
   const auditFilters = useMemo(() => buildAdminAuditFilters(searchParams), [searchParams]);

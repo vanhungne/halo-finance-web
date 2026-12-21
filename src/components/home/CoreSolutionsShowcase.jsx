@@ -82,17 +82,17 @@ export default function CoreSolutionsShowcase() {
               <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-800 shadow-2xs">
                   <span className="font-extrabold text-[#0065C9]">AI</span>
-                  <span>Highlands Coffee • 65.000đ</span>
+                  <span>{isEnglish ? "Blue Bottle Coffee • $6.50" : "Highlands Coffee • 65.000đ"}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-700">
                   <PiggyBank className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>+2.500.000đ (72%)</span>
+                  <span>{isEnglish ? "+$1,250.00 (72%)" : "+2.500.000đ (72%)"}</span>
                 </span>
               </div>
 
               <img
                 src={images.mockupPersonal}
-                alt="Giao diện Quản lý thu chi cá nhân trên Trợ Lý Tài Chính"
+                alt={isEnglish ? "Personal income and expense management screen in Trợ Lý Tài Chính" : "Giao diện Quản lý thu chi cá nhân trên Trợ Lý Tài Chính"}
                 className="w-auto h-auto max-h-[430px] sm:max-h-[470px] max-w-[270px] sm:max-w-[320px] object-contain block drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)]"
                 loading="lazy"
               />
@@ -240,17 +240,17 @@ export default function CoreSolutionsShowcase() {
               <div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-700">
                   <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>+43.250.000đ (50.6%)</span>
+                  <span>{isEnglish ? "+43,250,000 VND (50.6%)" : "+43.250.000đ (50.6%)"}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-800 shadow-2xs">
                   <span className="font-bold text-[#0065C9]">✓</span>
-                  <span>Tạm ứng: 5.000.000đ</span>
+                  <span>{isEnglish ? "Advance: 5,000,000 VND" : "Tạm ứng: 5.000.000đ"}</span>
                 </span>
               </div>
 
               <img
                 src={images.mockupBusiness}
-                alt="Giao diện Dòng tiền kinh doanh & Dự án trên Trợ Lý Tài Chính"
+                alt={isEnglish ? "Business and project cash flow screen in Trợ Lý Tài Chính" : "Giao diện Dòng tiền kinh doanh & Dự án trên Trợ Lý Tài Chính"}
                 className="w-auto h-auto max-h-[430px] sm:max-h-[470px] max-w-[270px] sm:max-w-[320px] object-contain block drop-shadow-[0_18px_36px_rgba(15,23,42,0.14)]"
                 loading="lazy"
               />

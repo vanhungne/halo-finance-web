@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Header from '../../components/header/headerComp.jsx';
 import Footer from '../../components/footer/Footer.jsx';
 import QrDownloadModal from '../../components/home/QrDownloadModal.jsx';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import GroupHeader from './components/GroupHeader';
 import ExpenseList from './components/ExpenseList';
 import BalancesTab from './components/BalancesTab';
@@ -11,15 +12,15 @@ import StatsTab from './components/StatsTab';
 import ExpenseModal from './components/ExpenseModal';
 import GroupListPage from './components/GroupListPage';
 import GroupFormModal from './components/GroupFormModal';
-import { 
-  loadGroups, 
-  getActiveGroupId, 
-  setActiveGroupId, 
-  createNewGroup, 
-  updateGroup, 
-  deleteGroup, 
-  saveExpense, 
-  deleteExpense, 
+import {
+  loadGroups,
+  getActiveGroupId,
+  setActiveGroupId,
+  createNewGroup,
+  updateGroup,
+  deleteGroup,
+  saveExpense,
+  deleteExpense,
   cloneGroup,
   isGroupStarred,
   toggleStarGroup,
@@ -31,6 +32,7 @@ import { CheckCircle2 } from 'lucide-react';
 import '../../styles/landingTheme.css';
 
 export default function GroupSplitPage() {
+  const { lang, isEnglish } = useLanguage();
   const { groupId: routeGroupId } = useParams();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -45,10 +47,10 @@ export default function GroupSplitPage() {
   const [viewMode, setViewMode] = useState(() => routeGroupId && !isRetiredShareLink ? 'detail' : 'list');
 
   const [selectedTab, setActiveTab] = useState('expenses');
-  
+
   const [, setStarRefreshKey] = useState(0);
 
-  // Group Form modal (Tạo & Sửa nhóm chuẩn Spliit UI)
+  // Group Form modal
   const [isGroupFormOpen, setIsGroupFormOpen] = useState(false);
   const [groupToEdit, setGroupToEdit] = useState(null);
 
@@ -68,7 +70,9 @@ export default function GroupSplitPage() {
     if (isRetiredShareLink) {
       setViewMode('list');
       navigate('/split-bills', { replace: true });
-      showToast('Tính năng mở nhóm từ liên kết đã ngừng hoạt động.');
+      showToast(isEnglish
+        ? 'Opening groups from shared URL payloads has been retired.'
+        : 'Tính năng mở nhóm từ liên kết đã ngừng hoạt động.');
       return;
     }
 
@@ -79,12 +83,14 @@ export default function GroupSplitPage() {
     } else {
       setViewMode('list');
     }
-  }, [routeGroupId, isRetiredShareLink, groups, navigate, showToast]);
+  }, [routeGroupId, isRetiredShareLink, groups, navigate, showToast, isEnglish]);
 
   // Document title
   useEffect(() => {
-    document.title = 'Chia tiền nhóm thông minh (Spliit) - Trợ Lý Tài Chính';
-  }, []);
+    document.title = isEnglish
+      ? 'Smart Group Bill Splitter - Trợ Lý Tài Chính'
+      : 'Chia tiền nhóm thông minh (Spliit) - Trợ Lý Tài Chính';
+  }, [isEnglish]);
 
   // Currently active group
   const activeGroup = useMemo(() => {
@@ -137,7 +143,7 @@ export default function GroupSplitPage() {
       if (!updated) return null;
       const refreshed = loadGroups();
       setGroups(refreshed);
-      showToast(`Đã lưu thay đổi nhóm "${formData.name}"!`);
+      showToast(isEnglish ? `Saved changes to "${formData.name}"!` : `Đã lưu thay đổi nhóm "${formData.name}"!`);
       return updated;
     } else {
       // Create new group
@@ -145,7 +151,8 @@ export default function GroupSplitPage() {
         name: formData.name,
         currency: formData.currency,
         information: formData.information,
-        participants: formData.participants
+        participants: formData.participants,
+        lang
       });
       const refreshed = loadGroups();
       setGroups(refreshed);
@@ -153,7 +160,7 @@ export default function GroupSplitPage() {
       setActiveGroupId(created.id);
       setViewMode('detail');
       navigate('/split-bills/' + created.id);
-      showToast(`Đã tạo nhóm "${created.name}" thành công! 🎉`);
+      showToast(isEnglish ? `Created group "${created.name}"! 🎉` : `Đã tạo nhóm "${created.name}" thành công! 🎉`);
       return created;
     }
   };
@@ -161,8 +168,11 @@ export default function GroupSplitPage() {
   const handleDeleteGroupFromList = (groupId) => {
     const target = groups.find(g => g.id === groupId);
     if (!target || target.isReadOnly) return;
-    const targetName = target?.name || 'nhóm này';
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa "${targetName}"? Toàn bộ các khoản chi tiêu và thành viên trong nhóm sẽ bị xóa khỏi thiết bị.`)) {
+    const targetName = target?.name || (isEnglish ? 'this group' : 'nhóm này');
+    const confirmMsg = isEnglish
+      ? `Are you sure you want to delete "${targetName}"? All expenses and members in this group will be removed from this device.`
+      : `Bạn có chắc chắn muốn xóa "${targetName}"? Toàn bộ các khoản chi tiêu và thành viên trong nhóm sẽ bị xóa khỏi thiết bị.`;
+    if (!window.confirm(confirmMsg)) {
       return;
     }
     const nextGroup = deleteGroup(groupId);
@@ -174,20 +184,22 @@ export default function GroupSplitPage() {
       setViewMode('list');
       navigate('/split-bills');
     }
-    showToast(`Đã xóa nhóm "${targetName}" thành công!`);
+    showToast(isEnglish ? `Deleted group "${targetName}".` : `Đã xóa nhóm "${targetName}" thành công!`);
   };
 
   const handleCloneGroup = (targetId) => {
     const groupIdToClone = typeof targetId === 'string' ? targetId : activeGroup?.id;
     if (!groupIdToClone) return;
-    const cloned = cloneGroup(groupIdToClone);
+    const cloned = cloneGroup(groupIdToClone, lang);
     if (cloned) {
       const refreshed = loadGroups();
       setGroups(refreshed);
       setCurrentActiveGroupId(cloned.id);
       setViewMode('detail');
       navigate('/split-bills/' + cloned.id);
-      showToast(`Đã sao chép thành "${cloned.name}". Bạn có thể tự do chỉnh sửa!`);
+      showToast(isEnglish
+        ? `Duplicated as "${cloned.name}". You can edit it freely!`
+        : `Đã sao chép thành "${cloned.name}". Bạn có thể tự do chỉnh sửa!`);
     }
   };
 
@@ -197,14 +209,18 @@ export default function GroupSplitPage() {
     const nowStarred = toggleStarGroup(targetId);
     setStarRefreshKey(prev => prev + 1);
     const target = groups.find(g => g.id === targetId);
-    showToast(nowStarred ? `Đã gắn sao yêu thích "${target?.name}"! ⭐` : `Đã bỏ gắn sao "${target?.name}"`);
+    showToast(nowStarred
+      ? (isEnglish ? `Starred "${target?.name}"! ⭐` : `Đã gắn sao yêu thích "${target?.name}"! ⭐`)
+      : (isEnglish ? `Unstarred "${target?.name}"` : `Đã bỏ gắn sao "${target?.name}"`));
   };
 
   const handleToggleArchive = (groupId) => {
     const nowArchived = toggleArchiveGroup(groupId);
     setStarRefreshKey(prev => prev + 1);
     const target = groups.find(g => g.id === groupId);
-    showToast(nowArchived ? `Đã lưu trữ "${target?.name}" 📦` : `Đã bỏ lưu trữ "${target?.name}"`);
+    showToast(nowArchived
+      ? (isEnglish ? `Archived "${target?.name}" 📦` : `Đã lưu trữ "${target?.name}" 📦`)
+      : (isEnglish ? `Unarchived "${target?.name}"` : `Đã bỏ lưu trữ "${target?.name}"`));
   };
 
   const handleUpdateGroupData = (updates) => {
@@ -213,7 +229,7 @@ export default function GroupSplitPage() {
     if (!updated) return null;
     const refreshed = loadGroups();
     setGroups(refreshed);
-    showToast('Đã lưu thông tin nhóm thành công!');
+    showToast(isEnglish ? 'Saved group details!' : 'Đã lưu thông tin nhóm thành công!');
     return updated;
   };
 
@@ -225,20 +241,29 @@ export default function GroupSplitPage() {
       }
       return p;
     });
-    if (handleUpdateGroupData({ participants: updatedParticipants })) showToast('Đã cập nhật STK ngân hàng thành công!');
+    if (handleUpdateGroupData({ participants: updatedParticipants })) {
+      const isUsPaymentUpdate = 'paymentMethod' in bankData || 'paymentHandle' in bankData;
+      showToast(isUsPaymentUpdate
+        ? (isEnglish ? 'Updated payment details!' : 'Đã cập nhật thông tin nhận tiền!')
+        : (isEnglish ? 'Updated bank account details!' : 'Đã cập nhật STK ngân hàng thành công!'));
+    }
   };
 
   const handleSaveExpenseData = (expenseData, newCategories) => {
     if (!activeGroup) return null;
     if (activeGroup.isReadOnly) {
-      showToast('Bảng chi tiêu này ở chế độ chỉ xem!');
+      showToast(isEnglish ? 'This expense group is read-only!' : 'Bảng chi tiêu này ở chế độ chỉ xem!');
       return null;
     }
     const saved = saveExpense(activeGroup.id, expenseData, newCategories);
     if (!saved) return null;
     const refreshed = loadGroups();
     setGroups(refreshed);
-    showToast(isSettlement(expenseData) ? 'Đã ghi nhận quyết toán!' : expenseData.id ? 'Đã cập nhật khoản chi!' : 'Đã thêm khoản chi mới!');
+    showToast(isSettlement(expenseData)
+      ? (isEnglish ? 'Recorded settlement!' : 'Đã ghi nhận quyết toán!')
+      : expenseData.id
+        ? (isEnglish ? 'Updated expense!' : 'Đã cập nhật khoản chi!')
+        : (isEnglish ? 'Added new expense!' : 'Đã thêm khoản chi mới!'));
     return saved;
   };
 
@@ -248,7 +273,9 @@ export default function GroupSplitPage() {
     if (!entry || !deleteExpense(activeGroup.id, expenseId)) return null;
     const refreshed = loadGroups();
     setGroups(refreshed);
-    showToast(isSettlement(entry) ? 'Đã hủy ghi nhận quyết toán!' : 'Đã xóa khoản chi!');
+    showToast(isSettlement(entry)
+      ? (isEnglish ? 'Undid settlement record!' : 'Đã hủy ghi nhận quyết toán!')
+      : (isEnglish ? 'Deleted expense!' : 'Đã xóa khoản chi!'));
     return true;
   };
 
@@ -281,7 +308,7 @@ export default function GroupSplitPage() {
       )}
 
       <div className="flex-1 pb-16">
-        {/* VIEW 1: TRANG DANH SÁCH NHÓM (GROUPS LIST DASHBOARD) */}
+        {/* VIEW 1: GROUPS LIST DASHBOARD */}
         {viewMode === 'list' && (
           <GroupListPage
             groups={groups}
@@ -297,7 +324,7 @@ export default function GroupSplitPage() {
           />
         )}
 
-        {/* VIEW 2: CHI TIẾT NHÓM (GROUP DETAIL VIEW) */}
+        {/* VIEW 2: GROUP DETAIL VIEW */}
         {viewMode === 'detail' && activeGroup && (
           <>
             {/* Header and Summary */}
@@ -314,11 +341,13 @@ export default function GroupSplitPage() {
             {/* Print Only Banner */}
             <div className="hidden print:block text-center py-6 border-b border-slate-300 mb-6 px-4">
               <h1 className="text-2xl font-black text-slate-900 uppercase tracking-wide">
-                Bảng Quyết Toán Chi Tiêu Nhóm
+                {isEnglish ? 'Group Expense Settlement Sheet' : 'Bảng Quyết Toán Chi Tiêu Nhóm'}
               </h1>
               <p className="text-base font-bold text-slate-700 mt-1">{activeGroup.name}</p>
               <p className="text-xs text-slate-500 mt-0.5">
-                Ngày in: {new Date().toLocaleString('vi-VN')} • Được lập bởi Halo Finance (Trợ Lý Tài Chính)
+                {isEnglish
+                  ? `Printed: ${new Date().toLocaleString('en-US')} • Prepared with Halo Finance (Trợ Lý Tài Chính)`
+                  : `Ngày in: ${new Date().toLocaleString('vi-VN')} • Được lập bởi Halo Finance (Trợ Lý Tài Chính)`}
               </p>
             </div>
 
@@ -380,7 +409,6 @@ export default function GroupSplitPage() {
       </div>
 
       {/* MODALS */}
-      {/* 1. Group Form Modal (Tạo & Sửa nhóm chuẩn UI Spliit) */}
       <GroupFormModal
         isOpen={isGroupFormOpen && !groupToEdit?.isReadOnly}
         onClose={() => {
@@ -391,7 +419,6 @@ export default function GroupSplitPage() {
         groupToEdit={groupToEdit}
       />
 
-      {/* 4. Expense Modal */}
       {activeGroup && (
         <ExpenseModal
           isOpen={isExpenseModalOpen && !activeGroup.isReadOnly}

@@ -10,9 +10,9 @@ import { adminQueryKey, parseAdminLimit } from "./adminQueryClient";
 import { adminCommandError, adminReceiptState } from "./adminCommandOutcome";
 import { adminRecoveryJournal, resolveAdminRecovery } from "./adminRecoveryJournal";
 import { useAdminCommandRecovery } from "./useAdminCommandRecovery";
+import { useAdminLocale } from "./AdminV2LocaleContext";
 
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
 function positiveInt(value, fallback) {
   const parsed = Number(value);
@@ -46,6 +46,8 @@ function toUtcIso(value) {
 }
 
 export default function AdminV2AdvertisingPage() {
+  const { locale } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilityProjection = useAdminV2Capabilities();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = useMemo(() => ({

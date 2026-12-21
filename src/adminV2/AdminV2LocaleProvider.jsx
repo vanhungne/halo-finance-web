@@ -7,7 +7,10 @@ export default function AdminV2LocaleProvider({ children }) {
   const value = useMemo(() => ({ locale, t: (key, params) => adminTranslate(locale, key, params), setLocale: (next) => {
     const normalized = normalizeAdminLocale(next);
     changeLocale(normalized);
-    try { window.localStorage.setItem(ADMIN_LOCALE_STORAGE_KEY, normalized); } catch { /* In-memory preference remains usable. */ }
+    try {
+      window.localStorage.setItem(ADMIN_LOCALE_STORAGE_KEY, normalized);
+      window.localStorage.setItem("preferred_lang", normalized);
+    } catch { /* In-memory preference remains usable. */ }
   } }), [locale]);
   return <AdminV2LocaleContext.Provider value={value}>{children}</AdminV2LocaleContext.Provider>;
 }

@@ -15,9 +15,10 @@ import {
 } from "lucide-react";
 import images from "../../assets/image";
 import BrandLogo from "../../components/common/BrandLogo";
+import LanguageSwitcher from "../../components/common/LanguageSwitcher";
 import { AuthContext } from "../../contexts/AuthSessionContext.js";
+import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import { authSessionMessage } from "../../services/auth/sessionMessages";
-import { readAdminLocale } from "../../adminV2/adminMessages";
 
 const AdminLoginScene = lazy(() => import("../../components/auth/AdminLoginScene.jsx"));
 const Motion = motion;
@@ -36,14 +37,19 @@ function GoogleIcon() {
 function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "", rememberMe: true });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
   const [twoFactor, setTwoFactor] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const { auth, login, verifyTwoFactor, acceptOAuthPair, sessionError } = useContext(AuthContext);
-  const locale = readAdminLocale(() => window.localStorage);
-  const visibleError = error || (sessionError ? authSessionMessage(sessionError, locale) : "");
+  const { lang, isEnglish } = useLanguage();
+  const activeErrorCode = errorCode || sessionError || "";
+  const visibleError = activeErrorCode ? authSessionMessage(activeErrorCode, lang) : "";
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    document.title = isEnglish ? "Admin Sign In | Trợ Lý Tài Chính" : "Đăng nhập quản trị | Trợ Lý Tài Chính";
+  }, [isEnglish]);
 
   const handleChange = (event) => {
     const { name, type, checked, value } = event.target;
@@ -53,7 +59,7 @@ function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setLoading(true);
-    setError("");
+    setErrorCode("");
 
     try {
       if (twoFactor) await verifyTwoFactor({ challenge: twoFactor.challenge, otpCode: form.otpCode });
@@ -63,7 +69,7 @@ function LoginPage() {
         setTwoFactor(err.details);
         setForm((current) => ({ ...current, otpCode: "" }));
       }
-      setError(authSessionMessage(err.code, locale));
+      setErrorCode(err?.code || "AUTH_EXCHANGE_UNCERTAIN");
     } finally {
       setForm((current) => ({ ...current, password: "" }));
       setLoading(false);
@@ -79,25 +85,27 @@ function LoginPage() {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     if (oauthError) {
-      setError(authSessionMessage("AUTH_ACCOUNT_UNAVAILABLE", locale));
+      setErrorCode("AUTH_ACCOUNT_UNAVAILABLE");
       return;
     }
     if (accessToken && refreshToken && typeof acceptOAuthPair === "function") {
       setLoading(true);
-      setError("");
+      setErrorCode("");
       void acceptOAuthPair({ accessToken, refreshToken })
         .catch((err) => {
-          setError(authSessionMessage(err?.code, locale));
+          setErrorCode(err?.code || "AUTH_EXCHANGE_UNCERTAIN");
         })
         .finally(() => {
           setLoading(false);
         });
     }
-  }, [acceptOAuthPair, locale]);
+  }, [acceptOAuthPair]);
 
   useEffect(() => {
     if (auth?.roleName === "Admin") navigate("/admin", { replace: true });
   }, [auth, navigate]);
+
+  const twoFactorMethod = twoFactor?.method || twoFactor?.twoFactorMethod;
 
   return (
     <div className="relative min-h-[100svh] overflow-hidden bg-[#020617] text-white">
@@ -131,24 +139,28 @@ function LoginPage() {
       )}
 
       <header className="absolute inset-x-0 top-0 z-30 px-5 py-5 sm:px-8 sm:py-7 lg:px-10">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate("/")}
             className="group flex items-center rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 shadow-[0_18px_55px_-28px_rgba(14,165,233,0.85)] backdrop-blur-2xl transition hover:border-sky-400/35 hover:bg-slate-900/65"
-            aria-label="Về trang chủ"
+            aria-label={isEnglish ? "Back to home" : "Về trang chủ"}
           >
             <BrandLogo variant="login" coinSrc={images.logo} />
             <span className="mx-3 h-6 w-px bg-white/10" />
             <ArrowLeft className="h-4 w-4 text-slate-400 transition group-hover:-translate-x-1 group-hover:text-sky-300" />
           </button>
 
-          <div className="hidden items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.07] px-3.5 py-2 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-emerald-300/90 backdrop-blur-xl sm:flex">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            Kết nối được mã hóa
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher variant="topbar" />
+
+            <div className="hidden items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.07] px-3.5 py-2 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-emerald-300/90 backdrop-blur-xl sm:flex">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              {isEnglish ? "Encrypted connection" : "Kết nối được mã hóa"}
+            </div>
           </div>
         </div>
       </header>
@@ -168,86 +180,116 @@ function LoginPage() {
 
             <div className="relative mb-8">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1.5 text-[0.68rem] font-extrabold uppercase tracking-[0.17em] text-sky-300">
-                <Sparkles className="h-3.5 w-3.5" /> Cổng quản trị
+                <Sparkles className="h-3.5 w-3.5" /> {isEnglish ? "Admin Portal" : "Cổng quản trị"}
               </div>
               <h1 id="login-title" className="text-3xl font-extrabold tracking-[-0.04em] text-white sm:text-4xl">
-                Chào mừng trở lại.
+                {isEnglish ? "Welcome back." : "Chào mừng trở lại."}
               </h1>
               <p className="mt-3 max-w-sm leading-7 text-slate-400">
-                Đăng nhập để tiếp tục quản trị hệ thống Trợ Lý Tài Chính.
+                {isEnglish
+                  ? "Sign in to continue managing Trợ Lý Tài Chính."
+                  : "Đăng nhập để tiếp tục quản trị hệ thống Trợ Lý Tài Chính."}
               </p>
             </div>
 
             <form className="relative space-y-4" onSubmit={handleSubmit}>
-              {twoFactor ? <label className="block">
-                <span className="mb-2 block text-sm font-bold text-slate-300">
-                  Mã xác thực {twoFactor.method === "authenticator" ? "trong ứng dụng" : "qua SMS"}
-                </span>
-                <input
-                  name="otpCode" type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
-                  placeholder="Nhập mã xác thực 6 số" autoComplete="one-time-code"
-                  value={form.otpCode ?? ""} onChange={handleChange} required autoFocus
-                  className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.065] px-4 text-white outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-400/10"
-                />
-              </label> : <>
-              <label className="block">
-                <span className="mb-2 block text-sm font-bold text-slate-300">Email quản trị</span>
-                <span className="group flex items-center rounded-2xl border border-white/10 bg-white/[0.065] px-4 transition focus-within:border-sky-400/80 focus-within:bg-white/[0.1] focus-within:ring-4 focus-within:ring-sky-400/10">
-                  <Mail className="h-5 w-5 shrink-0 text-slate-500 transition group-focus-within:text-sky-400" />
+              {twoFactor ? (
+                <label className="block">
+                  <span className="mb-2 block text-sm font-bold text-slate-300">
+                    {isEnglish
+                      ? twoFactorMethod === "authenticator"
+                        ? "Authenticator app code"
+                        : "SMS verification code"
+                      : `Mã xác thực ${twoFactorMethod === "authenticator" ? "trong ứng dụng" : "qua SMS"}`}
+                  </span>
                   <input
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    placeholder="admin@trolytaichinh.vn"
-                    value={form.email}
+                    name="otpCode"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    placeholder={isEnglish ? "Enter 6-digit verification code" : "Nhập mã xác thực 6 số"}
+                    autoComplete="one-time-code"
+                    value={form.otpCode ?? ""}
                     onChange={handleChange}
-                    className="h-14 w-full bg-transparent px-3 text-base text-white outline-none placeholder:text-slate-600"
                     required
+                    autoFocus
+                    className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.065] px-4 text-white outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-400/10"
                   />
-                </span>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-sm font-bold text-slate-300">Mật khẩu</span>
-                <span className="group flex items-center rounded-2xl border border-white/10 bg-white/[0.065] px-4 transition focus-within:border-sky-400/80 focus-within:bg-white/[0.1] focus-within:ring-4 focus-within:ring-sky-400/10">
-                  <LockKeyhole className="h-5 w-5 shrink-0 text-slate-500 transition group-focus-within:text-sky-400" />
-                  <input
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Nhập mật khẩu của bạn"
-                    value={form.password}
-                    onChange={handleChange}
-                    className="h-14 w-full bg-transparent px-3 text-base text-white outline-none placeholder:text-slate-600"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((current) => !current)}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-sky-500/10 hover:text-sky-400"
-                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </span>
-              </label>
-
-              <div className="flex items-center justify-between gap-3 py-1">
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-400">
-                  <input
-                    name="rememberMe"
-                    type="checkbox"
-                    checked={form.rememberMe}
-                    onChange={handleChange}
-                    className="h-4 w-4 rounded border-slate-600 accent-sky-500"
-                  />
-                  Duy trì đăng nhập
                 </label>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-                  <ShieldCheck className="h-4 w-4" /> Bảo mật
-                </span>
-              </div>
-              </>}
+              ) : (
+                <>
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-bold text-slate-300">
+                      {isEnglish ? "Administrator email" : "Email quản trị"}
+                    </span>
+                    <span className="group flex items-center rounded-2xl border border-white/10 bg-white/[0.065] px-4 transition focus-within:border-sky-400/80 focus-within:bg-white/[0.1] focus-within:ring-4 focus-within:ring-sky-400/10">
+                      <Mail className="h-5 w-5 shrink-0 text-slate-500 transition group-focus-within:text-sky-400" />
+                      <input
+                        name="email"
+                        type="email"
+                        autoComplete="username"
+                        placeholder="admin@trolytaichinh.vn"
+                        value={form.email}
+                        onChange={handleChange}
+                        className="h-14 w-full bg-transparent px-3 text-base text-white outline-none placeholder:text-slate-600"
+                        required
+                      />
+                    </span>
+                  </label>
+
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-bold text-slate-300">
+                      {isEnglish ? "Password" : "Mật khẩu"}
+                    </span>
+                    <span className="group flex items-center rounded-2xl border border-white/10 bg-white/[0.065] px-4 transition focus-within:border-sky-400/80 focus-within:bg-white/[0.1] focus-within:ring-4 focus-within:ring-sky-400/10">
+                      <LockKeyhole className="h-5 w-5 shrink-0 text-slate-500 transition group-focus-within:text-sky-400" />
+                      <input
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        placeholder={isEnglish ? "Enter your password" : "Nhập mật khẩu của bạn"}
+                        value={form.password}
+                        onChange={handleChange}
+                        className="h-14 w-full bg-transparent px-3 text-base text-white outline-none placeholder:text-slate-600"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((current) => !current)}
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-sky-500/10 hover:text-sky-400"
+                        aria-label={
+                          showPassword
+                            ? isEnglish
+                              ? "Hide password"
+                              : "Ẩn mật khẩu"
+                            : isEnglish
+                              ? "Show password"
+                              : "Hiện mật khẩu"
+                        }
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </span>
+                  </label>
+
+                  <div className="flex items-center justify-between gap-3 py-1">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-400">
+                      <input
+                        name="rememberMe"
+                        type="checkbox"
+                        checked={form.rememberMe}
+                        onChange={handleChange}
+                        className="h-4 w-4 rounded border-slate-600 accent-sky-500"
+                      />
+                      {isEnglish ? "Keep me signed in" : "Duy trì đăng nhập"}
+                    </label>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                      <ShieldCheck className="h-4 w-4" /> {isEnglish ? "Protected" : "Bảo mật"}
+                    </span>
+                  </div>
+                </>
+              )}
 
               <AnimatePresence initial={false}>
                 {visibleError && (
@@ -274,22 +316,49 @@ function LoginPage() {
                 <span className="absolute inset-0 translate-x-[-110%] bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-[110%]" />
                 <span className="relative flex items-center gap-2">
                   {loading ? (
-                    <><LoaderCircle className="h-5 w-5 animate-spin" /> Đang xác thực...</>
+                    <>
+                      <LoaderCircle className="h-5 w-5 animate-spin" />{" "}
+                      {isEnglish ? "Verifying..." : "Đang xác thực..."}
+                    </>
                   ) : (
-                    <>{twoFactor ? "Xác nhận mã" : "Đăng nhập hệ thống"} <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></>
+                    <>
+                      {twoFactor
+                        ? isEnglish
+                          ? "Verify code"
+                          : "Xác nhận mã"
+                        : isEnglish
+                          ? "Sign in"
+                          : "Đăng nhập hệ thống"}{" "}
+                      <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                    </>
                   )}
                 </span>
               </button>
             </form>
-            {twoFactor && <button type="button" disabled={loading}
-              onClick={() => { setTwoFactor(null); setError(""); setForm((current) => ({ ...current, otpCode: "" })); }}
-              className="mt-4 text-sm font-bold text-sky-300 disabled:opacity-60">
-              Dùng tài khoản khác
-            </button>}
+            {twoFactor && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setTwoFactor(null);
+                  setErrorCode("");
+                  setForm((current) => ({ ...current, otpCode: "" }));
+                }}
+                className="mt-4 text-sm font-bold text-sky-300 disabled:opacity-60"
+              >
+                {isEnglish ? "Use another account" : "Dùng tài khoản khác"}
+              </button>
+            )}
 
             <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/10" /></div>
-              <div className="relative flex justify-center"><span className="bg-[#08111f] px-4 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-slate-500">Hoặc tiếp tục với</span></div>
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-white/10" />
+              </div>
+              <div className="relative flex justify-center">
+                <span className="bg-[#08111f] px-4 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-slate-500">
+                  {isEnglish ? "Or continue with" : "Hoặc tiếp tục với"}
+                </span>
+              </div>
             </div>
 
             <button
@@ -297,13 +366,15 @@ function LoginPage() {
               disabled={loading}
               onClick={() => {
                 setLoading(true);
-                setError("");
+                setErrorCode("");
                 const returnUrl = `${window.location.origin}/login`;
-                window.location.assign(`/api/auth/oauth-login?provider=Google&returnUrl=${encodeURIComponent(returnUrl)}`);
+                window.location.assign(
+                  `/api/auth/oauth-login?provider=Google&returnUrl=${encodeURIComponent(returnUrl)}`,
+                );
               }}
               className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] font-bold text-white transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-white/[0.13] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <GoogleIcon /> Đăng nhập bằng Google
+              <GoogleIcon /> {isEnglish ? "Sign in with Google" : "Đăng nhập bằng Google"}
             </button>
 
             <button
@@ -312,7 +383,7 @@ function LoginPage() {
               className="group mx-auto mt-6 flex items-center gap-2 text-sm font-bold text-slate-500 transition hover:text-sky-300"
             >
               <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-              Về trang giới thiệu
+              {isEnglish ? "Back to landing page" : "Về trang giới thiệu"}
             </button>
           </Motion.section>
         </div>

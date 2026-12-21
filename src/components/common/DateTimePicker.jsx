@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useContext } from "react";
 import Calendar from "react-calendar";
 import { Calendar as CalendarIcon, X } from "lucide-react";
+import { LanguageContext } from "../../contexts/LanguageContext.jsx";
+import { resolveWebLocale } from "../../utils/locale.js";
 
 export default function DateTimePicker({ value, onChange, label, placeholder, minDate, disabled, error }) {
+    const langCtx = useContext(LanguageContext);
+    const isEnglish = langCtx ? Boolean(langCtx.isEnglish) : resolveWebLocale() === "en";
     const [internalDate, setInternalDate] = useState(value || null);
     const [showCalendar, setShowCalendar] = useState(false);
     const wrapperRef = useRef(null);
@@ -22,14 +26,13 @@ export default function DateTimePicker({ value, onChange, label, placeholder, mi
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Hàm format ngày về dạng dd/MM/yyyy
     const formatDate = (date) => {
         if (!date) return "";
         const d = new Date(date);
         const day = String(d.getDate()).padStart(2, "0");
         const month = String(d.getMonth() + 1).padStart(2, "0");
         const year = d.getFullYear();
-        return `${day}/${month}/${year}`;
+        return isEnglish ? `${month}/${day}/${year}` : `${day}/${month}/${year}`;
     };
 
     const handleClear = (e) => {
@@ -67,7 +70,7 @@ export default function DateTimePicker({ value, onChange, label, placeholder, mi
                 <div className="flex items-center gap-2">
                     <CalendarIcon size={16} className="text-slate-500" />
                     <span className={`text-sm ${internalDate ? "text-slate-700" : "text-slate-400"}`}>
-                        {internalDate ? formatDate(internalDate) : (placeholder || "Chọn ngày")}
+                        {internalDate ? formatDate(internalDate) : (placeholder || (isEnglish ? "Select date" : "Chọn ngày"))}
                     </span>
                 </div>
 
@@ -93,7 +96,7 @@ export default function DateTimePicker({ value, onChange, label, placeholder, mi
                     <Calendar
                         onChange={handleDateChange}
                         value={internalDate}
-                        locale="vi-VN"
+                        locale={isEnglish ? "en-US" : "vi-VN"}
                         minDate={minDate}
                     />
                 </div>

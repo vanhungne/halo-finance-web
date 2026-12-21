@@ -40,7 +40,7 @@ const getFooterColumns = (isEn) => [
     title: isEn ? "Support" : "Hỗ trợ",
     links: [
       { label: isEn ? "Help Center (FAQ)" : "Câu hỏi thường gặp", href: "#faq" },
-      { label: isEn ? "Contact Support" : "Liên hệ hỗ trợ", href: "tel:0901670386" },
+      { label: isEn ? "Contact Support" : "Liên hệ hỗ trợ", href: isEn ? "tel:+84901670386" : "tel:0901670386" },
       { label: isEn ? "Feedback & Bug Report" : "Báo lỗi & góp ý", href: "mailto:contact@trolytaichinh.vn" },
       { label: isEn ? "User Community" : "Cộng đồng người dùng", href: "#reviews" },
     ],
@@ -173,13 +173,15 @@ export default function Footer({ onOpenQr }) {
                 <span>{isEnglish ? "Ho Chi Minh City Office:" : "Văn phòng Thành phố Hồ Chí Minh:"}</span>
               </div>
               <a
-                href="tel:0901670386"
+                href={isEnglish ? "tel:+84901670386" : "tel:0901670386"}
                 className="text-base sm:text-lg font-bold text-white hover:text-blue-400 transition-colors tracking-tight w-fit my-0.5"
               >
-                0901670386
+                {isEnglish ? "+84 901 670 386" : "0901670386"}
               </a>
               <p className="text-white/60 leading-relaxed max-w-sm">
-                Số 25 đường D12, Khu phố 36, Phường Phước Long, Thành phố Hồ Chí Minh, Việt Nam
+                {isEnglish
+                  ? "No. 25, D12 Street, Quarter 36, Phuoc Long Ward, Ho Chi Minh City, Vietnam"
+                  : "Số 25 đường D12, Khu phố 36, Phường Phước Long, Thành phố Hồ Chí Minh, Việt Nam"}
               </p>
             </div>
 

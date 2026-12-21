@@ -23,7 +23,6 @@ import "dayjs/locale/en";
 import {
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
   ChartLegend,
 } from "../../components/ui/chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
@@ -83,9 +82,38 @@ function RevenuePage() {
 
   const chartConfig = {
     amount: {
-      label: "Doanh thu",
+      label: "Doanh thu (VND)",
       color: "var(--chart-1)",
     },
+    revenue: {
+      label: "Doanh thu (VND)",
+      color: "var(--chart-1)",
+    },
+  };
+
+  const renderVndTooltip = ({ active, payload, label }) => {
+    if (!active || !payload || !payload.length) return null;
+    return (
+      <div className="rounded-lg border bg-white p-2.5 shadow-sm min-w-[150px]">
+        {(label || payload[0]?.payload?.packageName) && (
+          <div className="mb-1 text-xs font-medium text-slate-500">
+            {label || payload[0]?.payload?.packageName}
+          </div>
+        )}
+        {payload.map((entry, idx) => (
+          <div key={idx} className="flex items-center gap-2 text-xs sm:text-sm">
+            <span
+              className="inline-block w-2 h-2 rounded-full"
+              style={{ background: entry.color || "#f6b53bff" }}
+            />
+            <span className="text-slate-600">Doanh thu (VND):</span>
+            <span className="font-bold text-slate-900">
+              {Number(entry.value ?? 0).toLocaleString("vi-VN")} ₫
+            </span>
+          </div>
+        ))}
+      </div>
+    );
   };
 
   const COLORS = ["#0088FE", "#00C49F", "#FFBB28"];
@@ -200,12 +228,13 @@ function RevenuePage() {
 
   const stats = dashboardData ? [
     {
-      title: "Tổng doanh thu",
+      title: "Tổng doanh thu (VND)",
       value: dashboardData?.cardStats?.totalRevenue,
       change: dashboardData?.cardStats?.totalRevenueChangePercent,
       icon: Users,
       color: "blue",
       description: dashboardData?.cardStats?.totalRevenueChange,
+      isCurrency: true,
     },
     {
       title: "Số giao dịch thành công",
@@ -214,6 +243,7 @@ function RevenuePage() {
       icon: Megaphone,
       color: "violet",
       description: dashboardData?.cardStats?.successfulTransactionsChange,
+      isCurrency: false,
     },
   ] : [];
 
@@ -277,7 +307,7 @@ function RevenuePage() {
                     </div>
                     <div>
                       <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-mono mb-1">
-                        <CountUp end={stat.value} duration={1.2} separator="." />
+                        <CountUp end={stat.value || 0} duration={1.2} separator="." suffix={stat.isCurrency ? " ₫" : ""} />
                       </h3>
                       <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm font-medium mb-1">
                         {stat.title}
@@ -297,7 +327,7 @@ function RevenuePage() {
               <CardHeader className="pb-3 sm:pb-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
-                    <CardTitle className="text-lg sm:text-xl">Biểu đồ doanh thu</CardTitle>
+                    <CardTitle className="text-lg sm:text-xl">Biểu đồ doanh thu (VND)</CardTitle>
                     <CardDescription className="text-sm">
                       {filterDays === 7 && "Tuần này"}
                       {filterDays === 30 && "Tháng này"}
@@ -368,12 +398,11 @@ function RevenuePage() {
                             />
                             <ChartTooltip
                               cursor={false}
-                              content={
-                                <ChartTooltipContent />
-                              }
+                              content={renderVndTooltip}
                             />
                             <Line
                               dataKey="revenue"
+                              name="Doanh thu (VND)"
                               type="monotone"
                               stroke="#f6b53bff"
                               strokeWidth={2}
@@ -415,7 +444,7 @@ function RevenuePage() {
                       Biểu đồ gói
                     </CardTitle>
                     <CardDescription className="text-sm text-slate-600">
-                      Doanh thu theo từng gói dịch vụ
+                      Doanh thu theo từng gói dịch vụ (VND)
                     </CardDescription>
                   </div>
                 </div>
@@ -458,7 +487,7 @@ function RevenuePage() {
                               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                             ))}
                           </Pie>
-                          <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                          <ChartTooltip cursor={false} content={renderVndTooltip} />
                           <Legend content={<ChartLegend />} />
                         </PieChart>
                       </ResponsiveContainer>

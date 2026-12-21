@@ -1,5 +1,6 @@
 import axios from "axios";
 import { AuthSessionError } from "./sessionState.js";
+import { resolveAcceptLanguageHeader, resolveTimeZoneHeader } from "../../utils/locale.js";
 
 const canceled = () => new axios.CanceledError("The authentication context changed.");
 const bearer = (config) => axios.AxiosHeaders.from(config.headers).get("Authorization");
@@ -23,6 +24,12 @@ export function installSessionInterceptors(client, session, { origin = globalThi
     config._authContextId = current.contextId;
     config._authRequestRevision = current.revision;
     config.headers = axios.AxiosHeaders.from(config.headers);
+    if (!config.headers.has("Accept-Language") && !config.headers["Accept-Language"] && !config.headers["accept-language"]) {
+      config.headers.set("Accept-Language", resolveAcceptLanguageHeader());
+    }
+    if (!config.headers.has("X-Time-Zone") && !config.headers["X-Time-Zone"] && !config.headers["x-time-zone"]) {
+      config.headers.set("X-Time-Zone", resolveTimeZoneHeader());
+    }
     config.headers.delete("Authorization");
     if (current.kind === "authenticated") config.headers.set("Authorization", `Bearer ${current.accessToken}`);
     return config;

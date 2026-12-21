@@ -158,11 +158,11 @@ export default function ZeroFeeCommitment({ onOpenQr }) {
                   {copy.savingsTitle || (isEn ? "Estimated Annual Savings" : "Tiết kiệm ước tính mỗi năm")}
                 </span>
                 <p className="text-3xl sm:text-4xl lg:text-[2.5rem] font-black tracking-tight text-emerald-600 my-1 font-sans leading-tight">
-                  {annualSavings.toLocaleString("vi-VN")} đ
+                  {annualSavings.toLocaleString(isEn ? "en-US" : "vi-VN")} {isEn ? "VND" : "đ"}
                 </p>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {isEn
-                    ? `Compared to paid budgeting subscriptions (~${annualSavings.toLocaleString()}₫/yr)`
+                    ? `Compared to paid budgeting subscriptions (~${annualSavings.toLocaleString("en-US")} VND/yr)`
                     : `So với chi phí dùng các app thu phí khác trên thị trường (~${annualSavings.toLocaleString("vi-VN")} đ/năm)`}
                 </p>
               </div>
