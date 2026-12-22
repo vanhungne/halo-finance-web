@@ -13,6 +13,7 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
         description: "",
         imageUrl: null,
         redirectUrl: "",
+        locale: "vi-VN",
         startDate: null,
         endDate: null,
     });
@@ -33,6 +34,7 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
                 description: initialData.description || "",
                 imageUrl: initialData.imageUrl || null,
                 redirectUrl: initialData.redirectUrl || "",
+                locale: initialData.locale || "vi-VN",
                 startDate: convertToDateObject(initialData.startDate),
                 endDate: convertToDateObject(initialData.endDate),
             });
@@ -42,6 +44,7 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
                 description: "",
                 imageUrl: null,
                 redirectUrl: "",
+                locale: "vi-VN",
                 startDate: null,
                 endDate: null,
             });
@@ -57,26 +60,53 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
         });
     }, [isEdit, initialData, open]);
 
-    const convertToDateObject = (dateStr) => {
-        if (!dateStr) return null;
-        // dateStr dạng dd/MM/yyyy
-        const [day, month, year] = dateStr.split("/");
-        return new Date(year, month - 1, day);
+    const convertToDateObject = (dateInput) => {
+        if (!dateInput) return null;
+        if (dateInput instanceof Date) {
+            return Number.isNaN(dateInput.getTime())
+                ? null
+                : new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
+        }
+        const str = String(dateInput).trim();
+        if (!str) return null;
+
+        // Định dạng dd/MM/yyyy
+        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (dmyMatch) {
+            const d = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+            return Number.isNaN(d.getTime()) ? null : d;
+        }
+
+        // Định dạng YYYY-MM-DD
+        const ymdOnly = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (ymdOnly) {
+            const d = new Date(Number(ymdOnly[1]), Number(ymdOnly[2]) - 1, Number(ymdOnly[3]));
+            return Number.isNaN(d.getTime()) ? null : d;
+        }
+
+        // Chuỗi ISO DateTimeOffset từ Backend (ví dụ: 2026-12-21T17:00:00+00:00)
+        const parsed = new Date(str);
+        if (Number.isNaN(parsed.getTime())) return null;
+        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
     };
 
-    // Validate URL format
+    // Validate URL format (HTTPS/HTTP external link or internal app:// route for Home Slide Carousel)
     const validateUrl = (url) => {
         if (!url || url.trim() === "") {
             return "Vui lòng nhập liên kết";
         }
-        try {
-            const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
-            if (!urlPattern.test(url)) {
-                return "Liên kết không hợp lệ. Ví dụ: https://example.com";
-            }
+        const trimmed = url.trim();
+        if (/^app:\/\/[a-z0-9-]+$/i.test(trimmed)) {
             return "";
+        }
+        try {
+            const parsed = new URL(trimmed);
+            if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.username && !parsed.password) {
+                return "";
+            }
+            return "Liên kết không hợp lệ. Ví dụ: https://example.com hoặc app://camera";
         } catch {
-            return "Liên kết không hợp lệ";
+            return "Liên kết không hợp lệ. Ví dụ: https://example.com hoặc app://camera";
         }
     };
 
@@ -90,16 +120,6 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
             startDate: "",
             endDate: "",
         };
-
-        // Validate title
-        if (!form.title || form.title.trim() === "") {
-            newErrors.title = "Vui lòng nhập tiêu đề";
-        }
-
-        // Validate description
-        if (!form.description || form.description.trim() === "") {
-            newErrors.description = "Vui lòng nhập mô tả";
-        }
 
         // Validate image
         if (!form.imageUrl) {
@@ -141,13 +161,15 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
         const newErrors = { ...errors };
         const today = new Date();
         today.setHours(0, 0, 0, 0);
+        const initialStart = isEdit && initialData ? convertToDateObject(initialData.startDate) : null;
+        const earliestAllowedStart = isEdit && initialStart && initialStart < today ? initialStart : today;
 
         // Validate start date
         if (startDate) {
-            const startDateOnly = new Date(startDate);
-            startDateOnly.setHours(0, 0, 0, 0);
-
-            if (startDateOnly < today) {
+            const startDateOnly = convertToDateObject(startDate);
+            if (!startDateOnly) {
+                newErrors.startDate = "Ngày bắt đầu không hợp lệ";
+            } else if (startDateOnly < earliestAllowedStart) {
                 newErrors.startDate = "Ngày bắt đầu không được là ngày quá khứ";
             } else {
                 newErrors.startDate = "";
@@ -156,12 +178,12 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
 
         // Validate end date
         if (startDate && endDate) {
-            const startDateOnly = new Date(startDate);
-            const endDateOnly = new Date(endDate);
-            startDateOnly.setHours(0, 0, 0, 0);
-            endDateOnly.setHours(0, 0, 0, 0);
+            const startDateOnly = convertToDateObject(startDate);
+            const endDateOnly = convertToDateObject(endDate);
 
-            if (endDateOnly <= startDateOnly) {
+            if (!endDateOnly) {
+                newErrors.endDate = "Ngày kết thúc không hợp lệ";
+            } else if (startDateOnly && endDateOnly <= startDateOnly) {
                 newErrors.endDate = "Ngày kết thúc phải sau ngày bắt đầu";
             } else {
                 newErrors.endDate = "";
@@ -229,9 +251,11 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
         if (onSubmit) onSubmit(submitData);
     };
 
-    // Get today's date for minDate validation
+    // Get today's date for minDate validation (khi sửa quảng cáo đã chạy từ trước, cho phép giữ ngày bắt đầu gốc)
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const initialStartDate = isEdit && initialData ? convertToDateObject(initialData.startDate) : null;
+    const startMinDate = isEdit && initialStartDate && initialStartDate < today ? initialStartDate : today;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -244,48 +268,10 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-                    {/* Tiêu đề */}
-                    <div className="relative my-6">
-                        <span className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500">
-                            Tiêu đề quảng cáo
-                        </span>
-                        <Input
-                            name="title"
-                            value={form.title}
-                            onChange={handleChange}
-                            placeholder="Nhập tiêu đề quảng cáo"
-                            className={errors.title ? "border-red-500" : ""}
-                        />
-                        {errors.title && (
-                            <p className="text-xs text-red-500 mt-1 ml-1">{errors.title}</p>
-                        )}
-                    </div>
-
-                    {/* Mô tả */}
-                    <div className="relative my-6">
-                        <span className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500 z-10">
-                            Mô tả quảng cáo
-                        </span>
-                        <textarea
-                            name="description"
-                            value={form.description}
-                            onChange={handleChange}
-                            placeholder="Nhập mô tả quảng cáo"
-                            className={`w-full border rounded-lg p-3 text-sm focus:ring-1 transition-all ${errors.description
-                                ? "border-red-500 focus:border-red-600 focus:ring-red-600"
-                                : "border-slate-300 focus:border-slate-500 focus:ring-slate-500"
-                                }`}
-                            rows={3}
-                        />
-                        {errors.description && (
-                            <p className="text-xs text-red-500 mt-1 ml-1">{errors.description}</p>
-                        )}
-                    </div>
-
                     {/* Hình ảnh */}
                     <div className="relative my-6">
                         <span className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500 z-10">
-                            Hình ảnh quảng cáo
+                            Hình ảnh slide quảng cáo (hiển thị full khung slide)
                         </span>
                         <ImageUploadBoxBase
                             src={
@@ -302,16 +288,33 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
                         )}
                     </div>
 
+                    {/* Ngôn ngữ hiển thị */}
+                    <div className="relative my-6">
+                        <span className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500">
+                            Ngôn ngữ hiển thị trên app
+                        </span>
+                        <select
+                            name="locale"
+                            value={form.locale || "vi-VN"}
+                            onChange={handleChange}
+                            className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        >
+                            <option value="vi-VN">Tiếng Việt</option>
+                            <option value="en-US">English</option>
+                            <option value="all">Tất cả ngôn ngữ</option>
+                        </select>
+                    </div>
+
                     {/* Liên kết */}
                     <div className="relative my-6">
                         <span className="absolute -top-2 left-2 bg-white px-1 text-xs text-gray-500">
-                            Liên kết
+                            Liên kết (HTTPS hoặc app://route)
                         </span>
                         <Input
                             name="redirectUrl"
                             value={form.redirectUrl}
                             onChange={handleChange}
-                            placeholder="https://example.com"
+                            placeholder="https://example.com hoặc app://camera, app://group-fund"
                             className={errors.redirectUrl ? "border-red-500" : ""}
                         />
                         {errors.redirectUrl && (
@@ -326,8 +329,10 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
                             placeholder="Chọn ngày bắt đầu"
                             value={form.startDate}
                             onChange={(date) => handleDateChange("startDate", date)}
-                            minDate={today}
+                            minDate={startMinDate}
                             error={errors.startDate}
+                            placement="top"
+                            align="left"
                         />
                         <DateTimePicker
                             label="Ngày kết thúc"
@@ -336,6 +341,8 @@ const AdvertiseModal = ({ open, onOpenChange, mode = "create", initialData = nul
                             onChange={(date) => handleDateChange("endDate", date)}
                             minDate={form.startDate || today}
                             error={errors.endDate}
+                            placement="top"
+                            align="right"
                         />
                     </div>
 

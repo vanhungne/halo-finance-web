@@ -5,6 +5,16 @@ export const createAdvertiseApi = async (data) => {
   return response.data;
 };
 
+export const uploadAdvertiseImageApi = async (file, { signal } = {}) => {
+  const formData = new FormData();
+  formData.append("imageFile", file);
+  const response = await instance.post("/advertise/upload-image", formData, {
+    signal,
+    timeout: 30_000,
+  });
+  return response.data;
+};
+
 export const updateAdvertiseApi = async (id, data) => {
   const response = await instance.put(`/advertise/${id}`, data);
   return response.data;

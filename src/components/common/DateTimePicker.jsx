@@ -4,15 +4,49 @@ import { Calendar as CalendarIcon, X } from "lucide-react";
 import { LanguageContext } from "../../contexts/LanguageContext.jsx";
 import { resolveWebLocale } from "../../utils/locale.js";
 
-export default function DateTimePicker({ value, onChange, label, placeholder, minDate, disabled, error }) {
+function normalizeValidDate(input) {
+    if (!input) return null;
+    if (input instanceof Date) {
+        return Number.isNaN(input.getTime()) ? null : input;
+    }
+    if (typeof input === "string") {
+        const trimmed = input.trim();
+        if (!trimmed) return null;
+        const dmyMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (dmyMatch) {
+            const parsedDmy = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+            return Number.isNaN(parsedDmy.getTime()) ? null : parsedDmy;
+        }
+        const ymdOnly = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (ymdOnly) {
+            const parsedYmd = new Date(Number(ymdOnly[1]), Number(ymdOnly[2]) - 1, Number(ymdOnly[3]));
+            return Number.isNaN(parsedYmd.getTime()) ? null : parsedYmd;
+        }
+    }
+    const parsed = new Date(input);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export default function DateTimePicker({
+    value,
+    onChange,
+    label,
+    placeholder,
+    minDate,
+    disabled,
+    error,
+    placement = "top",
+    align = "left",
+}) {
     const langCtx = useContext(LanguageContext);
     const isEnglish = langCtx ? Boolean(langCtx.isEnglish) : resolveWebLocale() === "en";
-    const [internalDate, setInternalDate] = useState(value || null);
+    const [internalDate, setInternalDate] = useState(() => normalizeValidDate(value));
     const [showCalendar, setShowCalendar] = useState(false);
     const wrapperRef = useRef(null);
+    const safeMinDate = normalizeValidDate(minDate) || undefined;
 
     useEffect(() => {
-        setInternalDate(value);
+        setInternalDate(normalizeValidDate(value));
     }, [value]);
 
     // Click outside to close calendar
@@ -27,8 +61,8 @@ export default function DateTimePicker({ value, onChange, label, placeholder, mi
     }, []);
 
     const formatDate = (date) => {
-        if (!date) return "";
-        const d = new Date(date);
+        const d = normalizeValidDate(date);
+        if (!d) return "";
         const day = String(d.getDate()).padStart(2, "0");
         const month = String(d.getMonth() + 1).padStart(2, "0");
         const year = d.getFullYear();
@@ -42,10 +76,17 @@ export default function DateTimePicker({ value, onChange, label, placeholder, mi
     };
 
     const handleDateChange = (date) => {
-        setInternalDate(date);
-        onChange?.(date);
+        const valid = normalizeValidDate(date);
+        setInternalDate(valid);
+        onChange?.(valid);
         setShowCalendar(false);
     };
+
+    const isTop = placement !== "bottom";
+    const positionClasses = isTop
+        ? "bottom-full mb-2 animate-in fade-in slide-in-from-bottom-2"
+        : "top-full mt-2 animate-in fade-in slide-in-from-top-2";
+    const alignClasses = align === "right" ? "right-0 sm:right-0" : "left-0";
 
     return (
         <div className="relative inline-block w-full" ref={wrapperRef}>
@@ -92,12 +133,12 @@ export default function DateTimePicker({ value, onChange, label, placeholder, mi
 
             {/* Lịch với animation */}
             {showCalendar && !disabled && (
-                <div className="absolute w-[310px] mt-2 left-0 z-50 bg-white rounded-xl shadow-2xl border border-slate-100 p-2.5 custom-date-picker animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className={`absolute w-[300px] max-w-[calc(100vw-3rem)] ${positionClasses} ${alignClasses} z-[60] bg-white rounded-xl shadow-2xl border border-slate-200 p-2.5 custom-date-picker duration-200`}>
                     <Calendar
                         onChange={handleDateChange}
                         value={internalDate}
                         locale={isEnglish ? "en-US" : "vi-VN"}
-                        minDate={minDate}
+                        minDate={safeMinDate}
                     />
                 </div>
             )}

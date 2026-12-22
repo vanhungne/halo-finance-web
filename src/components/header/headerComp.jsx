@@ -404,7 +404,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             {/* Borderless Globe Language Switcher with Dropdown */}
             <LanguageSwitcher variant="header" />
 
-            {/* Single Action Button: "Tải ứng dụng" with Dean Studio loading-gradient and animation */}
+            {/* Primary Action Button: "Tải ứng dụng" */}
             <button
               type="button"
               onClick={handleOpenQr}
@@ -414,18 +414,20 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             </button>
           </div>
 
-          {/* Mobile Menu Hamburger */}
-          <button
-            type="button"
-            onClick={() => { setActiveDropdown(null); setMobileMenuOpen(true); }}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white/60 text-slate-800 xl:hidden transition hover:bg-white/80"
-            aria-label={isEnglish ? "Open menu" : "Mở menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="landing-mobile-navigation"
-            aria-haspopup="dialog"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          {/* Tablet / Mobile Menu Hamburger */}
+          <div className="flex items-center gap-2 xl:hidden">
+            <button
+              type="button"
+              onClick={() => { setActiveDropdown(null); setMobileMenuOpen(true); }}
+              className="grid h-11 w-11 place-items-center rounded-full bg-white/60 text-slate-800 transition hover:bg-white/80"
+              aria-label={isEnglish ? "Open menu" : "Mở menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-mobile-navigation"
+              aria-haspopup="dialog"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* ============================================================== */}
