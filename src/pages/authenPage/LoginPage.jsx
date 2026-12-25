@@ -17,6 +17,7 @@ import images from "../../assets/image";
 import BrandLogo from "../../components/common/BrandLogo";
 import { AuthContext } from "../../contexts/AuthSessionContext.js";
 import { authSessionMessage } from "../../services/auth/sessionMessages";
+import { createPkcePair, oauthLoginUrl, readOAuthReturn, savePendingVerifier, takePendingVerifier } from "../../services/auth/oauthPkce";
 import { readAdminLocale } from "../../adminV2/adminMessages";
 
 const AdminLoginScene = lazy(() => import("../../components/auth/AdminLoginScene.jsx"));
@@ -39,7 +40,7 @@ function LoginPage() {
   const [error, setError] = useState("");
   const [twoFactor, setTwoFactor] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const { auth, login, verifyTwoFactor, acceptOAuthPair, sessionError } = useContext(AuthContext);
+  const { auth, login, verifyTwoFactor, acceptOAuthCode, sessionError } = useContext(AuthContext);
   const locale = readAdminLocale(() => window.localStorage);
   const visibleError = error || (sessionError ? authSessionMessage(sessionError, locale) : "");
   const navigate = useNavigate();
@@ -70,30 +71,32 @@ function LoginPage() {
     }
   };
 
+  // The Google return carries a one-time code; only this tab's PKCE verifier can redeem it. Tokens in the address are never accepted.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get("accessToken");
-    const refreshToken = params.get("refreshToken");
-    const oauthError = params.get("error");
-    if (accessToken || refreshToken || oauthError) {
+    const { code, error: oauthError, present } = readOAuthReturn(window.location.search);
+    if (present) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     if (oauthError) {
       setError(authSessionMessage("AUTH_ACCOUNT_UNAVAILABLE", locale));
       return;
     }
-    if (accessToken && refreshToken && typeof acceptOAuthPair === "function") {
-      setLoading(true);
-      setError("");
-      void acceptOAuthPair({ accessToken, refreshToken })
-        .catch((err) => {
-          setError(authSessionMessage(err?.code, locale));
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+    if (!code || typeof acceptOAuthCode !== "function") return;
+    const codeVerifier = takePendingVerifier(window.sessionStorage);
+    if (!codeVerifier) {
+      setError(authSessionMessage("AUTH_EXCHANGE_UNCERTAIN", locale));
+      return;
     }
-  }, [acceptOAuthPair, locale]);
+    setLoading(true);
+    setError("");
+    void acceptOAuthCode({ code, codeVerifier })
+      .catch((err) => {
+        setError(authSessionMessage(err?.code, locale));
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [acceptOAuthCode, locale]);
 
   useEffect(() => {
     if (auth?.roleName === "Admin") navigate("/admin", { replace: true });
@@ -295,11 +298,17 @@ function LoginPage() {
             <button
               type="button"
               disabled={loading}
-              onClick={() => {
+              onClick={async () => {
                 setLoading(true);
                 setError("");
-                const returnUrl = `${window.location.origin}/login`;
-                window.location.assign(`/api/auth/oauth-login?provider=Google&returnUrl=${encodeURIComponent(returnUrl)}`);
+                try {
+                  const { verifier, challenge } = await createPkcePair();
+                  savePendingVerifier(window.sessionStorage, verifier);
+                  window.location.assign(oauthLoginUrl({ returnUrl: `${window.location.origin}/login`, challenge }));
+                } catch {
+                  setLoading(false);
+                  setError(authSessionMessage("AUTH_OAUTH_UNAVAILABLE", locale));
+                }
               }}
               className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] font-bold text-white transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-white/[0.13] disabled:cursor-not-allowed disabled:opacity-60"
             >

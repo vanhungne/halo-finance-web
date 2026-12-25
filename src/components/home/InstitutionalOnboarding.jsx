@@ -30,15 +30,15 @@ const ONBOARDING_STEPS = [
   },
   {
     step: "02",
-    tag: "Đồng bộ đa kênh",
-    title: "Kết nối Open Banking 54+ Ngân Hàng",
-    desc: "Liên kết tức thì với tài khoản ngân hàng sẵn có qua mạng lưới chuyển mạch NAPAS 24/7. Trợ lý Trí Tuệ Nhân Tạo AI tự động nhận diện hóa đơn và đồng bộ dòng tiền mà không cần nhập thủ công.",
+    tag: "Ghi chép nhanh",
+    title: "Ghi thu chi bằng giọng nói và ảnh hóa đơn",
+    desc: "Nói hoặc nhắn khoản chi cho Trợ lý AI, chụp hóa đơn để AI đọc giúp, hoặc nhập tay trong vài giây. Ứng dụng không kết nối và không đọc dữ liệu tài khoản ngân hàng của bạn.",
     features: [
-      "Kết nối VCB, Techcombank, MB, ACB, BIDV...",
-      "Bóc tách hóa đơn đa định dạng qua ảnh chụp",
-      "Tự động phân loại 18+ danh mục thu chi",
+      "Nhập bằng giọng nói hoặc tin nhắn",
+      "Bóc tách hóa đơn qua ảnh chụp",
+      "Gợi ý danh mục thu chi tự động",
     ],
-    highlight: "Không cần nhập liệu tay",
+    highlight: "Nhanh hơn nhập tay",
     tone: "from-indigo-600 to-blue-600",
   },
   {

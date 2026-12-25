@@ -10,7 +10,6 @@ const BANK_PARTNERS = [
   { name: "ACB", sub: "VietQR 1 Chạm", code: "ACB", color: "text-blue-600 bg-blue-50 border-blue-200" },
   { name: "TPBank", sub: "VietQR 1 Chạm", code: "TPB", color: "text-purple-700 bg-purple-50 border-purple-200" },
   { name: "Sacombank", sub: "VietQR 1 Chạm", code: "STB", color: "text-indigo-700 bg-indigo-50 border-indigo-200" },
-  { name: "SePay Webhook", sub: "Biến Động Số Dư", code: "SEPAY", color: "text-amber-700 bg-amber-50 border-amber-200" },
   { name: "VietQR Chuẩn", sub: "Thanh Toán Động", code: "VIETQR", color: "text-sky-700 bg-sky-50 border-sky-200" },
 ];
 

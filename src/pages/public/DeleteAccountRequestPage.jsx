@@ -131,7 +131,7 @@ export default function DeleteAccountRequestPage() {
                       id="email"
                       type="email"
                       required
-                      placeholder="ví dụ: nguyenvana@gmail.com"
+                      placeholder="ví dụ: ten.ban@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-11 pr-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/10 shadow-2xs transition"

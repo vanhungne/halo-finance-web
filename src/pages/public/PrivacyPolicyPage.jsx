@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
             Chính Sách Bảo Mật Quyền Riêng Tư
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-slate-500 font-normal leading-relaxed">
-            Cập nhật lần cuối: Tháng 11/2026 | Tuân thủ Nghị định 13/2023/NĐ-CP, Apple App Store &amp; Google Play Data Safety
+            Cập nhật lần cuối: Tháng 12/2026 | Tuân thủ Nghị định 13/2023/NĐ-CP, Apple App Store &amp; Google Play Data Safety
           </p>
         </div>
 
@@ -67,7 +67,7 @@ export default function PrivacyPolicyPage() {
               <div className="rounded-xl bg-slate-50/80 p-4 border border-slate-100">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">c. Dữ liệu đầu vào gửi tới tính năng AI (Chỉ khi bạn chủ động đồng ý):</h3>
                 <p className="text-slate-600 mt-1.5 leading-relaxed">
-                  <strong>Cách thu thập &amp; dữ liệu:</strong> Chỉ được ghi nhận và truyền tải sau khi bạn bấm đồng ý cho phép chia sẻ dữ liệu AI trong ứng dụng và chủ động thực hiện thao tác: nội dung tin nhắn bạn gửi trong Trợ lý AI (kèm danh sách tên danh mục thu chi cá nhân để đối chiếu), đoạn ghi âm giọng nói khi bạn bấm giữ micro/chọn tệp âm thanh, ảnh hóa đơn khi bạn chụp hoặc chọn từ thư viện để quét OCR, hoặc nội dung email giao dịch nếu bạn tự nguyện kết nối Gmail. <strong>Mục đích sử dụng:</strong> Phân tích ngôn ngữ tự nhiên, chuyển giọng nói thành văn bản và trích xuất tự động số tiền, ngày, danh mục để tạo bản nháp giao dịch cho bạn xác nhận.
+                  <strong>Cách thu thập &amp; dữ liệu:</strong> Chỉ được ghi nhận và truyền tải sau khi bạn bấm đồng ý cho phép chia sẻ dữ liệu AI trong ứng dụng và chủ động thực hiện thao tác: nội dung tin nhắn bạn gửi trong Trợ lý AI (kèm danh sách tên danh mục thu chi cá nhân để đối chiếu), đoạn ghi âm giọng nói khi bạn bấm giữ micro/chọn tệp âm thanh, ảnh hóa đơn khi bạn chụp hoặc chọn từ thư viện để quét OCR. <strong>Mục đích sử dụng:</strong> Phân tích ngôn ngữ tự nhiên, chuyển giọng nói thành văn bản và trích xuất tự động số tiền, ngày, danh mục để tạo bản nháp giao dịch cho bạn xác nhận.
                 </p>
               </div>
 
@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
               <div className="rounded-xl bg-slate-50/80 p-4 border border-slate-100">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">• Google LLC (Google Gemini API / mô hình Gemini)</h3>
                 <p className="text-slate-600 mt-1 leading-relaxed">
-                  <strong>Dữ liệu được gửi:</strong> Nội dung văn bản bạn nhắn cho Trợ lý AI kèm tên danh mục thu chi của bạn, đoạn âm thanh giọng nói (khi bạn dùng micro), ảnh hóa đơn bạn tải lên quét OCR và thông tin email hóa đơn nếu bạn tự liên kết Gmail. <strong>Mục đích:</strong> Phân tích ngữ cảnh tài chính, nhận diện giọng nói và bóc tách hóa đơn thành bản nháp giao dịch.
+                  <strong>Dữ liệu được gửi:</strong> Nội dung văn bản bạn nhắn cho Trợ lý AI kèm tên danh mục thu chi của bạn, đoạn âm thanh giọng nói (khi bạn dùng micro), ảnh hóa đơn bạn tải lên quét OCR. <strong>Mục đích:</strong> Phân tích ngữ cảnh tài chính, nhận diện giọng nói và bóc tách hóa đơn thành bản nháp giao dịch.
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50/80 p-4 border border-slate-100">
@@ -119,6 +119,12 @@ export default function PrivacyPolicyPage() {
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">• Nhà cung cấp xác thực &amp; lưu trữ hạ tầng (Apple LLC, Google OAuth, Cloudinary)</h3>
                 <p className="text-slate-600 mt-1 leading-relaxed">
                   <strong>Dữ liệu được gửi:</strong> Mã xác thực đăng nhập (khi bạn chọn Sign in with Apple / Google) hoặc tệp ảnh hóa đơn/nhóm đã mã hóa bảo vệ do bạn chủ động lưu trữ theo giao dịch.
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50/80 p-4 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">• SePay (thông báo giao dịch chuyển khoản khi mua gói)</h3>
+                <p className="text-slate-600 mt-1 leading-relaxed">
+                  <strong>Dữ liệu nhận về:</strong> Khi bạn mua gói bằng chuyển khoản, SePay báo cho chúng tôi giao dịch đến tài khoản nhận tiền của Trợ Lý Tài Chính: số tiền, thời gian, mã tham chiếu và nội dung chuyển khoản (chứa mã đơn). <strong>Mục đích:</strong> Đối chiếu đúng đơn để kích hoạt gói. Ứng dụng không kết nối, không đọc và không lưu thông tin đăng nhập hay giao dịch khác trong tài khoản ngân hàng của bạn.
                 </p>
               </div>
             </div>
