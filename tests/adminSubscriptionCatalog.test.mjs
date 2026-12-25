@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSubscriptionPayload, formatSubscriptionVnd, subscriptionCommandError } from "../src/adminV2/subscriptionCatalog.js";
+import { buildSubscriptionPayload, formatSubscriptionVnd, subscriptionCommandError } from "../src/admin/subscriptionCatalog.js";
 
 const options = { currency: "VND", maximumPrice: "1000000000", minimumDurationInDays: 1, maximumDurationInDays: 3650, featureTypes: ["ReceiptScan"] };
 const input = () => ({ name: " Gói kiểm thử ", description: "", features: "Quét hóa đơn", price: "1000000000", durationInDays: "30", featurePermissions: [{ featureType: "ReceiptScan", isEnabled: true, maxLimit: "0" }], reason: "" });

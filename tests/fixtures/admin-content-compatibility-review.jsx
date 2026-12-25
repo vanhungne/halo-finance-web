@@ -2,10 +2,10 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthContext } from "../../src/contexts/AuthSessionContext.js";
 import { instance } from "../../src/services/instance";
-import AdminV2Layout from "../../src/adminV2/AdminV2Layout";
-import AdminV2ContentPage from "../../src/adminV2/AdminV2ContentPage";
+import AdminLayout from "../../src/admin/AdminLayout";
+import AdminContentPage from "../../src/admin/AdminContentPage";
 import adminRoute from "../../src/routes/route/adminRoute";
-import { adminNavigation } from "../../src/adminV2/adminNavigation";
+import { adminNavigation } from "../../src/admin/adminNavigation";
 import "../../src/index.css";
 
 const actor = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -32,11 +32,11 @@ const entries = { list: "/admin/blogs", create: "/admin/blogs/create", detail: "
 const selected = new URLSearchParams(window.location.search).get("entry") ?? "list";
 export function Target() {
   const location = useLocation();
-  return <><p role="status" className="admin-v2-freshness">Dữ liệu giả · {location.pathname} · Không gọi backend</p><AdminV2ContentPage /></>;
+  return <><p role="status" className="admin-freshness">Dữ liệu giả · {location.pathname} · Không gọi backend</p><AdminContentPage /></>;
 }
 createRoot(document.getElementById("root")).render(<AuthContext.Provider value={{ auth: { userId: actor, roleName: "Admin", fullName: "Người quản trị kiểm thử" }, logout: async () => {} }}>
   <MemoryRouter initialEntries={[entries[selected] ?? entries.list]}><Routes>
     <Route path="/admin">{adminRoute.map((route) => <Route key={route.path} {...route} />)}</Route>
-    <Route path="/admin-v2" element={<AdminV2Layout />}><Route path="content" element={<Target />} /></Route>
+    <Route path="/admin" element={<AdminLayout />}><Route path="content" element={<Target />} /></Route>
   </Routes></MemoryRouter>
 </AuthContext.Provider>);

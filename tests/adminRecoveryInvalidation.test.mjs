@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAdminQueryClient, adminQueryKey, invalidateAdminRecoveredCommand } from "../src/adminV2/adminQueryClient.js";
+import { createAdminQueryClient, adminQueryKey, invalidateAdminRecoveredCommand } from "../src/admin/adminQueryClient.js";
 
 test("verified account and content recovery invalidates only the recovering actor and affected domain", async () => {
   const client = createAdminQueryClient();

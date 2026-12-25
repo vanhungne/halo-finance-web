@@ -61,7 +61,7 @@ function makeStorage(entries = {}) {
   };
 }
 
-test('locale helper normalizes language tags, prioritizes public vs admin-v2 storage keys, and maps Accept-Language safely in Node', () => {
+test('locale helper normalizes language tags, prioritizes public vs admin storage keys, and maps Accept-Language safely in Node', () => {
   assert.equal(normalizeWebLang('en'), 'en');
   assert.equal(normalizeWebLang('EN-US'), 'en');
   assert.equal(normalizeWebLang('vi'), 'vi');
@@ -87,13 +87,13 @@ test('locale helper normalizes language tags, prioritizes public vs admin-v2 sto
   assert.equal(resolveWebLocale({ pathname: '/tools/currency-converter/', storage: mixedStorage }), 'en');
   assert.equal(resolveAcceptLanguageHeader({ pathname: '/login', storage: mixedStorage }), 'en-US');
 
-  // Admin V2 routes prefer halo-admin-locale, fallback preferred_lang
-  assert.equal(resolveWebLocale({ pathname: '/admin-v2/accounts', storage: mixedStorage }), 'vi');
-  assert.equal(resolveAcceptLanguageHeader({ pathname: '/admin-v2/accounts', storage: mixedStorage }), 'vi-VN');
+  // Admin routes prefer halo-admin-locale, fallback preferred_lang
+  assert.equal(resolveWebLocale({ pathname: '/admin/accounts', storage: mixedStorage }), 'vi');
+  assert.equal(resolveAcceptLanguageHeader({ pathname: '/admin/accounts', storage: mixedStorage }), 'vi-VN');
 
   const adminOnlyEn = makeStorage({ 'halo-admin-locale': 'en' });
   assert.equal(resolveWebLocale({ pathname: '/', storage: adminOnlyEn }), 'en');
-  assert.equal(resolveWebLocale({ pathname: '/admin-v2', storage: adminOnlyEn }), 'en');
+  assert.equal(resolveWebLocale({ pathname: '/admin', storage: adminOnlyEn }), 'en');
 
   assert.equal(toAcceptLanguage('en'), 'en-US');
   assert.equal(toAcceptLanguage('en-GB'), 'en-US');

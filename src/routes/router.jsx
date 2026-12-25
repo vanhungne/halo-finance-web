@@ -1,15 +1,17 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import adminRoute from "./route/adminRoute";
-import adminV2Route from "./route/adminV2Route";
+import FormerAdminAddress from "../admin/FormerAdminAddress";
 import ROUTES from ".";
 import LoginPage from "../pages/authenPage/LoginPage";
 import publicRoute from "./route/publicRoute";
-import AdminLayout from "../layout/adminLayout";
-import AdminV2Layout from "../adminV2/AdminV2Layout";
 import ProtectedRoute from "./route/protectedRoute";
 import NotFoundPage from "../pages/NotFoundPage";
 import ConfirmEmailSuccess from "../pages/ConfirmEmailSuccess";
 import ConfirmEmailFail from "../pages/ConfirmEmailFail";
+
+// The console and its styles load only for someone who opens it, not with the public site.
+const AdminLayout = lazy(() => import("../admin/AdminLayout"));
 
 export const router = createBrowserRouter([
     {
@@ -33,14 +35,10 @@ export const router = createBrowserRouter([
         children: [
             {
                 path: "/admin",
-                element: <AdminLayout />,
-                children: [...adminRoute],
+                element: <Suspense fallback={null}><AdminLayout /></Suspense>,
+                children: adminRoute,
             },
-            {
-                path: "/admin-v2",
-                element: <AdminV2Layout />,
-                children: [...adminV2Route],
-            },
+            { path: "/admin-v2/*", element: <FormerAdminAddress /> },
         ],
     },
     {

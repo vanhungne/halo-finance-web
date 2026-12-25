@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectAdminReportContent, verifyAdminReportContentPage } from "../src/adminV2/adminReportContent.js";
+import { inspectAdminReportContent, verifyAdminReportContentPage } from "../src/admin/adminReportContent.js";
 
 const reportId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const source = "😀".repeat(4000) + "Tiếng Việt";

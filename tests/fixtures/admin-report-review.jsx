@@ -4,13 +4,13 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { instance } from "../../src/services/instance";
-import AdminV2ReportsPage from "../../src/adminV2/AdminV2ReportsPage";
-import AdminV2CommandRecovery from "../../src/adminV2/AdminV2CommandRecovery";
-import { AdminV2CapabilitiesContext } from "../../src/adminV2/AdminV2CapabilitiesContext";
-import { createAdminQueryClient } from "../../src/adminV2/adminQueryClient";
+import AdminReportsPage from "../../src/admin/AdminReportsPage";
+import AdminCommandRecovery from "../../src/admin/AdminCommandRecovery";
+import { AdminCapabilitiesContext } from "../../src/admin/AdminCapabilitiesContext";
+import { createAdminQueryClient } from "../../src/admin/adminQueryClient";
 import "../../src/index.css";
-import "../../src/adminV2/admin-design-tokens.css";
-import "../../src/adminV2/admin-v2.css";
+import "../../src/admin/admin-design-tokens.css";
+import "../../src/admin/admin.css";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const actor = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -88,10 +88,10 @@ export function Fixture() {
   const [recoveryRevision, setRecoveryRevision] = useState(0);
   const simulateContent = (fault) => {
     contentFault = fault;
-    void client.refetchQueries({ queryKey: ["admin-v2", actor, "report-content"] });
+    void client.refetchQueries({ queryKey: ["admin", actor, "report-content"] });
   };
-  return <QueryClientProvider client={client}><MemoryRouter><AdminV2CapabilitiesContext.Provider value={projection}>
-    <div className="admin-v2-root" data-admin-theme={theme}><div className="admin-v2-content"><p>SYNTHETIC UI FIXTURE · No backend calls</p><button className="admin-v2-text-button" onClick={() => { const next = theme === "light" ? "dark" : "light"; document.documentElement.dataset.adminTheme = next; setTheme(next); }}>Chế độ tối</button><button className="admin-v2-text-button" onClick={() => setShowReports((value) => !value)}>Đổi trang kiểm thử</button><button className="admin-v2-text-button" onClick={() => simulateContent(true)}>Mô phỏng trang nội dung thiếu</button><button className="admin-v2-text-button" onClick={() => simulateContent(false)}>Khôi phục trang nội dung</button><button className="admin-v2-text-button" onClick={() => { unseenMode = true; }}>Mô phỏng chưa nhận lệnh</button><button className="admin-v2-text-button" onClick={() => { loseDispositionResponse = true; }}>Mô phỏng mất phản hồi quyết định chặn</button></div><AdminV2CommandRecovery actor={actor} onDisposition={() => setRecoveryRevision(value => value + 1)} />{showReports ? <AdminV2ReportsPage key={recoveryRevision} /> : <div className="admin-v2-content">Trang khác trong Admin · fixture</div>}</div>
-  </AdminV2CapabilitiesContext.Provider></MemoryRouter></QueryClientProvider>;
+  return <QueryClientProvider client={client}><MemoryRouter><AdminCapabilitiesContext.Provider value={projection}>
+    <div className="admin-root" data-admin-theme={theme}><div className="admin-content"><p>SYNTHETIC UI FIXTURE · No backend calls</p><button className="admin-text-button" onClick={() => { const next = theme === "light" ? "dark" : "light"; document.documentElement.dataset.adminTheme = next; setTheme(next); }}>Chế độ tối</button><button className="admin-text-button" onClick={() => setShowReports((value) => !value)}>Đổi trang kiểm thử</button><button className="admin-text-button" onClick={() => simulateContent(true)}>Mô phỏng trang nội dung thiếu</button><button className="admin-text-button" onClick={() => simulateContent(false)}>Khôi phục trang nội dung</button><button className="admin-text-button" onClick={() => { unseenMode = true; }}>Mô phỏng chưa nhận lệnh</button><button className="admin-text-button" onClick={() => { loseDispositionResponse = true; }}>Mô phỏng mất phản hồi quyết định chặn</button></div><AdminCommandRecovery actor={actor} onDisposition={() => setRecoveryRevision(value => value + 1)} />{showReports ? <AdminReportsPage key={recoveryRevision} /> : <div className="admin-content">Trang khác trong Admin · fixture</div>}</div>
+  </AdminCapabilitiesContext.Provider></MemoryRouter></QueryClientProvider>;
 }
 createRoot(document.getElementById("root")).render(<Fixture />);

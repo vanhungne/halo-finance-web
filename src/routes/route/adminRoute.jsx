@@ -1,28 +1,32 @@
-import { Navigate } from "react-router-dom";
-import ROUTES from "..";
-import AdminLegacyContentRedirect from "../../adminV2/AdminLegacyContentRedirect";
-import DashboardPage from "../../pages/adminPage/DashboardPage";
-import RevenuePage from "../../pages/adminPage/RevenuePage";
-import TransactionPage from "../../pages/adminPage/TransactionPage";
-import UserPage from "../../pages/adminPage/UserPage";
-import AdvertisePage from "../../pages/adminPage/AdvertisePage";
-import ReportPage from "../../pages/adminPage/ReportPage";
-import PackagePage from "../../pages/adminPage/PackagePage";
-import AiManagementPage from "../../pages/adminPage/AiManagementPage";
+import { lazy } from "react";
+import AdminRouteView from "../../admin/AdminRouteView";
+import FormerAdminAddress from "../../admin/FormerAdminAddress";
+import { adminNavigation, adminRouteSegment } from "../../admin/adminNavigation";
+
+const pages = {
+  "command-center": lazy(() => import("../../admin/AdminOverviewPage")),
+  accounts: lazy(() => import("../../admin/AdminUsersPage")),
+  reports: lazy(() => import("../../admin/AdminReportsPage")),
+  content: lazy(() => import("../../admin/AdminContentPage")),
+  advertising: lazy(() => import("../../admin/AdminAdvertisingPage")),
+  billing: lazy(() => import("../../admin/AdminBillingPage")),
+  revenue: lazy(() => import("../../admin/AdminRevenuePage")),
+  subscriptions: lazy(() => import("../../admin/AdminSubscriptionsPage")),
+  "receipt-ai": lazy(() => import("../../admin/AdminReceiptAiPage")),
+  configuration: lazy(() => import("../../admin/AdminConfigurationPage")),
+  operations: lazy(() => import("../../admin/AdminOperationsPage")),
+  platform: lazy(() => import("../../admin/AdminPlatformPage")),
+  audit: lazy(() => import("../../admin/AdminAuditPage")),
+};
 
 const adminRoute = [
-    { path: ROUTES.HOME_PAGE, element: <DashboardPage /> },
-    { path: ROUTES.USER_PAGE, element: <UserPage /> },
-    { path: ROUTES.REVENUE_PAGE, element: <RevenuePage /> },
-    { path: ROUTES.TRANSACTION_PAGE, element: <TransactionPage /> },
-    { path: ROUTES.REPORT_PAGE, element: <ReportPage /> },
-    { path: ROUTES.BLOG_PAGE, element: <AdminLegacyContentRedirect /> },
-    { path: ROUTES.BLOG_DETAIL_PAGE, element: <AdminLegacyContentRedirect /> },
-    { path: ROUTES.CREATE_BLOG_PAGE, element: <AdminLegacyContentRedirect /> },
-    { path: ROUTES.ADVERTISE_PAGE, element: <AdvertisePage /> },
-    { path: ROUTES.PACKAGE_PAGE, element: <PackagePage /> },
-    { path: ROUTES.CONFIGURATION_PAGE, element: <Navigate to="/admin-v2/configuration" replace /> },
-    { path: ROUTES.AI_MANAGEMENT_PAGE, element: <AiManagementPage /> },
-]
+  ...adminNavigation.map(({ id }) => {
+    const element = <AdminRouteView routeId={id} page={pages[id]} />;
+    const path = adminRouteSegment(id);
+    return path ? { path, element } : { index: true, element };
+  }),
+  ...adminNavigation.flatMap(({ formerSegments }) => formerSegments).map((path) => ({ path, element: <FormerAdminAddress /> })),
+  { path: "blogs/:id", element: <FormerAdminAddress /> },
+];
 
-export default adminRoute
+export default adminRoute;

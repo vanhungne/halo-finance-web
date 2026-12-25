@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminBlogPreviewDocument, collectAdminBlogSource } from "../src/adminV2/adminBlogContent.js";
+import { adminBlogPreviewDocument, collectAdminBlogSource } from "../src/admin/adminBlogContent.js";
 
 const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 test("editing collects every Unicode page under one identity/version", async () => {

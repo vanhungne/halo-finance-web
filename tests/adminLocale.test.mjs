@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminMessages, adminTranslate, readAdminLocale, ADMIN_LOCALE_STORAGE_KEY } from "../src/adminV2/adminMessages.js";
-import { adminNavigation } from "../src/adminV2/adminNavigation.js";
+import { adminMessages, adminTranslate, readAdminLocale, ADMIN_LOCALE_STORAGE_KEY } from "../src/admin/adminMessages.js";
+import { adminNavigation } from "../src/admin/adminNavigation.js";
 
 test("Vietnamese and English cover every shell/navigation/shared key with identical interpolation contracts", () => {
   assert.deepEqual(Object.keys(adminMessages.vi).sort(), Object.keys(adminMessages.en).sort());

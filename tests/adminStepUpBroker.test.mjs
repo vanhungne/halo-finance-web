@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerAdminStepUp, requestAdminStepUp, cancelAdminStepUp } from "../src/adminV2/adminStepUpBroker.js";
+import { registerAdminStepUp, requestAdminStepUp, cancelAdminStepUp } from "../src/admin/adminStepUpBroker.js";
 
 test("proof is transient, one confirmation at a time, and cancellation cannot clear a later intent", async () => {
   let shown; const unregister = registerAdminStepUp((value) => { shown = value; });

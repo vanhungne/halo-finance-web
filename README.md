@@ -118,6 +118,12 @@ landing/email-result pages and the administrative console. The primary
 authenticated consumer experience lives in Mobile. Website consumes
 `backend-api`.
 
+## Admin console - 2026-12-26
+
+There is one admin console, at `/admin` (code in `src/admin`). The first console (`src/pages/adminPage`) was
+removed and `/admin-v2` is no longer a separate one; addresses of both redirect to the matching page. Entries
+below this one that mention `adminV2`, `/admin-v2` or legacy admin pages describe the state at their date.
+
 ## Merge integration — 2026-10-20
 
 Resolved the eight conflicts between local `3c19b0b` and fetched `9db5f715`.
@@ -187,7 +193,7 @@ npm audit --omit=dev
 - `src/contexts`: shared React state
 - `src/routes`: routing and guards
 - `src/layout`: common page layouts
-- `src/adminV2`: parallel Halo Sport token-based admin control-plane foundation; legacy `/admin` remains available during parity work
+- `src/admin`: the administrative console at `/admin`; `adminNavigation.js` is the one list of its pages
 - `docs/admin-*.md`: legacy inventory, route registry, domain/capability map, backend contract gaps, risk register and cutover gates
 
 ## Current engineering baseline

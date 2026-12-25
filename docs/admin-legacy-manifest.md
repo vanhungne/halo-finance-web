@@ -1,5 +1,23 @@
 # Admin legacy manifest
 
+26/12/2026: the legacy console was removed on the owner's request and the console formerly at `/admin-v2` now
+lives at `/admin`. `currentAdminPath` in `src/admin/adminNavigation.js` redirects every earlier address.
+
+| Former address | Now | What changed |
+|---|---|---|
+| `/admin-v2/*` | `/admin/*` | same pages |
+| `/admin/revenue` | `/admin/revenue` | reads `GET /api/admin/billing/revenue`: paid billing orders by Vietnam day, not list prices of old memberships |
+| `/admin/transaction` | `/admin/billing` | old membership purchases are read-only at `/admin/subscriptions?tab=members` |
+| `/admin/packages` | `/admin/subscriptions` | old plans |
+| `/admin/ads` | `/admin/advertising` | |
+| `/admin/config` | `/admin/configuration` | stored values are never returned |
+| `/admin/blogs`, `/admin/blogs/create`, `/admin/blogs/:id` | `/admin/content` | `:id` opens the post |
+| `/admin/ai-management` | `/admin/receipt-ai` | settings, connection test and trial scan through the server only. Not carried over: browser-stored gateway settings, direct calls to a local gateway, and the sample labelling/training export, whose data lived only in the browser. `aiManagementService.js` and `receiptIntelligence.js` are kept until the owner decides |
+
+The soak period named in the cutover checklist did not take place. Rolling back means restoring the removed files from git.
+
+## Before the removal
+
 Configuration retirement12/10: GET/POST/PUT `/api/admin/system-config` and direct
 legacy handler dispatch now deny410; missing verified context denies401, including
 the old controller constructor's maintenance path. Raw values are not a compatible
@@ -20,8 +38,8 @@ is newly enabled. [Boundary/evidence](../../halo-finance-backend/docs/admin-lega
 | `/admin/ads` | AdvertisePage | advertise CRUD/status services | Legacy retained |
 | `/admin/packages` | PackagePage | subscription list service | Legacy retained |
 | `/admin/config` | ConfigurationPage | system config read/update | Legacy retained; R3 hardening required |
-| `/admin/receipt-classification` | ReceiptClassificationPage | receipt classification services | Legacy retained for reads and compatibility; Admin V2 exposes separately routed, audited clone/draft/rule/publication commands, all capability-gated pending PostgreSQL qualification |
+| `/admin/receipt-classification` | ReceiptClassificationPage | receipt classification services | Legacy retained for reads and compatibility; Admin exposes separately routed, audited clone/draft/rule/publication commands, all capability-gated pending PostgreSQL qualification |
 
 Legacy shell: `src/layout/adminLayout.jsx` and `src/components/sidebar/AdminSidebar.jsx`.
 
-Legacy visual risk: pages use mixed utility classes, hard-coded semantic palettes, large gradients and page-local async handling. Do not import these presentation modules into Admin V2.
+Legacy visual risk: pages use mixed utility classes, hard-coded semantic palettes, large gradients and page-local async handling. Do not import these presentation modules into Admin.

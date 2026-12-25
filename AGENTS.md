@@ -15,7 +15,8 @@ Mobile, not this Website. Source code is plain JavaScript/JSX under `src/`.
 
 ## Source map
 
-- `src/pages/`: route-level screens; `pages/adminPage/` contains privileged UI.
+- `src/pages/`: route-level screens of the public site and sign-in.
+- `src/admin/`: the administrative console, one page per entry of `adminNavigation.js`.
 - `src/components/`: reusable presentation and feature components.
 - `src/services/`: API calls. Keep HTTP details here, not in UI components.
 - `src/contexts/`: cross-cutting React state, including authentication.
