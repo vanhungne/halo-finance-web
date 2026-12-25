@@ -2,7 +2,7 @@ import type { AxiosError, AxiosRequestConfig } from "axios";
 import { instance } from "../instance";
 import { adminRequestConfig } from "./adminRequestConfig.js";
 import { isAdminAuthorityDenied } from "./adminAuthorityError.js";
-import { requestAdminStepUp } from "../../adminV2/adminStepUpBroker.js";
+import { requestAdminStepUp } from "../../admin/adminStepUpBroker.js";
 import { authSession } from "../auth/session.js";
 import { CanceledError } from "axios";
 

@@ -1,4 +1,4 @@
-# Admin V2 cutover checklist
+# Admin cutover checklist
 
 Queued intake157/157 does not open upload/cutover: persisted staging exists, but
 leases/provider READY proof/recovery after lifecycle changes/link/publication/
@@ -134,4 +134,4 @@ Mutation cutover follows the shared [admin command contract](admin-command-contr
 - [ ] API/OpenAPI/generated client drift is checked.
 - [ ] Backend exporter, OpenAPI snapshot and generated client are run in CI; `admin:check` and `admin:typecheck` pass for the same source contract. Current local exporter snapshot is67 paths/112 schemas; exporter/client parity, TypeScript and web tests pass using approved execution outside the sandbox for esbuild. CI integration is still required. Dedicated support DB/HTTP/JWT/legacy qualification and synthetic same-key/body/version retry pass; full-host/restore/browser-reload/attachment/type parity remain. Category compatibility reads and non-V2 legacy pages still require behavior integration.
 - [ ] Staging visual and accessibility checks pass at desktop and small browser widths.
-- [ ] Soak period and rollback plan complete before removing `/admin` legacy.
+- [ ] Soak period and rollback plan complete before removing `/admin` legacy. (26/12/2026: removed on the owner's request without a soak period; rollback is git. The remaining unticked items still apply before production.)

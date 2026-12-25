@@ -1,4 +1,4 @@
-# Admin V2 shell, shared dialogs and route loading
+# Admin shell, shared dialogs and route loading
 
 Local evidence: 2026-10-13. This implements part of the Halo Sport admin
 constitution's keyboard, responsive, i18n and route/domain splitting requirements.
@@ -6,7 +6,7 @@ It does not qualify the entire Admin console or enable a backend capability.
 
 ## Runtime behavior
 
-- `AdminV2LocaleProvider` supplies Vietnamese/English messages for the shell,
+- `AdminLocaleProvider` supplies Vietnamese/English messages for the shell,
   registry route/group titles, shared pagination/confirmation/async outcomes,
   the current-authority denial frame, step-up and page loading/failure.
   `halo-admin-locale` persists only the normalized `vi`/`en` preference; denied
@@ -16,7 +16,7 @@ It does not qualify the entire Admin console or enable a backend capability.
   the account: the real service also uses429 for pending-confirmation capacity.
 - Desktop uses a collapsible sidebar with a 48px icon rail, named links and
   `aria-current="page"`. The mobile drawer, command palette and shared danger
-  confirmation use `AdminV2Modal`, a native top-layer dialog. Opening contains
+  confirmation use `AdminModal`, a native top-layer dialog. Opening contains
   focus and makes the underlying document inert; Escape/backdrop dismissal
   returns focus to the connected trigger. Busy confirmation blocks dismissal.
   Danger confirmation initially focuses Cancel, not the destructive action.
@@ -29,7 +29,7 @@ It does not qualify the entire Admin console or enable a backend capability.
   Advertising create/edit/delete and Operations maintenance confirmations now
   use the same native top-layer modal primitive instead of page-local backdrop
   dialogs, so their focus containment, dismissal and return-focus behavior are
-  consistent with the shared shell. All Admin V2 modal surfaces are native top-layer
+  consistent with the shared shell. All Admin modal surfaces are native top-layer
   dialogs.
 - Command Center titles, metrics, table labels and async/empty/error states
   now consume the same Vietnamese/English message registry as the shell;
@@ -60,7 +60,7 @@ It does not qualify the entire Admin console or enable a backend capability.
   `color-scheme`. Desktop controls target36px while small viewport touch
   controls are44px. Desktop no longer
   shows the mobile drawer close button.
-- All12 Admin V2 page modules are dynamically imported. `AdminV2RouteView`
+- All12 Admin page modules are dynamically imported. `AdminRouteView`
   supplies localized Suspense loading and a per-route error boundary while
   the shell, actor query provider and command recovery remain mounted.
   Navigating to another route resets the failed page boundary. Reload is an
@@ -82,8 +82,8 @@ contact the backend, use real credentials or execute financial/Admin writes.
 | Vietnamese/English and reload | Shell/route labels, search/empty state and pagination change locale; English/light selection remains visible after reload |
 | `tests/fixtures/admin-route-loading-review.html` | Manually completed lazy promise shows `role=status`/`aria-busy=true` then content; rejected lazy promise reaches the alert/reload state; switching to a good route restores content while shell remains available |
 | `npm run test:admin` (`--test-isolation=none`) |51/51 PASS,0 failed/skipped in the current Windows sandbox; the isolation flag avoids Node's Windows child-process spawn limitation |
-| `npx eslint src/adminV2 src/services/admin src/routes/route/adminV2Route.jsx tests` | PASS after correcting the JSX component prop binding; no suppression added |
-| `tsc -p tsconfig.admin.json --noEmit` plus scoped ESLint | TypeScript and Admin V2 ESLint PASS; generated-client parity is unchanged by this shell-only work |
+| `npx eslint src/admin src/services/admin src/routes/route/adminRoute.jsx tests` | PASS after correcting the JSX component prop binding; no suppression added |
+| `tsc -p tsconfig.admin.json --noEmit` plus scoped ESLint | TypeScript and Admin ESLint PASS; generated-client parity is unchanged by this shell-only work |
 | `npm run lint` | Still red:24 errors/16 warnings in legacy/public components/pages; log `.tmp/admin-shell-full-lint-20261013.log` |
 | `npm run build -- --manifest` | Final source PASS,3178 modules;12 dynamic Admin page entries and12 main-entry dynamic references,0 static page references; main JS1545.31kB/gzip468.05, CSS111.72kB/gzip17.38;500kB warning remains |
 

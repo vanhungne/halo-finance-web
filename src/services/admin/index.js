@@ -48,7 +48,7 @@ export const setAdminMaintenanceApi = (payload, options) => adminApi.adminOperat
 export const getAdminPlatformSecurityApi = adminApi.adminPlatformGetSecurityGET;
 
 
-// Admin V2 read surfaces use generated legacy-compatible contracts while their
+// Admin read surfaces use generated legacy-compatible contracts while their
 // dedicated response/freshness upgrades remain separate gaps.
 export const getAdminAdvertiseListApi = (params, options) => adminApi.advertiseGetAdvertiseListGET(params, options);
 export const getAdminBlogListApi = (params, options) => adminApi.adminContentQueriesListGET(params, options);

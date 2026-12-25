@@ -1,6 +1,6 @@
 # Admin domain map
 
-| Domain | Authoritative backend surface | Admin V2 first query | Mutation status |
+| Domain | Authoritative backend surface | Admin first query | Mutation status |
 |---|---|---|---|
 | Command center | `AdminStatisticController` | dashboard/revenue/report projections | read contract exists; freshness metadata gap |
 | Accounts | `AdminAccountDirectoryController`, `AdminStatisticController`, `AdminController` lifecycle/role commands and audit query | redacted cursor account list + user metrics + lifecycle/role receipts + safe audit outcomes | suspend/reactivate/delete and role command are enabled in V2 after local PostgreSQL/controller qualification; re-login/full-host/restore remain release gates; impersonation remains closed |
@@ -12,7 +12,7 @@
 | Platform configuration | `AdminController`, `AdminConfigurationCommandsController` | metadata-only configuration inventory | V2 create/update/soft-delete commands enabled with typed validation, step-up, timestamp concurrency, cache invalidation and audit; raw values remain withheld |
 | Operations | `AdminOperationsController`, `BackendReadinessProbe` | redacted readiness status | job detail, retry, replay and queue controls remain closed |
 
-Admin V2 must not infer a command from the existence of an entity or a legacy button. Each missing mutation remains a contract gap until backend DTO, authorization, idempotency, audit and tests exist.
+Admin must not infer a command from the existence of an entity or a legacy button. Each missing mutation remains a contract gap until backend DTO, authorization, idempotency, audit and tests exist.
 
 `GET /api/admin/capabilities` is the server-owned navigation and capability
 catalog for the verified Admin role. It describes module availability but does

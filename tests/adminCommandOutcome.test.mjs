@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminCommandError, adminReceiptState } from "../src/adminV2/adminCommandOutcome.js";
+import { adminCommandError, adminReceiptState } from "../src/admin/adminCommandOutcome.js";
 
 test("a timeout, unavailable response or incomplete receipt preserves uncertain intent", () => {
   for (const error of [{ code: "ECONNABORTED" }, { response: { status: 503 } }, { response: { status: 429 } }])

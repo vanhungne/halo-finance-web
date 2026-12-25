@@ -48,7 +48,7 @@ export function resolveWebLocale({ pathname, storage } = {}) {
           ? window.location?.pathname || ""
           : "";
 
-    const keys = resolvedPathname.startsWith("/admin-v2")
+    const keys = resolvedPathname.startsWith("/admin")
       ? [ADMIN_LANG_STORAGE_KEY, WEB_LANG_STORAGE_KEY]
       : [WEB_LANG_STORAGE_KEY, ADMIN_LANG_STORAGE_KEY];
 

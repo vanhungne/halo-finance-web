@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN_RECOVERY_STORAGE_KEY, createAdminRecoveryJournal, validRecoveryLocator, recoveryResponseMatches, cancelledRecoveryResponseMatches, unseenRecoveryCanBeCancelled } from "../src/adminV2/adminRecoveryJournal.js";
+import { ADMIN_RECOVERY_STORAGE_KEY, createAdminRecoveryJournal, validRecoveryLocator, recoveryResponseMatches, cancelledRecoveryResponseMatches, unseenRecoveryCanBeCancelled } from "../src/admin/adminRecoveryJournal.js";
 
 const actor = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const target = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";

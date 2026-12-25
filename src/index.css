@@ -178,39 +178,6 @@ body {
   animation: auth-grid-drift 18s linear infinite;
 }
 
-.admin-shell {
-  color-scheme: light;
-  --admin-blue: #0284c7;
-  --admin-cyan: #06b6d4;
-  --admin-ink: #0f172a;
-  --admin-muted: #64748b;
-}
-
-.admin-light-grid {
-  background-image:
-    linear-gradient(to right, rgba(14, 116, 144, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(14, 116, 144, 0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: linear-gradient(to bottom, black, transparent 86%);
-}
-
-.admin-shell .fullpage-loader {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(8px);
-}
-
-.admin-shell .spinner {
-  width: 42px;
-  height: 42px;
-  border-width: 3px;
-  border-color: rgba(14, 165, 233, 0.14);
-  border-top-color: #0ea5e9;
-}
-
 @keyframes auth-grid-drift {
   to {
     background-position: 72px 72px;
@@ -807,21 +774,6 @@ body {
 
 .glow-rose {
   box-shadow: 0 0 25px -5px rgba(244, 63, 94, 0.35);
-}
-
-/* Subtle grid mesh background */
-.admin-grid-mesh {
-  background-size: 32px 32px;
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-}
-
-.dark .admin-grid-mesh {
-  background-size: 32px 32px;
-  background-image:
-    linear-gradient(to right, rgba(51, 65, 85, 0.2) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(51, 65, 85, 0.2) 1px, transparent 1px);
 }
 
 /* WOW FinTech Micro-Animations & Glow Utilities */

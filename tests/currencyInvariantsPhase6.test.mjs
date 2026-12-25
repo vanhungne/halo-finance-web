@@ -8,12 +8,12 @@ import {
   minorUnitsToInputString,
   parseMoneyToMinorUnits,
 } from "../src/pages/groupSplit/groupSplitLogic.js";
-import { formatSubscriptionVnd } from "../src/adminV2/subscriptionCatalog.js";
+import { formatSubscriptionVnd } from "../src/admin/subscriptionCatalog.js";
 import {
   formatCurrencyTotal,
   groupAmountsByCurrency,
-} from "../src/adminV2/multiCurrencyRevenue.js";
-import { adminMessages, adminTranslate } from "../src/adminV2/adminMessages.js";
+} from "../src/admin/multiCurrencyRevenue.js";
+import { adminMessages, adminTranslate } from "../src/admin/adminMessages.js";
 
 test("USD cent parsing and minor-unit round-trips preserve exact integer cents with zero floating-point drift", () => {
   const exactCases = [
@@ -256,7 +256,7 @@ test("multiCurrencyRevenue strictly separates VND and USD buckets without raw cr
   assert.equal(formatCurrencyTotal(1250.5, "USD", "en"), "$1,250.50");
 });
 
-test("Admin V2 formatSubscriptionVnd and adminMessages preserve byte-identical Vietnamese defaults and clear English VND labels", () => {
+test("Admin formatSubscriptionVnd and adminMessages preserve byte-identical Vietnamese defaults and clear English VND labels", () => {
   // 1-arg default Vietnamese output remains 100% byte-identical
   assert.equal(formatSubscriptionVnd(199000), "199.000 ₫");
   assert.equal(formatSubscriptionVnd("9007199254740993"), "9.007.199.254.740.993 ₫");
@@ -277,14 +277,6 @@ test("Admin V2 formatSubscriptionVnd and adminMessages preserve byte-identical V
     Object.keys(adminMessages.vi).sort(),
     Object.keys(adminMessages.en).sort(),
   );
-  assert.equal(
-    adminTranslate("vi", "overview.revenueMonthly"),
-    "Doanh thu gói tháng này (VND)",
-  );
-  assert.equal(
-    adminTranslate("en", "overview.revenueMonthly"),
-    "Plan revenue this month (VND)",
-  );
-  assert.equal(adminTranslate("vi", "subscriptions.price"), "Giá (VND)");
-  assert.equal(adminTranslate("en", "subscriptions.price"), "Price (VND)");
+  assert.equal(adminTranslate("vi", "subscriptions.priceVnd"), "Giá (VND)");
+  assert.equal(adminTranslate("en", "subscriptions.priceVnd"), "Price (VND)");
 });

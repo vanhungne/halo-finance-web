@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAdminAuditFilters, parseAuditPage } from "../src/adminV2/adminAuditFilters.js";
+import { buildAdminAuditFilters, parseAuditPage } from "../src/admin/adminAuditFilters.js";
 
 test("audit filters keep lifecycle and generic DTOs separate and canonicalize identifiers", () => {
   const params = new URLSearchParams({

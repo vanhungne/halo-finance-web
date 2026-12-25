@@ -1,4 +1,7 @@
-# Admin V2 route registry
+# Admin route registry
+
+26/12/2026: 13 pages in five groups (overview, people, content, sales, system). `formerSegments` lists the
+addresses a page had in the earlier consoles; the router turns them into redirects. Notes below predate this.
 
 Shell follow-up13/10 resolves existing registry title/group keys through the
 shared vi/en locale context, retains named icon-rail links and uses native modal
@@ -7,7 +10,7 @@ localized loading/per-route failure boundaries; shell/session/recovery stay
 mounted. [Evidence and limits](admin-shell-accessibility-contract.md). Registry
 and browser checks do not grant a backend command or certify broad page parity.
 
-`src/adminV2/adminNavigation.js` is the runtime source for Admin V2 navigation metadata. Router entries are derived from the same registry so sidebar, command palette, breadcrumb selection, legacy mapping and telemetry names cannot silently drift.
+`src/admin/adminNavigation.js` is the runtime source for Admin navigation metadata. Router entries are derived from the same registry so sidebar, command palette, breadcrumb selection, legacy mapping and telemetry names cannot silently drift.
 
 Each entry carries:
 
@@ -28,6 +31,6 @@ native title tooltip even when their visual text is hidden. Navigation registry
 unit coverage verifies nested report/business paths; keyboard/browser visual
 qualification remains a separate gate.
 
-Admin V2 data projections use the shared TanStack Query provider. Query keys include the verified session actor id and bounded filter/cursor values; requests receive an abort signal, cache persistence is disabled, and logout/session changes clear the cache. This is a client consistency boundary only: authorization, ownership, redaction and mutation safety remain backend responsibilities.
+Admin data projections use the shared TanStack Query provider. Query keys include the verified session actor id and bounded filter/cursor values; requests receive an abort signal, cache persistence is disabled, and logout/session changes clear the cache. This is a client consistency boundary only: authorization, ownership, redaction and mutation safety remain backend responsibilities.
 
 The current read slices using this boundary are command center, accounts, reports, content, advertising, subscriptions, business directory, receipt policies, audit, operations and configuration. Content now uses protected inventory/dossier/source and a blogId locator; valid legacy detail GUIDs redirect to that dossier. Mutation controls remain individually capability-gated; a visible read route never implies CRUD authority.
