@@ -220,7 +220,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
                 }
               }}
               className="group flex items-center shrink-0"
-              aria-label="Trợ Lý Tài Chính - Trang chủ"
+              aria-label={isEnglish ? "Trợ Lý Tài Chính - Home" : "Trợ Lý Tài Chính - Trang chủ"}
             >
               <BrandLogo variant="header" />
             </Link>
@@ -232,7 +232,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
           <nav
             className="hidden xl:flex items-center gap-1"
             onMouseLeave={scheduleClose}
-            aria-label="Thanh điều hướng chính"
+            aria-label={isEnglish ? "Main navigation" : "Thanh điều hướng chính"}
           >
             {/* Tính năng links directly to the complete feature directory. */}
             <a
@@ -404,7 +404,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             {/* Borderless Globe Language Switcher with Dropdown */}
             <LanguageSwitcher variant="header" />
 
-            {/* Single Action Button: "Tải ứng dụng" with Dean Studio loading-gradient and animation */}
+            {/* Primary Action Button: "Tải ứng dụng" */}
             <button
               type="button"
               onClick={handleOpenQr}
@@ -414,18 +414,20 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             </button>
           </div>
 
-          {/* Mobile Menu Hamburger */}
-          <button
-            type="button"
-            onClick={() => { setActiveDropdown(null); setMobileMenuOpen(true); }}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white/60 text-slate-800 xl:hidden transition hover:bg-white/80"
-            aria-label={isEnglish ? "Open menu" : "Mở menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="landing-mobile-navigation"
-            aria-haspopup="dialog"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          {/* Tablet / Mobile Menu Hamburger */}
+          <div className="flex items-center gap-2 xl:hidden">
+            <button
+              type="button"
+              onClick={() => { setActiveDropdown(null); setMobileMenuOpen(true); }}
+              className="grid h-11 w-11 place-items-center rounded-full bg-white/60 text-slate-800 transition hover:bg-white/80"
+              aria-label={isEnglish ? "Open menu" : "Mở menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-mobile-navigation"
+              aria-haspopup="dialog"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* ============================================================== */}
@@ -550,7 +552,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
                               <div className="flex items-center gap-1.5">
                                 <span className="relative w-fit">
                                   <span className="font-bold text-xs text-slate-900 group-hover/mi:text-blue-600 transition-colors">
-                                    {item.title}
+                                    {isEnglish ? item.titleEn : item.title}
                                   </span>
                                   <span className="pointer-events-none absolute -bottom-0.5 left-0 h-px w-0 bg-blue-600 transition-all duration-200 group-hover/mi:w-full" />
                                 </span>
@@ -561,7 +563,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
                                 )}
                               </div>
                               <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                                {item.desc}
+                                {isEnglish ? item.descEn : item.desc}
                               </p>
                             </div>
                           </a>

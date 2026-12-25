@@ -323,3 +323,20 @@
 .admin-v2-recovery p { margin: 0 0 var(--admin-space-4); overflow-wrap: anywhere; }
 .admin-v2-recovery-receipt { display: flex; flex-wrap: wrap; gap: var(--admin-space-3); align-items: center; }
 @media (max-width: 960px) { .admin-v2-recovery { padding-inline: var(--admin-space-4); } }
+
+.admin-v2-image-field { grid-column: 1 / -1; display: grid; gap: var(--admin-space-2); min-width: 0; }
+.admin-v2-image-field-label { color: var(--admin-text-muted); font-size: var(--admin-text-body); }
+.admin-v2-image-field .admin-v2-search { width: 100%; min-width: 0; }
+.admin-v2-image-dropzone { border: 1.5px dashed var(--admin-border-strong); border-radius: var(--admin-radius-panel); background: var(--admin-surface-muted); padding: var(--admin-space-3); }
+.admin-v2-image-picker-trigger { width: 100%; display: grid; justify-items: center; gap: var(--admin-space-1-5); border: 0; background: transparent; color: var(--admin-text); padding: var(--admin-space-4) var(--admin-space-3); cursor: pointer; text-align: center; }
+.admin-v2-image-picker-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
+.admin-v2-image-picker-trigger span { color: var(--admin-text-muted); font-size: var(--admin-text-meta); }
+.admin-v2-image-preview-wrap { display: grid; gap: var(--admin-space-2-5); }
+.admin-v2-image-preview { width: 100%; max-height: 11rem; object-fit: contain; border-radius: var(--admin-radius-control); background: var(--admin-surface); border: 1px solid var(--admin-border); }
+.admin-v2-image-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--admin-space-2); }
+.admin-v2-image-actions .admin-v2-text-button { display: inline-flex; align-items: center; gap: var(--admin-space-1-5); }
+.admin-v2-image-status { margin: 0; font-size: var(--admin-text-meta); color: var(--admin-text-muted); }
+.admin-v2-image-status[data-status="success"] { color: var(--admin-success); }
+.admin-v2-image-status[data-status="error"] { color: var(--admin-danger); }
+.admin-v2-campaign-cell { display: flex; align-items: center; gap: var(--admin-space-3); min-width: 0; }
+.admin-v2-campaign-thumb { width: 6.5rem; height: 2.75rem; object-fit: cover; border-radius: var(--admin-radius-control); border: 1px solid var(--admin-border); flex-shrink: 0; background: var(--admin-surface-muted); }

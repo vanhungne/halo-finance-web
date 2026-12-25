@@ -1,14 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getAdminReportContentApi, getAdminReportDetailApi } from "../services/admin";
 import { adminQueryKey } from "./adminQueryClient";
 import { AdminV2Panel, AdminV2StatusBadge } from "./AdminV2Primitives";
 import { AdminV2State } from "./AdminV2State";
 import { ADMIN_REPORT_PAGE_SIZE, inspectAdminReportContent, verifyAdminReportContentPage } from "./adminReportContent";
-
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
+import { useAdminLocale } from "./AdminV2LocaleContext";
 
 export default function AdminV2ReportDossier({ actorId, reportId, enabled, replyEnabled, onReply, onClose }) {
+  const { locale } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const headingRef = useRef(null);
   const detail = useQuery({ queryKey: adminQueryKey(actorId, "report-detail", { reportId }),
     queryFn: ({ signal }) => getAdminReportDetailApi(reportId, { signal }), enabled: Boolean(enabled && reportId) });

@@ -154,7 +154,7 @@ export default function LanguageSwitcher({ variant = "header", className = "" })
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Chọn ngôn ngữ"
+        aria-label={lang === "vi" ? "Chọn ngôn ngữ" : "Choose language"}
         title={lang === "vi" ? "Ngôn ngữ: Tiếng Việt" : "Language: English"}
         className="p-2 rounded-full text-slate-700 hover:text-[#087C9C] hover:bg-white/50 active:bg-white/70 border-0 outline-none transition-colors cursor-pointer flex items-center justify-center"
       >

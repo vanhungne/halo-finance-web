@@ -12,12 +12,12 @@ import { adminRecoveryJournal, resolveAdminRecovery } from "./adminRecoveryJourn
 import { useAdminLocale } from "./AdminV2LocaleContext";
 
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
 function boolParam(value) { return value === "true" ? true : value === "false" ? false : null; }
 
 export default function AdminV2UsersPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilityProjection = useAdminV2Capabilities();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = useMemo(() => ({

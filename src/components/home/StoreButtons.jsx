@@ -1,3 +1,5 @@
+import { useLanguage } from "../../contexts/LanguageContext";
+
 const GOOGLE_PLAY_URL =
   import.meta.env.VITE_GOOGLE_PLAY_URL ||
   "https://play.google.com/store/apps/details?id=com.trolytaichinh.app";
@@ -22,7 +24,7 @@ function AppleIcon() {
   );
 }
 
-function StoreLink({ href, label, title, icon, className = "", onFallbackClick }) {
+function StoreLink({ href, label, title, icon, className = "", onFallbackClick, fallbackTitle }) {
   const content = (
     <>
       {icon}
@@ -41,7 +43,8 @@ function StoreLink({ href, label, title, icon, className = "", onFallbackClick }
         type="button"
         onClick={onFallbackClick}
         className={styles}
-        title="Bấm để quét mã QR tải bản cài đặt"
+        title={fallbackTitle}
+        aria-label={`${label} ${title}`}
       >
         {content}
       </button>
@@ -56,23 +59,28 @@ function StoreLink({ href, label, title, icon, className = "", onFallbackClick }
 }
 
 export default function StoreButtons({ id, className = "", buttonClassName = "", onOpenQr }) {
+  const { isEnglish } = useLanguage();
+  const fallbackTitle = isEnglish ? "Click to scan QR code to install" : "Bấm để quét mã QR tải bản cài đặt";
+
   return (
     <div id={id} className={`flex flex-col gap-3 sm:flex-row ${className}`}>
       <StoreLink
         href={GOOGLE_PLAY_URL}
-        label="Tải xuống từ"
+        label={isEnglish ? "GET IT ON" : "Tải xuống từ"}
         title="Google Play"
         icon={<GooglePlayIcon />}
         className={buttonClassName}
         onFallbackClick={onOpenQr}
+        fallbackTitle={fallbackTitle}
       />
       <StoreLink
         href={APP_STORE_URL}
-        label="Tải về trên"
+        label={isEnglish ? "Download on the" : "Tải về trên"}
         title="App Store"
         icon={<AppleIcon />}
         className={buttonClassName}
         onFallbackClick={onOpenQr}
+        fallbackTitle={fallbackTitle}
       />
     </div>
   );

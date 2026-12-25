@@ -1,44 +1,100 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Globe, Plus, X } from 'lucide-react';
+import { useLanguage } from '../../../contexts/LanguageContext.jsx';
 import CurrencyPicker from '../../tools/CurrencyPicker';
 import { decimal, multiply, numberText } from '../../tools/toolsMath.mjs';
-import { CATEGORIES, EXPENSE_CATEGORY_ICONS, SPLIT_MODES, POPULAR_CURRENCIES, formatMoney } from '../groupSplitLogic';
+import {
+  CATEGORIES,
+  EXPENSE_CATEGORY_ICONS,
+  SPLIT_MODES,
+  POPULAR_CURRENCIES,
+  formatMoney,
+  getCategoryName,
+  getCurrencyMinorScale,
+  minorUnitsToInputString,
+  parseMoneyToMinorUnits,
+} from '../groupSplitLogic';
 import './expenseForm.css';
 
-const QUICK_AMOUNTS = [50000, 100000, 500000, 1000000];
-const SPLIT_OPTIONS = [
-  [SPLIT_MODES.EVENLY, 'Chia đều'],
-  [SPLIT_MODES.BY_AMOUNT, 'Theo số tiền'],
-  [SPLIT_MODES.BY_PERCENTAGE, 'Theo phần trăm'],
-  [SPLIT_MODES.BY_SHARES, 'Theo tỷ lệ phần'],
+const QUICK_AMOUNTS_VND = [50000, 100000, 500000, 1000000];
+const QUICK_AMOUNTS_USD_CENTS = [
+  { minor: 500, label: '+$5' },
+  { minor: 1000, label: '+$10' },
+  { minor: 2000, label: '+$20' },
+  { minor: 5000, label: '+$50' },
+  { minor: 10000, label: '+$100' },
 ];
+const QUICK_AMOUNTS_MINOR_2 = [500, 1000, 2000, 5000, 10000];
+const QUICK_AMOUNTS_ZERO_OTHER = [500, 1000, 5000, 10000];
 
-function formatDraft(value) {
-  const [whole, fraction] = String(value).split('.');
-  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction === undefined ? '' : ',' + fraction);
+const VND_CURRENCY_OPTION = {
+  code: 'VND',
+  name: 'Đồng Việt Nam (₫)',
+  nameEn: 'Vietnamese Dong (₫)',
+  defaultRate: 1,
+  usdRate: 0.000039,
+  flag: '🇻🇳',
+};
+
+function getDefaultForeignRate(fromCode, toCode, allCurrencies) {
+  const fromItem = allCurrencies.find(c => c.code === fromCode);
+  if (!fromItem) return '1';
+  if (toCode === 'VND') return String(fromItem.defaultRate || 1);
+  if (toCode === 'USD') return String(fromItem.usdRate || Number(((fromItem.defaultRate || 1) / 25400).toPrecision(4)));
+  const toItem = allCurrencies.find(c => c.code === toCode);
+  if (!toItem || !toItem.defaultRate) return '1';
+  return String(Number(((fromItem.defaultRate || 1) / toItem.defaultRate).toPrecision(4)));
 }
 
-function AmountInput({ value, onValueChange, precision = 0, ...props }) {
+function formatDraft(value, useDotDecimal = false) {
+  if (value === '' || value === null || value === undefined) return '';
+  const str = String(value);
+  const [whole, fraction] = str.split('.');
+  const thousandsSep = useDotDecimal ? ',' : '.';
+  const decimalSep = useDotDecimal ? '.' : ',';
+  const formattedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, thousandsSep);
+  return formattedWhole + (fraction === undefined ? '' : decimalSep + fraction);
+}
+
+function AmountInput({ value, onValueChange, precision = 0, useDotDecimal = false, ...props }) {
   const handleChange = event => {
     const field = event.currentTarget;
-    const raw = field.value.replaceAll('.', '').replace(',', '.');
+    const thousandsChar = useDotDecimal ? ',' : '.';
+    let raw;
+    if (useDotDecimal) {
+      raw = field.value.replace(/[$\s,]/g, '');
+    } else {
+      raw = field.value.replaceAll('.', '').replace(',', '.');
+    }
     if (!/^\d{0,15}(?:\.\d*)?$/.test(raw)) return;
     if (raw.includes('.') && (!precision || raw.split('.')[1].length > precision)) return;
-    const charactersBeforeCaret = field.value.slice(0, field.selectionStart).replaceAll('.', '').length;
+    const charactersBeforeCaret = field.value
+      .slice(0, field.selectionStart ?? field.value.length)
+      .split('')
+      .filter(ch => ch !== thousandsChar && ch !== '$' && ch !== ' ')
+      .length;
     onValueChange(raw.startsWith('.') ? '0' + raw : raw);
     requestAnimationFrame(() => {
       if (document.activeElement !== field) return;
       let caret = 0;
       let count = 0;
       while (caret < field.value.length && count < charactersBeforeCaret) {
-        if (field.value[caret] !== '.') count++;
+        if (field.value[caret] !== thousandsChar) count++;
         caret++;
       }
       field.setSelectionRange(caret, caret);
     });
   };
 
-  return <input {...props} type="text" inputMode={precision ? 'decimal' : 'numeric'} value={formatDraft(value)} onChange={handleChange} />;
+  return (
+    <input
+      {...props}
+      type="text"
+      inputMode={precision ? 'decimal' : 'numeric'}
+      value={formatDraft(value, useDotDecimal)}
+      onChange={handleChange}
+    />
+  );
 }
 
 export default function ExpenseModal({
@@ -48,13 +104,44 @@ export default function ExpenseModal({
   group,
   expenseToEdit
 }) {
+  const { lang, isEnglish } = useLanguage();
   const participants = useMemo(() => group?.participants || [], [group?.participants]);
+  const currency = group?.currency || 'VND';
+  const minorScale = getCurrencyMinorScale(currency);
+  const useDotDecimal = minorScale > 0 || isEnglish;
+  const moneyPrecision = minorScale;
+  const moneyPlaceholder = minorScale === 2 ? '0.00' : '0';
+
+  const splitOptions = useMemo(() => (isEnglish
+    ? [
+        [SPLIT_MODES.EVENLY, 'Evenly'],
+        [SPLIT_MODES.BY_AMOUNT, 'By exact amount'],
+        [SPLIT_MODES.BY_PERCENTAGE, 'By percentage'],
+        [SPLIT_MODES.BY_SHARES, 'By shares'],
+      ]
+    : [
+        [SPLIT_MODES.EVENLY, 'Chia đều'],
+        [SPLIT_MODES.BY_AMOUNT, 'Theo số tiền'],
+        [SPLIT_MODES.BY_PERCENTAGE, 'Theo phần trăm'],
+        [SPLIT_MODES.BY_SHARES, 'Theo tỷ lệ phần'],
+      ]), [isEnglish]);
+
+  const allCurrencyDefinitions = useMemo(() => [...POPULAR_CURRENCIES, VND_CURRENCY_OPTION], []);
+
+  const foreignCurrencyOptions = useMemo(() => (
+    allCurrencyDefinitions
+      .filter(item => item.code !== currency)
+      .map(item => ({
+        ...item,
+        name: isEnglish ? (item.nameEn || item.name) : item.name,
+      }))
+  ), [allCurrencyDefinitions, currency, isEnglish]);
 
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [payerMode, setPayerMode] = useState('single'); // 'single' | 'multiple'
   const [paidById, setPaidById] = useState('');
-  const [payers, setPayers] = useState([]); // [{ participantId, amount }]
+  const [payers, setPayers] = useState([]); // [{ participantId, amount: inputString }]
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [category, setCategory] = useState('food');
   const [splitMode, setSplitMode] = useState(SPLIT_MODES.EVENLY);
@@ -70,37 +157,60 @@ export default function ExpenseModal({
   const dialogRef = useRef(null);
   const titleId = useId();
   const categoryOptions = [...CATEGORIES, ...(group.expenseCategories || []), ...newCategories];
-  const currency = group.currency || 'VND';
-  const moneyPrecision = currency === 'VND' && Number.isInteger(Number(expenseToEdit?.amount || 0)) ? 0 : 6;
 
   // Foreign currency quick converter
+  const defaultForeignCode = currency === 'VND' ? 'THB' : (currency === 'EUR' ? 'USD' : 'EUR');
   const [showCurrencyConverter, setShowCurrencyConverter] = useState(false);
-  const [foreignCurrency, setForeignCurrency] = useState('THB');
+  const [foreignCurrency, setForeignCurrency] = useState(defaultForeignCode);
   const [foreignAmount, setForeignAmount] = useState('');
-  const [customExchangeRate, setCustomExchangeRate] = useState('740');
+  const [customExchangeRate, setCustomExchangeRate] = useState(() =>
+    getDefaultForeignRate(defaultForeignCode, currency, allCurrencyDefinitions)
+  );
 
-  // Initialize or reset form
   useEffect(() => {
     if (!isOpen) return;
 
+    const initialForeign = currency === 'VND' ? 'THB' : (currency === 'EUR' ? 'USD' : 'EUR');
+    setForeignCurrency(initialForeign);
+    setCustomExchangeRate(getDefaultForeignRate(initialForeign, currency, allCurrencyDefinitions));
+
     if (expenseToEdit) {
+      const editMode = expenseToEdit.splitMode || SPLIT_MODES.EVENLY;
       setTitle(expenseToEdit.title || '');
-      setAmount(expenseToEdit.amount ? String(expenseToEdit.amount) : '');
+      setAmount(expenseToEdit.amount ? minorUnitsToInputString(expenseToEdit.amount, currency) : '');
       const isMulti = Array.isArray(expenseToEdit.payers) && expenseToEdit.payers.length > 1;
       setPayerMode(isMulti ? 'multiple' : 'single');
       setPaidById(expenseToEdit.paidById || (participants[0]?.id || ''));
       if (isMulti) {
-        setPayers(expenseToEdit.payers);
+        setPayers(participants.map(p => {
+          const found = expenseToEdit.payers.find(item => item.participantId === p.id);
+          return {
+            participantId: p.id,
+            amount: found && Number(found.amount) > 0 ? minorUnitsToInputString(found.amount, currency) : ''
+          };
+        }));
       } else {
+        const defaultPid = expenseToEdit.paidById || participants[0]?.id;
         setPayers(participants.map(p => ({
           participantId: p.id,
-          amount: p.id === (expenseToEdit.paidById || participants[0]?.id) ? Number(expenseToEdit.amount) || 0 : 0
+          amount: p.id === defaultPid && expenseToEdit.amount
+            ? minorUnitsToInputString(expenseToEdit.amount, currency)
+            : ''
         })));
       }
       setDate(expenseToEdit.date || new Date().toISOString().slice(0, 10));
       setCategory(expenseToEdit.category || 'food');
-      setSplitMode(expenseToEdit.splitMode || SPLIT_MODES.EVENLY);
-      setPaidFor(expenseToEdit.paidFor || participants.map(p => ({ participantId: p.id, shares: 1 })));
+      setSplitMode(editMode);
+      if (Array.isArray(expenseToEdit.paidFor) && expenseToEdit.paidFor.length > 0) {
+        setPaidFor(expenseToEdit.paidFor.map(item => ({
+          ...item,
+          shares: editMode === SPLIT_MODES.BY_AMOUNT
+            ? (Number(item.shares) > 0 ? minorUnitsToInputString(item.shares, currency) : '')
+            : item.shares
+        })));
+      } else {
+        setPaidFor(participants.map(p => ({ participantId: p.id, shares: 1 })));
+      }
       setNotes(expenseToEdit.notes || '');
     } else {
       setTitle('');
@@ -108,7 +218,7 @@ export default function ExpenseModal({
       setPayerMode('single');
       const defaultId = participants[0]?.id || '';
       setPaidById(defaultId);
-      setPayers(participants.map(p => ({ participantId: p.id, amount: 0 })));
+      setPayers(participants.map(p => ({ participantId: p.id, amount: '' })));
       setDate(new Date().toISOString().slice(0, 10));
       setCategory('food');
       setSplitMode(SPLIT_MODES.EVENLY);
@@ -124,7 +234,7 @@ export default function ExpenseModal({
     setCategoryName('');
     setCategoryIcon(EXPENSE_CATEGORY_ICONS[0]);
     setCategoryError('');
-  }, [isOpen, expenseToEdit, participants]);
+  }, [isOpen, expenseToEdit, participants, currency, allCurrencyDefinitions]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -135,7 +245,12 @@ export default function ExpenseModal({
 
   if (!isOpen) return null;
 
-  const parsedAmount = Number(amount) || 0;
+  const parsedAmount = parseMoneyToMinorUnits(amount, currency);
+
+  const handleQuickAddMinorUnits = (addedMinorUnits) => {
+    const nextMinor = Math.max(0, parsedAmount) + addedMinorUnits;
+    setAmount(minorUnitsToInputString(nextMinor, currency));
+  };
 
   const handleUpdatePayerAmount = (participantId, value) => {
     setPayers(previous => previous.some(payer => payer.participantId === participantId)
@@ -151,19 +266,18 @@ export default function ExpenseModal({
       const isLast = idx === participants.length - 1;
       const amt = isLast ? rem : share;
       rem -= amt;
-      return { participantId: p.id, amount: amt };
+      return { participantId: p.id, amount: minorUnitsToInputString(amt, currency) };
     });
     setPayers(newPayers);
   };
 
-  const sumPayers = payers.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const sumPayers = payers.reduce((sum, p) => sum + parseMoneyToMinorUnits(p.amount, currency), 0);
   const diffPayers = parsedAmount - sumPayers;
 
-  // Split mode toggling and values
   const handleToggleParticipantEvenly = (pId) => {
     const exists = paidFor.some(item => item.participantId === pId);
     if (exists) {
-      if (paidFor.length === 1) return; // Must have at least 1 person
+      if (paidFor.length === 1) return;
       setPaidFor(paidFor.filter(item => item.participantId !== pId));
     } else {
       setPaidFor([...paidFor, { participantId: pId, shares: 1 }]);
@@ -174,6 +288,30 @@ export default function ExpenseModal({
     setPaidFor(participants.map(p => ({ participantId: p.id, shares: 1 })));
   };
 
+  const handleSplitModeChange = (nextMode) => {
+    setSplitMode(nextMode);
+    if (nextMode === SPLIT_MODES.EVENLY) {
+      setPaidFor(participants.map(p => ({ participantId: p.id, shares: 1 })));
+    } else if (nextMode === SPLIT_MODES.BY_SHARES) {
+      setPaidFor(participants.map(p => ({ participantId: p.id, shares: 1 })));
+    } else if (nextMode === SPLIT_MODES.BY_AMOUNT) {
+      if (parsedAmount > 0 && participants.length > 0) {
+        const share = Math.floor(parsedAmount / participants.length);
+        let rem = parsedAmount;
+        setPaidFor(participants.map((p, idx) => {
+          const isLast = idx === participants.length - 1;
+          const amt = isLast ? rem : share;
+          rem -= amt;
+          return { participantId: p.id, shares: minorUnitsToInputString(amt, currency) };
+        }));
+      } else {
+        setPaidFor(participants.map(p => ({ participantId: p.id, shares: '' })));
+      }
+    } else if (nextMode === SPLIT_MODES.BY_PERCENTAGE) {
+      setPaidFor(participants.map(p => ({ participantId: p.id, shares: '' })));
+    }
+  };
+
   const handleUpdateShare = (pId, value) => {
     const updated = paidFor.map(item => {
       if (item.participantId === pId) {
@@ -182,7 +320,6 @@ export default function ExpenseModal({
       return item;
     });
 
-    // If item not yet in paidFor, add it
     if (!updated.some(item => item.participantId === pId)) {
       updated.push({ participantId: pId, shares: value });
     }
@@ -190,19 +327,32 @@ export default function ExpenseModal({
     setPaidFor(updated);
   };
 
-  const convertedAmount = foreignAmount && customExchangeRate
-    ? numberText(multiply(decimal(foreignAmount.replace(/\.$/, '')), decimal(customExchangeRate.replace(/\.$/, ''))), 0)
-    : '0';
-  const convertedValue = Number(convertedAmount.replaceAll('.', ''));
+  let convertedMinorUnits = 0;
+  try {
+    const cleanForeign = foreignAmount.replace(/\.$/, '');
+    const cleanRate = customExchangeRate.replace(/\.$/, '');
+    if (cleanForeign && cleanRate) {
+      const product = multiply(decimal(cleanForeign), decimal(cleanRate));
+      const majorText = numberText(product, minorScale, 'en').replaceAll(',', '');
+      convertedMinorUnits = parseMoneyToMinorUnits(majorText, currency);
+    }
+  } catch {
+    convertedMinorUnits = 0;
+  }
+  const convertedDisplay = formatMoney(convertedMinorUnits, currency, lang);
 
   const handleAddCategory = () => {
     const name = categoryName.trim();
     if (!name) {
-      setCategoryError('Nhập tên danh mục.');
+      setCategoryError(isEnglish ? 'Enter a category name.' : 'Nhập tên danh mục.');
       return;
     }
-    if (categoryOptions.some(option => option.name.toLocaleLowerCase('vi-VN') === name.toLocaleLowerCase('vi-VN'))) {
-      setCategoryError('Danh mục này đã có trong nhóm.');
+    const lowerName = name.toLocaleLowerCase(isEnglish ? 'en-US' : 'vi-VN');
+    if (categoryOptions.some(option => (
+      option.name.toLocaleLowerCase('vi-VN') === lowerName ||
+      (option.nameEn && option.nameEn.toLocaleLowerCase('en-US') === lowerName)
+    ))) {
+      setCategoryError(isEnglish ? 'This category already exists in the group.' : 'Danh mục này đã có trong nhóm.');
       return;
     }
     const id = 'custom-' + crypto.getRandomValues(new Uint32Array(2)).join('-');
@@ -218,12 +368,12 @@ export default function ExpenseModal({
     setErrorMsg('');
 
     if (!title.trim()) {
-      setErrorMsg('Vui lòng nhập tên khoản chi tiêu');
+      setErrorMsg(isEnglish ? 'Please enter an expense title.' : 'Vui lòng nhập tên khoản chi tiêu');
       return;
     }
 
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > Number.MAX_SAFE_INTEGER) {
-      setErrorMsg('Nhập số tiền lớn hơn 0 trong phạm vi hỗ trợ.');
+    if (!Number.isSafeInteger(parsedAmount) || parsedAmount <= 0) {
+      setErrorMsg(isEnglish ? 'Enter an amount greater than 0 within the supported range.' : 'Nhập số tiền lớn hơn 0 trong phạm vi hỗ trợ.');
       return;
     }
 
@@ -231,20 +381,24 @@ export default function ExpenseModal({
     let finalPaidById = paidById;
 
     if (payerMode === 'multiple') {
-      const activePayers = payers.filter(p => Number(p.amount) > 0).map(p => ({ ...p, amount: Number(p.amount) }));
+      const activePayers = payers
+        .map(p => ({ participantId: p.participantId, amount: parseMoneyToMinorUnits(p.amount, currency) }))
+        .filter(p => p.amount > 0);
       if (activePayers.length === 0) {
-        setErrorMsg('Vui lòng nhập số tiền cho ít nhất 1 người thanh toán');
+        setErrorMsg(isEnglish ? 'Please enter an amount for at least one payer.' : 'Vui lòng nhập số tiền cho ít nhất 1 người thanh toán');
         return;
       }
-      if (currency === 'VND' && moneyPrecision === 0 ? diffPayers !== 0 : Math.abs(diffPayers) > 1) {
-        setErrorMsg(`Tổng số tiền người trả (${formatMoney(sumPayers, group.currency)}) chưa khớp với tổng hóa đơn (${formatMoney(parsedAmount, group.currency)})`);
+      if (diffPayers !== 0) {
+        setErrorMsg(isEnglish
+          ? `Total paid (${formatMoney(sumPayers, group.currency, lang)}) does not match the bill total (${formatMoney(parsedAmount, group.currency, lang)}).`
+          : `Tổng số tiền người trả (${formatMoney(sumPayers, group.currency, lang)}) chưa khớp với tổng hóa đơn (${formatMoney(parsedAmount, group.currency, lang)})`);
         return;
       }
       finalPayers = activePayers;
       finalPaidById = activePayers[0].participantId;
     } else {
       if (!paidById) {
-        setErrorMsg('Vui lòng chọn người thanh toán');
+        setErrorMsg(isEnglish ? 'Please select who paid.' : 'Vui lòng chọn người thanh toán');
         return;
       }
       finalPaidById = paidById;
@@ -252,23 +406,34 @@ export default function ExpenseModal({
     }
 
     if (paidFor.length === 0) {
-      setErrorMsg('Phải có ít nhất 1 người cùng chia sẻ chi phí này');
+      setErrorMsg(isEnglish ? 'Select at least one person sharing this expense.' : 'Phải có ít nhất 1 người cùng chia sẻ chi phí này');
       return;
     }
 
-    // Validation for specific modes
+    let normalizedPaidFor = [];
     if (splitMode === SPLIT_MODES.BY_AMOUNT) {
-      const sumShares = paidFor.reduce((sum, item) => sum + (Number(item.shares) || 0), 0);
-      if (currency === 'VND' && moneyPrecision === 0 ? sumShares !== parsedAmount : Math.abs(sumShares - parsedAmount) > 1) {
-        setErrorMsg(`Tổng số tiền chia lẻ (${formatMoney(sumShares, group.currency)}) không khớp với tổng tiền (${formatMoney(parsedAmount, group.currency)})`);
+      normalizedPaidFor = paidFor.map(item => ({
+        participantId: item.participantId,
+        shares: parseMoneyToMinorUnits(item.shares, currency),
+      }));
+      const sumShares = normalizedPaidFor.reduce((sum, item) => sum + item.shares, 0);
+      if (sumShares !== parsedAmount) {
+        setErrorMsg(isEnglish
+          ? `Sum of individual amounts (${formatMoney(sumShares, group.currency, lang)}) does not match the total (${formatMoney(parsedAmount, group.currency, lang)}).`
+          : `Tổng số tiền chia lẻ (${formatMoney(sumShares, group.currency, lang)}) không khớp với tổng tiền (${formatMoney(parsedAmount, group.currency, lang)})`);
         return;
       }
     } else if (splitMode === SPLIT_MODES.BY_PERCENTAGE) {
       const sumPct = paidFor.reduce((sum, item) => sum + (Number(item.shares) || 0), 0);
       if (Math.abs(sumPct - 100) > 0.1) {
-        setErrorMsg(`Tổng phần trăm phải bằng 100% (Hiện tại: ${sumPct}%)`);
+        setErrorMsg(isEnglish
+          ? `Percentages must add up to 100% (Current: ${sumPct}%).`
+          : `Tổng phần trăm phải bằng 100% (Hiện tại: ${sumPct}%)`);
         return;
       }
+      normalizedPaidFor = paidFor.map(item => ({ ...item, shares: Number(item.shares) || 0 }));
+    } else {
+      normalizedPaidFor = paidFor.map(item => ({ ...item, shares: Number(item.shares) || 0 }));
     }
 
     const saved = onSave({
@@ -280,20 +445,38 @@ export default function ExpenseModal({
       date,
       category,
       splitMode,
-      paidFor: paidFor.map(item => ({ ...item, shares: Number(item.shares) || 0 })),
+      paidFor: normalizedPaidFor,
       notes: notes.trim()
     }, newCategories);
 
     if (!saved) {
-      setErrorMsg('Chưa lưu được khoản chi. Vui lòng thử lại.');
+      setErrorMsg(isEnglish ? 'Could not save expense. Please try again.' : 'Chưa lưu được khoản chi. Vui lòng thử lại.');
       return;
     }
     onClose();
   };
 
+  const quickChips = currency === 'USD'
+    ? QUICK_AMOUNTS_USD_CENTS
+    : currency === 'VND'
+      ? QUICK_AMOUNTS_VND.map(val => ({
+          minor: val,
+          label: `+${formatDraft(val, isEnglish)}`,
+        }))
+      : minorScale === 2
+        ? QUICK_AMOUNTS_MINOR_2.map(val => ({
+            minor: val,
+            label: `+${formatMoney(val, currency, lang).replace(/\.00$/, '')}`,
+          }))
+        : QUICK_AMOUNTS_ZERO_OTHER.map(val => ({
+            minor: val,
+            label: `+${formatMoney(val, currency, lang)}`,
+          }));
+
   return (
     <dialog
       ref={dialogRef}
+      lang={lang}
       className="expense-dialog"
       aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); onClose(); }}
@@ -301,105 +484,155 @@ export default function ExpenseModal({
     >
       <form onSubmit={handleSubmit}>
         <header className="expense-dialog-header">
-          <h2 id={titleId}>{expenseToEdit ? 'Chỉnh sửa khoản chi' : 'Thêm khoản chi'}</h2>
-          <button type="button" className="expense-icon-button" onClick={onClose} aria-label="Đóng">
+          <h2 id={titleId}>
+            {expenseToEdit
+              ? (isEnglish ? 'Edit expense' : 'Chỉnh sửa khoản chi')
+              : (isEnglish ? 'Add expense' : 'Thêm khoản chi')}
+          </h2>
+          <button type="button" className="expense-icon-button" onClick={onClose} aria-label={isEnglish ? 'Close' : 'Đóng'}>
             <X size={20} aria-hidden="true" />
           </button>
         </header>
 
         <div className="expense-dialog-body">
           <label className="expense-field">
-            <span>Khoản chi là gì? <span className="expense-required">*</span></span>
-            <input value={title} onChange={event => setTitle(event.target.value)} placeholder="Ví dụ: Ăn trưa" required />
+            <span>{isEnglish ? 'What was this expense for?' : 'Khoản chi là gì?'} <span className="expense-required">*</span></span>
+            <input
+              value={title}
+              onChange={event => setTitle(event.target.value)}
+              placeholder={isEnglish ? 'e.g. Lunch' : 'Ví dụ: Ăn trưa'}
+              required
+            />
           </label>
 
           <div>
             <label className="expense-field">
-              <span>Số tiền ({currency}) <span className="expense-required">*</span></span>
-              <AmountInput value={amount} onValueChange={setAmount} precision={moneyPrecision} placeholder="0" required />
+              <span>{isEnglish ? `Amount (${currency})` : `Số tiền (${currency})`} <span className="expense-required">*</span></span>
+              <AmountInput
+                value={amount}
+                onValueChange={setAmount}
+                precision={moneyPrecision}
+                useDotDecimal={useDotDecimal}
+                placeholder={moneyPlaceholder}
+                required
+              />
             </label>
-            {currency === 'VND' && (
-              <>
-                <div className="expense-quick-amounts" aria-label="Cộng nhanh số tiền">
-                  {QUICK_AMOUNTS.map(value => (
-                    <button key={value} type="button" onClick={() => setAmount(String(parsedAmount + value))}>
-                      +{formatDraft(value)}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" className="expense-text-button" aria-expanded={showCurrencyConverter} onClick={() => setShowCurrencyConverter(value => !value)}>
-                  <Globe size={16} aria-hidden="true" /> Quy đổi ngoại tệ
+            <div className="expense-quick-amounts" aria-label={isEnglish ? 'Quick add amounts' : 'Cộng nhanh số tiền'}>
+              {quickChips.map(chip => (
+                <button key={chip.minor} type="button" onClick={() => handleQuickAddMinorUnits(chip.minor)}>
+                  {chip.label}
                 </button>
-                {showCurrencyConverter && (
-                  <div className="expense-subform">
-                    <div className="expense-converter-grid">
-                      <div className="expense-currency-picker">
-                        <CurrencyPicker
-                          label="Ngoại tệ" value={foreignCurrency} options={POPULAR_CURRENCIES} compact
-                          onChange={code => {
-                            setForeignCurrency(code);
-                            setCustomExchangeRate(String(POPULAR_CURRENCIES.find(item => item.code === code).defaultRate));
-                          }}
-                        />
-                      </div>
-                      <label className="expense-field">
-                        <span>Số ngoại tệ</span>
-                        <AmountInput value={foreignAmount} onValueChange={setForeignAmount} precision={6} placeholder="0" />
-                      </label>
-                      <label className="expense-field">
-                        <span>Tỷ giá (VND)</span>
-                        <AmountInput value={customExchangeRate} onValueChange={setCustomExchangeRate} precision={6} />
-                      </label>
-                    </div>
-                    <div className="expense-inline">
-                      <span>Thành tiền <strong>{convertedAmount} đ</strong></span>
-                      <button type="button" className="expense-text-button" disabled={!Number.isSafeInteger(convertedValue) || convertedValue <= 0} onClick={() => {
-                        setAmount(String(convertedValue));
-                        const note = `[${formatDraft(foreignAmount)} ${foreignCurrency} × ${formatDraft(customExchangeRate)}]`;
-                        setNotes(previous => previous ? `${previous} ${note}` : note);
-                        setShowCurrencyConverter(false);
-                      }}>Áp dụng</button>
-                    </div>
+              ))}
+            </div>
+            <button type="button" className="expense-text-button" aria-expanded={showCurrencyConverter} onClick={() => setShowCurrencyConverter(value => !value)}>
+              <Globe size={16} aria-hidden="true" /> {isEnglish ? 'Convert foreign currency' : 'Quy đổi ngoại tệ'}
+            </button>
+            {showCurrencyConverter && (
+              <div className="expense-subform">
+                <div className="expense-converter-grid">
+                  <div className="expense-currency-picker">
+                    <CurrencyPicker
+                      label={isEnglish ? 'Foreign currency' : 'Ngoại tệ'}
+                      value={foreignCurrency}
+                      options={foreignCurrencyOptions}
+                      compact
+                      onChange={code => {
+                        setForeignCurrency(code);
+                        setCustomExchangeRate(getDefaultForeignRate(code, currency, allCurrencyDefinitions));
+                      }}
+                    />
                   </div>
-                )}
-              </>
+                  <label className="expense-field">
+                    <span>{isEnglish ? 'Foreign amount' : 'Số ngoại tệ'}</span>
+                    <AmountInput
+                      value={foreignAmount}
+                      onValueChange={setForeignAmount}
+                      precision={6}
+                      useDotDecimal={useDotDecimal}
+                      placeholder="0"
+                    />
+                  </label>
+                  <label className="expense-field">
+                    <span>{isEnglish ? `Exchange rate (${currency})` : `Tỷ giá (${currency})`}</span>
+                    <AmountInput
+                      value={customExchangeRate}
+                      onValueChange={setCustomExchangeRate}
+                      precision={6}
+                      useDotDecimal={useDotDecimal}
+                    />
+                  </label>
+                </div>
+                <div className="expense-inline">
+                  <span>
+                    {isEnglish ? 'Converted' : 'Thành tiền'}{' '}
+                    <strong>{convertedDisplay}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="expense-text-button"
+                    disabled={!Number.isSafeInteger(convertedMinorUnits) || convertedMinorUnits <= 0}
+                    onClick={() => {
+                      setAmount(minorUnitsToInputString(convertedMinorUnits, currency));
+                      const note = `[${formatDraft(foreignAmount, useDotDecimal)} ${foreignCurrency} × ${formatDraft(customExchangeRate, useDotDecimal)}]`;
+                      setNotes(previous => previous ? `${previous} ${note}` : note);
+                      setShowCurrencyConverter(false);
+                    }}
+                  >
+                    {isEnglish ? 'Apply' : 'Áp dụng'}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 
           <div>
             <label className="expense-field">
-              <span>Danh mục chi tiêu</span>
+              <span>{isEnglish ? 'Category' : 'Danh mục chi tiêu'}</span>
               <select value={category} onChange={event => setCategory(event.target.value)}>
-                {!categoryOptions.some(option => option.id === category) && <option value={category}>💡 Chi phí khác</option>}
-                {categoryOptions.map(option => <option key={option.id} value={option.id}>{option.icon} {option.name}</option>)}
+                {!categoryOptions.some(option => option.id === category) && (
+                  <option value={category}>💡 {isEnglish ? 'Other Expenses' : 'Chi phí khác'}</option>
+                )}
+                {categoryOptions.map(option => (
+                  <option key={option.id} value={option.id}>
+                    {option.icon} {getCategoryName(option, lang)}
+                  </option>
+                ))}
               </select>
             </label>
             <button type="button" className="expense-text-button" aria-expanded={addingCategory} onClick={() => {
               setAddingCategory(value => !value);
               setCategoryError('');
             }}>
-              <Plus size={16} aria-hidden="true" /> Thêm danh mục
+              <Plus size={16} aria-hidden="true" /> {isEnglish ? 'Add category' : 'Thêm danh mục'}
             </button>
             {addingCategory && (
               <div className="expense-subform">
                 <label className="expense-field">
-                  <span>Tên danh mục</span>
-                  <input value={categoryName} onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }} maxLength={60} placeholder="Ví dụ: Đồ dùng chung" onKeyDown={event => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      handleAddCategory();
-                    }
-                  }} />
+                  <span>{isEnglish ? 'Category name' : 'Tên danh mục'}</span>
+                  <input
+                    value={categoryName}
+                    onChange={event => { setCategoryName(event.target.value); setCategoryError(''); }}
+                    maxLength={60}
+                    placeholder={isEnglish ? 'e.g. Shared supplies' : 'Ví dụ: Đồ dùng chung'}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        handleAddCategory();
+                      }
+                    }}
+                  />
                 </label>
-                <div className="expense-icon-options" role="group" aria-label="Chọn biểu tượng danh mục">
+                <div className="expense-icon-options" role="group" aria-label={isEnglish ? 'Choose category icon' : 'Chọn biểu tượng danh mục'}>
                   {EXPENSE_CATEGORY_ICONS.map(icon => (
-                    <button key={icon} type="button" aria-label={`Biểu tượng ${icon}`} aria-pressed={categoryIcon === icon} onClick={() => setCategoryIcon(icon)}>{icon}</button>
+                    <button key={icon} type="button" aria-label={isEnglish ? `Icon ${icon}` : `Biểu tượng ${icon}`} aria-pressed={categoryIcon === icon} onClick={() => setCategoryIcon(icon)}>{icon}</button>
                   ))}
                 </div>
                 {categoryError && <p className="expense-error" role="alert">{categoryError}</p>}
                 <div className="expense-inline">
-                  <small>Danh mục được lưu khi lưu khoản chi.</small>
-                  <button type="button" className="expense-text-button" onClick={handleAddCategory}>Dùng danh mục</button>
+                  <small>{isEnglish ? 'Saved with this expense.' : 'Danh mục được lưu khi lưu khoản chi.'}</small>
+                  <button type="button" className="expense-text-button" onClick={handleAddCategory}>
+                    {isEnglish ? 'Use category' : 'Dùng danh mục'}
+                  </button>
                 </div>
               </div>
             )}
@@ -407,79 +640,101 @@ export default function ExpenseModal({
 
           <div className="expense-two-columns">
             <label className="expense-field">
-              <span>Hình thức thanh toán</span>
+              <span>{isEnglish ? 'Payment mode' : 'Hình thức thanh toán'}</span>
               <select value={payerMode} onChange={event => {
                 const mode = event.target.value;
                 setPayerMode(mode);
-                if (mode === 'multiple' && !payers.some(payer => Number(payer.amount) > 0)) {
-                  setPayers(participants.map(member => ({ participantId: member.id, amount: member.id === paidById ? parsedAmount : 0 })));
+                if (mode === 'multiple' && !payers.some(payer => parseMoneyToMinorUnits(payer.amount, currency) > 0)) {
+                  setPayers(participants.map(member => ({
+                    participantId: member.id,
+                    amount: member.id === paidById && parsedAmount > 0 ? minorUnitsToInputString(parsedAmount, currency) : ''
+                  })));
                 }
               }}>
-                <option value="single">Một người trả</option>
-                <option value="multiple">Nhiều người cùng trả</option>
+                <option value="single">{isEnglish ? 'Single payer' : 'Một người trả'}</option>
+                <option value="multiple">{isEnglish ? 'Multiple payers' : 'Nhiều người cùng trả'}</option>
               </select>
             </label>
             <label className="expense-field">
-              <span>Ngày chi</span>
+              <span>{isEnglish ? 'Expense date' : 'Ngày chi'}</span>
               <input type="date" value={date} onChange={event => setDate(event.target.value)} required />
             </label>
           </div>
 
           {payerMode === 'single' ? (
             <label className="expense-field">
-              <span>Người đã trả</span>
+              <span>{isEnglish ? 'Paid by' : 'Người đã trả'}</span>
               <select value={paidById} onChange={event => setPaidById(event.target.value)} required>
                 {participants.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
               </select>
             </label>
           ) : (
-            <section className="expense-people" aria-label="Số tiền từng người đã trả">
+            <section className="expense-people" aria-label={isEnglish ? 'Amount paid by each person' : 'Số tiền từng người đã trả'}>
               <div className="expense-inline">
-                <h3>Số tiền từng người đã trả</h3>
-                <button type="button" className="expense-text-button" onClick={handleSplitPaymentEvenly}>Chia đều</button>
+                <h3>{isEnglish ? 'Amount paid by each person' : 'Số tiền từng người đã trả'}</h3>
+                <button type="button" className="expense-text-button" onClick={handleSplitPaymentEvenly}>
+                  {isEnglish ? 'Split equally' : 'Chia đều'}
+                </button>
               </div>
               {participants.map(member => (
                 <label className="expense-person" key={member.id}>
                   <span>{member.name}</span>
                   <AmountInput
-                    aria-label={`Số tiền ${member.name} đã trả`}
+                    aria-label={isEnglish ? `Amount paid by ${member.name}` : `Số tiền ${member.name} đã trả`}
                     value={payers.find(payer => payer.participantId === member.id)?.amount ?? ''}
                     onValueChange={value => handleUpdatePayerAmount(member.id, value)}
                     precision={moneyPrecision}
-                    placeholder="0"
+                    useDotDecimal={useDotDecimal}
+                    placeholder={moneyPlaceholder}
                   />
                 </label>
               ))}
-              <p className="expense-subtext">Đã nhập {formatMoney(sumPayers, currency)} / {formatMoney(parsedAmount, currency)}</p>
+              <p className="expense-subtext">
+                {isEnglish
+                  ? `Entered ${formatMoney(sumPayers, currency, lang)} / ${formatMoney(parsedAmount, currency, lang)}`
+                  : `Đã nhập ${formatMoney(sumPayers, currency, lang)} / ${formatMoney(parsedAmount, currency, lang)}`}
+              </p>
             </section>
           )}
 
-          <section className="expense-people" aria-label="Chia chi phí">
+          <section className="expense-people" aria-label={isEnglish ? 'Split expense' : 'Chia chi phí'}>
             <label className="expense-field">
-              <span>Cách chia chi phí</span>
-              <select value={splitMode} onChange={event => setSplitMode(event.target.value)}>
-                {SPLIT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              <span>{isEnglish ? 'How to split' : 'Cách chia chi phí'}</span>
+              <select value={splitMode} onChange={event => handleSplitModeChange(event.target.value)}>
+                {splitOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
             {splitMode === SPLIT_MODES.EVENLY && (
-              <button type="button" className="expense-text-button" onClick={handleSelectAllParticipants}>Chọn tất cả</button>
+              <button type="button" className="expense-text-button" onClick={handleSelectAllParticipants}>
+                {isEnglish ? 'Select all' : 'Chọn tất cả'}
+              </button>
             )}
             {participants.map(member => {
               const item = paidFor.find(part => part.participantId === member.id);
               return splitMode === SPLIT_MODES.EVENLY ? (
                 <label className="expense-person expense-person-check" key={member.id}>
                   <span><input type="checkbox" checked={!!item} onChange={() => handleToggleParticipantEvenly(member.id)} /> {member.name}</span>
-                  {item && parsedAmount > 0 && <span className="expense-subtext">{formatMoney(Math.floor(parsedAmount / paidFor.length), currency)}</span>}
+                  {item && parsedAmount > 0 && (
+                    <span className="expense-subtext">{formatMoney(Math.floor(parsedAmount / paidFor.length), currency, lang)}</span>
+                  )}
                 </label>
               ) : (
                 <label className="expense-person" key={member.id}>
-                  <span>{member.name}{splitMode === SPLIT_MODES.BY_PERCENTAGE ? ' (%)' : splitMode === SPLIT_MODES.BY_SHARES ? ' (phần)' : ''}</span>
+                  <span>
+                    {member.name}
+                    {splitMode === SPLIT_MODES.BY_PERCENTAGE
+                      ? ' (%)'
+                      : splitMode === SPLIT_MODES.BY_SHARES
+                        ? (isEnglish ? ' (shares)' : ' (phần)')
+                        : ''}
+                  </span>
                   <AmountInput
-                    aria-label={`Phần chia của ${member.name}`}
+                    aria-label={isEnglish ? `Share for ${member.name}` : `Phần chia của ${member.name}`}
                     value={item?.shares ?? ''}
                     onValueChange={value => handleUpdateShare(member.id, value)}
                     precision={splitMode === SPLIT_MODES.BY_AMOUNT ? moneyPrecision : 6}
-                    placeholder="0"
+                    useDotDecimal={splitMode === SPLIT_MODES.BY_AMOUNT ? useDotDecimal : isEnglish}
+                    placeholder={splitMode === SPLIT_MODES.BY_AMOUNT ? moneyPlaceholder : '0'}
                   />
                 </label>
               );
@@ -488,17 +743,34 @@ export default function ExpenseModal({
 
           <div>
             <button type="button" className="expense-text-button expense-notes-toggle" aria-expanded={showNotes} onClick={() => setShowNotes(value => !value)}>
-              <ChevronDown size={16} aria-hidden="true" /> {notes && !showNotes ? 'Xem ghi chú' : 'Ghi chú thêm'}
+              <ChevronDown size={16} aria-hidden="true" />{' '}
+              {notes && !showNotes
+                ? (isEnglish ? 'View notes' : 'Xem ghi chú')
+                : (isEnglish ? 'Additional notes' : 'Ghi chú thêm')}
             </button>
-            {showNotes && <textarea aria-label="Ghi chú thêm" rows={2} value={notes} onChange={event => setNotes(event.target.value)} placeholder="Nhập ghi chú nếu cần" />}
+            {showNotes && (
+              <textarea
+                aria-label={isEnglish ? 'Additional notes' : 'Ghi chú thêm'}
+                rows={2}
+                value={notes}
+                onChange={event => setNotes(event.target.value)}
+                placeholder={isEnglish ? 'Optional notes...' : 'Nhập ghi chú nếu cần'}
+              />
+            )}
           </div>
         </div>
 
         <footer className="expense-dialog-footer">
           {errorMsg && <p className="expense-error" role="alert">{errorMsg}</p>}
           <div>
-            <button type="button" className="expense-cancel" onClick={onClose}>Hủy</button>
-            <button type="submit" className="expense-submit">{expenseToEdit ? 'Lưu thay đổi' : 'Thêm khoản chi'}</button>
+            <button type="button" className="expense-cancel" onClick={onClose}>
+              {isEnglish ? 'Cancel' : 'Hủy'}
+            </button>
+            <button type="submit" className="expense-submit">
+              {expenseToEdit
+                ? (isEnglish ? 'Save changes' : 'Lưu thay đổi')
+                : (isEnglish ? 'Add expense' : 'Thêm khoản chi')}
+            </button>
           </div>
         </footer>
       </form>

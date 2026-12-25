@@ -10,18 +10,21 @@ const ImageUploadBoxBase = ({ src, onChange, onDelete }) => {
     }, [src]);
 
     const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-        const objectUrl = URL.createObjectURL(file);
-        setPreview(objectUrl);
+        const file = e.target.files?.[0];
+        if (file) {
+            const objectUrl = URL.createObjectURL(file);
+            setPreview(objectUrl);
 
-        onChange?.({
-            previewUrl: objectUrl,
-            file,
-            isNewFile: true
-        });
-    }
-};
+            onChange?.({
+                previewUrl: objectUrl,
+                file,
+                isNewFile: true
+            });
+        }
+        if (e.target && typeof e.target.value === 'string') {
+            e.target.value = '';
+        }
+    };
 
     const handleDrop = (e) => {
         e.preventDefault();
@@ -51,20 +54,20 @@ const ImageUploadBoxBase = ({ src, onChange, onDelete }) => {
                 ref={fileInputRef}
                 onChange={handleFileChange}
                 className="hidden"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/gif"
             />
 
             {preview ? (
-                <div className='relative bg-gray-100 border border-gray-300'>
-                    <div className="flex justify-end gap-4">
+                <div className='relative rounded-lg bg-gray-100 border border-gray-300 p-2'>
+                    <div className="flex justify-end gap-2">
                         <button
                             type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 triggerFileInput();
                             }}
-                            title='Đổi ảnh'
-                            className="p-2 bg-green-500 text-white rounded-3xl hover:bg-green-700 transition absolute top-3 right-13"
+                            title='Đổi ảnh từ máy tính'
+                            className="p-2 bg-emerald-600 text-white rounded-full hover:bg-emerald-700 transition absolute top-3 right-12 shadow-sm"
                         >
                         <FolderOpen className='w-4 h-4' />
                         </button>
@@ -75,12 +78,12 @@ const ImageUploadBoxBase = ({ src, onChange, onDelete }) => {
                                 clearImage();
                             }}
                             title='Xóa ảnh'
-                            className="p-2 bg-red-500 text-white rounded-3xl hover:bg-red-700 transition absolute top-3 right-3"
+                            className="p-2 bg-red-500 text-white rounded-full hover:bg-red-700 transition absolute top-3 right-3 shadow-sm"
                         >
                             <X className='w-4 h-4'/>
                         </button>
                     </div>
-                    <img src={preview} alt="Preview" className="mx-auto rounded-md" />
+                    <img src={preview} alt="Preview" className="mx-auto max-h-56 object-contain rounded-md" />
                 </div>
             ) : (
                 <div className="flex flex-col items-center">

@@ -1,7 +1,9 @@
 import React, { useId } from 'react';
+import { useLanguage } from '../../../contexts/LanguageContext.jsx';
 import { formatMoney } from '../groupSplitLogic';
 
 export default function BalancesTab({ group, balances }) {
+  const { lang, isEnglish } = useLanguage();
   const headingId = useId();
   const participants = group.participants || [];
   const maxBalance = participants.reduce((max, participant) => (
@@ -10,8 +12,14 @@ export default function BalancesTab({ group, balances }) {
 
   return (
     <section aria-labelledby={headingId} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-      <h2 id={headingId} className="text-lg font-semibold text-slate-900 sm:text-xl">Số dư thành viên</h2>
-      <p className="mt-1 text-sm text-slate-600">Số âm là tiền cần trả, số dương là tiền được nhận lại.</p>
+      <h2 id={headingId} className="text-lg font-semibold text-slate-900 sm:text-xl">
+        {isEnglish ? 'Member balances' : 'Số dư thành viên'}
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        {isEnglish
+          ? 'Negative amounts indicate money owed; positive amounts indicate money to receive back.'
+          : 'Số âm là tiền cần trả, số dương là tiền được nhận lại.'}
+      </p>
 
       {participants.length ? (
         <>
@@ -33,7 +41,7 @@ export default function BalancesTab({ group, balances }) {
                       />
                     )}
                     <span className="relative [overflow-wrap:anywhere]">
-                      {balance > 0 ? '+' : negative ? '−' : ''}{formatMoney(Math.abs(balance), group.currency)}
+                      {balance > 0 ? '+' : negative ? '−' : ''}{formatMoney(Math.abs(balance), group.currency, lang)}
                     </span>
                   </span>
                 </li>
@@ -42,15 +50,19 @@ export default function BalancesTab({ group, balances }) {
           </ul>
 
           <details className="mt-5 border-t border-slate-100 pt-2 text-sm">
-            <summary className="w-fit cursor-pointer rounded py-2 font-medium text-slate-700">Chi tiết đã trả và phần chia</summary>
+            <summary className="w-fit cursor-pointer rounded py-2 font-medium text-slate-700">
+              {isEnglish ? 'Paid and share breakdown' : 'Chi tiết đã trả và phần chia'}
+            </summary>
             <ul className="divide-y divide-slate-100">
               {participants.map(participant => (
                 <li key={participant.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-slate-600 [overflow-wrap:anywhere]">
                   <strong className="font-semibold text-slate-800">{participant.name}</strong>
                   <span>
-                    Đã trả <span className="font-semibold">{formatMoney(balances[participant.id]?.paid ?? 0, group.currency)}</span>
+                    {isEnglish ? 'Paid ' : 'Đã trả '}
+                    <span className="font-semibold">{formatMoney(balances[participant.id]?.paid ?? 0, group.currency, lang)}</span>
                     <span aria-hidden="true"> · </span>
-                    Phần chia <span className="font-semibold">{formatMoney(balances[participant.id]?.paidFor ?? 0, group.currency)}</span>
+                    {isEnglish ? 'Share ' : 'Phần chia '}
+                    <span className="font-semibold">{formatMoney(balances[participant.id]?.paidFor ?? 0, group.currency, lang)}</span>
                   </span>
                 </li>
               ))}
@@ -58,7 +70,9 @@ export default function BalancesTab({ group, balances }) {
           </details>
         </>
       ) : (
-        <p className="mt-5 text-sm text-slate-600">Nhóm chưa có thành viên.</p>
+        <p className="mt-5 text-sm text-slate-600">
+          {isEnglish ? 'This group has no members yet.' : 'Nhóm chưa có thành viên.'}
+        </p>
       )}
     </section>
   );

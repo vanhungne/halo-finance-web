@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
+import "dayjs/locale/en";
+import { ADMIN_LANG_STORAGE_KEY, WEB_LANG_STORAGE_KEY, normalizeWebLang } from "../utils/locale.js";
+import { GROUP_SPLIT_MESSAGES } from "../i18n/groupSplitMessages.js";
 
-const LanguageContext = createContext();
+export const LanguageContext = createContext();
 
 export const TRANSLATIONS = {
   vi: {
@@ -14,6 +19,8 @@ export const TRANSLATIONS = {
       openEkyc: "Tải App Miễn Phí",
       appQr: "Mã QR App",
       downloadApp: "Tải ứng dụng",
+      adminLogin: "Đăng nhập Admin",
+      adminDashboard: "Vào Quản trị",
       zeroFee: "Free 100%",
       institutionalBadge: "Sổ Thu Chi & Hóa Đơn AI",
       simLink: "Mở màn hình mô phỏng",
@@ -88,6 +95,7 @@ export const TRANSLATIONS = {
       rights: "Bản quyền © 2026 Trợ Lý Tài Chính. Tất cả các quyền được bảo lưu.",
       freeTag: "Hoàn Toàn Miễn Phí",
     },
+    groupSplit: GROUP_SPLIT_MESSAGES.vi,
   },
   en: {
     nav: {
@@ -100,6 +108,8 @@ export const TRANSLATIONS = {
       openEkyc: "Download App Free",
       appQr: "App QR Code",
       downloadApp: "Download App",
+      adminLogin: "Admin Sign In",
+      adminDashboard: "Admin Console",
       zeroFee: "100% Free",
       institutionalBadge: "Smart Finance & AI Receipt",
       simLink: "Open live simulator",
@@ -174,32 +184,53 @@ export const TRANSLATIONS = {
       rights: "Copyright © 2026 TroLyTaiChinh. All rights reserved.",
       freeTag: "Completely Free",
     },
+    groupSplit: GROUP_SPLIT_MESSAGES.en,
   },
 };
 
 export function LanguageProvider({ children, deferStoredLanguage = false }) {
   const restored = useRef(!deferStoredLanguage);
   const [lang, setLang] = useState(() => {
-    if (deferStoredLanguage) return 'vi';
+    if (deferStoredLanguage) return "vi";
     try {
-      const saved = localStorage.getItem("preferred_lang");
-      return saved === "en" ? "en" : "vi";
+      const saved =
+        normalizeWebLang(localStorage.getItem(WEB_LANG_STORAGE_KEY)) ||
+        normalizeWebLang(localStorage.getItem(ADMIN_LANG_STORAGE_KEY));
+      return saved || "vi";
     } catch {
       return "vi";
     }
   });
 
   useEffect(() => {
-    try {
-      // Tools hydrate the Vietnamese build HTML before applying a saved shell language.
-      if (!restored.current) {
-        restored.current = true;
-        const saved = localStorage.getItem('preferred_lang');
-        if (saved === 'en') setLang('en');
-        return;
+    // Tools hydrate the Vietnamese build HTML before applying a saved shell language.
+    if (!restored.current) {
+      restored.current = true;
+      try {
+        const saved =
+          normalizeWebLang(localStorage.getItem(WEB_LANG_STORAGE_KEY)) ||
+          normalizeWebLang(localStorage.getItem(ADMIN_LANG_STORAGE_KEY));
+        if (saved && saved !== lang) {
+          setLang(saved);
+          return;
+        }
+      } catch {
+        // ignore
       }
-      localStorage.setItem("preferred_lang", lang);
+      dayjs.locale(lang);
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.lang = lang;
+      }
+      return;
+    }
+
+    dayjs.locale(lang);
+    if (typeof document !== "undefined" && document.documentElement) {
       document.documentElement.lang = lang;
+    }
+    try {
+      localStorage.setItem(WEB_LANG_STORAGE_KEY, lang);
+      localStorage.setItem(ADMIN_LANG_STORAGE_KEY, lang);
     } catch {
       // ignore
     }

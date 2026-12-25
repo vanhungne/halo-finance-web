@@ -128,12 +128,12 @@ export default function QrDownloadModal({ isOpen, onClose }) {
                   target="_blank"
                   rel="noreferrer"
                   className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
-                  aria-label="Tải xuống từ Google Play"
+                  aria-label={isEnglish ? "Get it on Google Play" : "Tải xuống từ Google Play"}
                 >
                   <GooglePlayIcon />
                   <div className="text-left leading-none">
                     <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
-                      TẢI XUỐNG TỪ
+                      {isEnglish ? "GET IT ON" : "TẢI XUỐNG TỪ"}
                     </span>
                     <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">
                       Google Play
@@ -147,12 +147,12 @@ export default function QrDownloadModal({ isOpen, onClose }) {
                   target="_blank"
                   rel="noreferrer"
                   className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
-                  aria-label="Tải về trên App Store"
+                  aria-label={isEnglish ? "Download on the App Store" : "Tải về trên App Store"}
                 >
                   <AppleIcon />
                   <div className="text-left leading-none">
                     <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
-                      TẢI VỀ TRÊN
+                      {isEnglish ? "Download on the" : "TẢI VỀ TRÊN"}
                     </span>
                     <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">
                       App Store

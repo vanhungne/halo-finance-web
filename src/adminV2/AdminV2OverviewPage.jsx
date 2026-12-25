@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, useMemo } from "react";
 import { Activity, FileWarning, Megaphone, NotebookPen, Users } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminDashboardStatisticApi } from "../services/admin";
@@ -8,11 +8,9 @@ import { useAdminV2Capabilities } from "./AdminV2CapabilitiesContext";
 import { adminQueryKey } from "./adminQueryClient";
 import { useAdminLocale } from "./AdminV2LocaleContext";
 
-const numberFormat = new Intl.NumberFormat("vi-VN");
-const moneyFormat = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
+const defaultNumberFormat = new Intl.NumberFormat("vi-VN");
 
-function Metric({ label, value, icon: Icon, format = numberFormat }) {
+function Metric({ label, value, icon: Icon, format = defaultNumberFormat }) {
   return <div className="admin-v2-metric">
     <div className="admin-v2-metric-label">{createElement(Icon, { size: 15, "aria-hidden": true })} {label}</div>
     <div className="admin-v2-metric-value">{format.format(value ?? 0)}</div>
@@ -20,7 +18,10 @@ function Metric({ label, value, icon: Icon, format = numberFormat }) {
 }
 
 export default function AdminV2OverviewPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale === "en" ? "en-US" : "vi-VN"), [locale]);
+  const moneyFormat = useMemo(() => new Intl.NumberFormat(locale === "en" ? "en-US" : "vi-VN", { style: "currency", currency: "VND", currencyDisplay: locale === "en" ? "code" : "symbol", maximumFractionDigits: 0 }), [locale]);
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilities = useAdminV2Capabilities();
   const actorId = capabilities?.data?.actorUserId;
   const enabled = capabilities?.status === "success" && capabilities.data?.modules?.some((module) => module.key === "admin.dashboard.read" && ["V2_READ", "LEGACY_CONTRACT"].includes(module.availability));
@@ -39,10 +40,10 @@ export default function AdminV2OverviewPage() {
     {enabled && state.status === "error" && <AdminV2State title={t("overview.unavailable")} tone="danger">{t("overview.unavailableHelp")}</AdminV2State>}
     {enabled && state.status === "success" && <>
       <div className="admin-v2-metric-grid">
-        <Metric label={t("overview.usersMonthly")} value={state.data.totalNewUsersInMonth} icon={Users} />
-        <Metric label={t("overview.activeAds")} value={state.data.totalActiveAdvertise} icon={Megaphone} />
+        <Metric label={t("overview.usersMonthly")} value={state.data.totalNewUsersInMonth} icon={Users} format={numberFormat} />
+        <Metric label={t("overview.activeAds")} value={state.data.totalActiveAdvertise} icon={Megaphone} format={numberFormat} />
         <Metric label={t("overview.revenueMonthly")} value={state.data.totalRevenueInMonth} icon={Activity} format={moneyFormat} />
-        <Metric label={t("overview.publishedPosts")} value={state.data.totalPublishedBlogs} icon={NotebookPen} />
+        <Metric label={t("overview.publishedPosts")} value={state.data.totalPublishedBlogs} icon={NotebookPen} format={numberFormat} />
       </div>
       <AdminV2Panel title={t("overview.recentReports")} meta={t("overview.serverProjection")}>
           {state.data.recentReports?.length ? <div className="admin-v2-table-wrap"><table className="admin-v2-table"><thead><tr><th>{t("overview.reportTitle")}</th><th>{t("overview.reporter")}</th><th>{t("overview.reportType")}</th><th>{t("overview.reportDate")}</th><th>{t("overview.reportStatus")}</th></tr></thead><tbody>

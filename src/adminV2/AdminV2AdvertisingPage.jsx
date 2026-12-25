@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, CalendarDays, Megaphone, MousePointerClick, Search } from "lucide-react";
+import { BarChart3, CalendarDays, ImagePlus, LoaderCircle, Megaphone, MousePointerClick, Search, Trash2, Upload } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { createAdminAdvertiseApi, deleteAdminAdvertiseApi, getAdminAdvertiseListApi, getAdminAdvertiseStatisticApi, setAdvertiseStatusApi, updateAdminAdvertiseApi } from "../services/admin";
+import { uploadAdvertiseImageApi } from "../services/advertise";
 import { AdminV2PageHeader, AdminV2State } from "./AdminV2State";
 import { AdminV2DangerConfirmation, AdminV2Modal, AdminV2Panel, AdminV2Pagination, AdminV2StatusBadge } from "./AdminV2Primitives";
 import { useAdminV2Capabilities } from "./AdminV2CapabilitiesContext";
@@ -10,9 +11,9 @@ import { adminQueryKey, parseAdminLimit } from "./adminQueryClient";
 import { adminCommandError, adminReceiptState } from "./adminCommandOutcome";
 import { adminRecoveryJournal, resolveAdminRecovery } from "./adminRecoveryJournal";
 import { useAdminCommandRecovery } from "./useAdminCommandRecovery";
+import { useAdminLocale } from "./AdminV2LocaleContext";
 
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
 function positiveInt(value, fallback) {
   const parsed = Number(value);
@@ -32,6 +33,13 @@ function statusTone(status) {
   return "warning";
 }
 
+function formatCampaignLocale(value, uiLocale) {
+  const normalized = (value || "vi-VN").trim().toLowerCase();
+  if (normalized === "all") return uiLocale === "en" ? "All languages" : "Tất cả ngôn ngữ";
+  if (normalized === "en-us" || normalized === "en") return "English";
+  return "Tiếng Việt";
+}
+
 function toDateTimeInput(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -46,11 +54,14 @@ function toUtcIso(value) {
 }
 
 export default function AdminV2AdvertisingPage() {
+  const { locale } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilityProjection = useAdminV2Capabilities();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = useMemo(() => ({
     Search: searchParams.get("keyword") ?? "",
     Status: searchParams.get("status") || undefined,
+    Locale: searchParams.get("locale") || undefined,
     StartDate: toApiDate(searchParams.get("start")),
     EndDate: toApiDate(searchParams.get("end")),
     SortBy: searchParams.get("sort") === "ClickCount" ? "ClickCount" : "CreatedTime",
@@ -62,6 +73,8 @@ export default function AdminV2AdvertisingPage() {
   const [editor, setEditor] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [commandState, setCommandState] = useState({ status: "idle", message: "", receipt: null });
+  const [uploadState, setUploadState] = useState({ status: "idle", message: "" });
+  const fileInputRef = useRef(null);
   const statusAttemptRef = useRef(null);
   const crudAttemptRef = useRef(null);
   const actorId = capabilityProjection?.data?.actorUserId;
@@ -159,18 +172,81 @@ export default function AdminV2AdvertisingPage() {
   const openCreate = () => {
     if (recoveryBlocked) return;
     setCommandState({ status: "idle", message: "", receipt: null });
-    setEditor({ mode: "create", advert: null, form: { Title: "", Description: "", ImageUrl: "", RedirectUrl: "", StartDate: "", EndDate: "" } });
+    setUploadState({ status: "idle", message: "" });
+    setEditor({ mode: "create", advert: null, form: { Title: "", Description: "", ImageUrl: "", RedirectUrl: "", Locale: "vi-VN", StartDate: "", EndDate: "" } });
   };
 
   const openEdit = (advert) => {
     if (recoveryBlocked) return;
     setCommandState({ status: "idle", message: "", receipt: null });
-    setEditor({ mode: "update", advert, form: { Title: advert.title ?? "", Description: advert.description ?? "", ImageUrl: advert.imageUrl ?? "", RedirectUrl: advert.redirectUrl ?? "", StartDate: toDateTimeInput(advert.startDate), EndDate: toDateTimeInput(advert.endDate), Reason: "" } });
+    setUploadState({ status: "idle", message: "" });
+    setEditor({ mode: "update", advert, form: { Title: advert.title ?? "", Description: advert.description ?? "", ImageUrl: advert.imageUrl ?? "", RedirectUrl: advert.redirectUrl ?? "", Locale: advert.locale || "vi-VN", StartDate: toDateTimeInput(advert.startDate), EndDate: toDateTimeInput(advert.endDate), Reason: "" } });
+  };
+
+  const closeEditor = () => {
+    if (commandState.status === "loading" || uploadState.status === "uploading") return;
+    setUploadState({ status: "idle", message: "" });
+    setEditor(null);
+  };
+
+  const handleImageFileSelect = async (file) => {
+    if (!file || uploadState.status === "uploading") return;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadState({
+        status: "error",
+        message: locale === "en"
+          ? "Please select a PNG, JPG, WEBP, or GIF image."
+          : "Vui lòng chọn tệp ảnh định dạng PNG, JPG, WEBP hoặc GIF.",
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadState({
+        status: "error",
+        message: locale === "en"
+          ? "Image file must not exceed 5 MB."
+          : "Dung lượng ảnh không được vượt quá 5 MB.",
+      });
+      return;
+    }
+    setUploadState({
+      status: "uploading",
+      message: locale === "en" ? "Uploading image from your computer…" : "Đang tải ảnh từ máy tính lên hệ thống…",
+    });
+    try {
+      const response = await uploadAdvertiseImageApi(file);
+      const uploadedUrl = typeof response === "string" ? response : response?.imageUrl;
+      if (!uploadedUrl || !uploadedUrl.startsWith("https://")) {
+        throw new Error("Invalid uploaded image URL");
+      }
+      setEditor((value) => (value ? { ...value, form: { ...value.form, ImageUrl: uploadedUrl } } : value));
+      setUploadState({
+        status: "success",
+        message: locale === "en" ? "Image uploaded from computer." : "Đã tải ảnh từ máy tính lên thành công.",
+      });
+    } catch (error) {
+      setUploadState({
+        status: "error",
+        message:
+          error?.response?.data?.message ||
+          (locale === "en" ? "Failed to upload image. Please try again." : "Không thể tải ảnh lên. Vui lòng thử lại."),
+      });
+    }
   };
 
   const submitEditor = async () => {
     if (!editor || recoveryBlocked) return;
-    const payload = { ...editor.form, StartDate: toUtcIso(editor.form.StartDate), EndDate: toUtcIso(editor.form.EndDate), ...(editor.mode === "update" ? { Reason: editor.form.Reason } : {}) };
+    const payload = {
+      Title: editor.form.Title ?? "",
+      Description: editor.form.Description ?? "",
+      ImageUrl: editor.form.ImageUrl.trim(),
+      RedirectUrl: editor.form.RedirectUrl.trim(),
+      Locale: editor.form.Locale || "vi-VN",
+      StartDate: toUtcIso(editor.form.StartDate),
+      EndDate: toUtcIso(editor.form.EndDate),
+      ...(editor.mode === "update" ? { Reason: editor.form.Reason } : {}),
+    };
     if (!payload.StartDate || !payload.EndDate) {
       setCommandState({ status: "error", message: "Start and end timestamps are required and must be valid.", receipt: null });
       return;
@@ -266,6 +342,7 @@ export default function AdminV2AdvertisingPage() {
         <form className="admin-v2-toolbar" onSubmit={(event) => { event.preventDefault(); setQuery({ page: 1 }); }}>
           <label className="admin-v2-search-label"><Search size={15} aria-hidden="true" /><span className="sr-only">Search campaigns</span><input className="admin-v2-search" value={query.Search} onChange={(event) => setQuery({ keyword: event.target.value, page: 1 })} placeholder="Search title or description" /></label>
           <select className="admin-v2-search" value={searchParams.get("status") ?? ""} onChange={(event) => setQuery({ status: event.target.value, page: 1 })} aria-label="Filter campaign status"><option value="">All statuses</option><option value="NotStarted">Not started</option><option value="Active">Active</option><option value="Stopped">Stopped</option><option value="Completed">Completed</option></select>
+          <select className="admin-v2-search" value={searchParams.get("locale") ?? ""} onChange={(event) => setQuery({ locale: event.target.value, page: 1 })} aria-label="Filter campaign language"><option value="">{locale === "en" ? "All languages" : "Tất cả ngôn ngữ"}</option><option value="vi-VN">Tiếng Việt</option><option value="en-US">English</option><option value="all">{locale === "en" ? "Universal" : "Hiển thị mọi ngôn ngữ"}</option></select>
           <label className="admin-v2-search-label"><span>From</span><input className="admin-v2-search" type="date" value={searchParams.get("start") ?? ""} onChange={(event) => setQuery({ start: event.target.value, page: 1 })} /></label>
           <label className="admin-v2-search-label"><span>To</span><input className="admin-v2-search" type="date" value={searchParams.get("end") ?? ""} onChange={(event) => setQuery({ end: event.target.value, page: 1 })} /></label>
           <select className="admin-v2-search" value={query.SortBy} onChange={(event) => setQuery({ sort: event.target.value, page: 1 })} aria-label="Sort campaigns"><option value="CreatedTime">Newest</option><option value="ClickCount">Most clicks</option></select>
@@ -275,8 +352,8 @@ export default function AdminV2AdvertisingPage() {
         {listState.status === "loading" && <AdminV2State title="Loading campaigns">Fetching the requested campaign page…</AdminV2State>}
         {listState.status === "error" && <AdminV2State title="Advertising unavailable" tone="danger">The server did not return the campaign projection. No empty state is shown for this failure.</AdminV2State>}
         {listState.status === "success" && adverts.length === 0 && <AdminV2State title={query.Search || query.Status || query.StartDate || query.EndDate ? "No matching campaigns" : "No campaigns"}>{query.Search || query.Status || query.StartDate || query.EndDate ? "Try changing the filters." : "The campaign projection is empty."}</AdminV2State>}
-        {listState.status === "success" && adverts.length > 0 && <div className="admin-v2-table-wrap"><table className="admin-v2-table"><thead><tr><th>Campaign</th><th>Status</th><th>Schedule</th><th>Clicks</th><th>Created</th><th>Actions</th></tr></thead><tbody>
-          {adverts.map((advert) => <tr key={advert.id}><td data-label="Campaign"><strong>{advert.title || "—"}</strong><div className="admin-v2-freshness">{advert.description || "No description"}</div></td><td data-label="Status"><AdminV2StatusBadge tone={statusTone(advert.status)}>{advert.status || "Unknown"}</AdminV2StatusBadge></td><td data-label="Schedule" className="admin-v2-mono">{advert.startDate ? dateFormat.format(new Date(advert.startDate)) : "—"} → {advert.endDate ? dateFormat.format(new Date(advert.endDate)) : "—"}</td><td data-label="Clicks" className="admin-v2-mono">{numberFormat.format(advert.clickCount ?? 0)}</td><td data-label="Created" className="admin-v2-mono">{advert.createdTime ? dateFormat.format(new Date(advert.createdTime)) : "—"}</td><td data-label="Actions"><div className="admin-v2-row-actions">{statusCommandEnabled && <button className="admin-v2-text-button" type="button" onClick={() => setPendingStatus({ advert, isActive: advert.status !== "Active", reason: "" })} disabled={recoveryBlocked}>{advert.status === "Active" ? "Stop" : "Activate"}</button>}{crudEnabled && <><button className="admin-v2-text-button" type="button" onClick={() => openEdit(advert)} disabled={recoveryBlocked}>Edit</button><button className="admin-v2-text-button admin-v2-text-button-danger" type="button" onClick={() => setPendingDelete({ advert, reason: "" })} disabled={recoveryBlocked}>Delete</button></>}{!statusCommandEnabled && !crudEnabled && "—"}</div></td></tr>)}
+        {listState.status === "success" && adverts.length > 0 && <div className="admin-v2-table-wrap"><table className="admin-v2-table"><thead><tr><th>Campaign</th><th>{locale === "en" ? "Language" : "Ngôn ngữ"}</th><th>Status</th><th>Schedule</th><th>Clicks</th><th>Created</th><th>Actions</th></tr></thead><tbody>
+          {adverts.map((advert) => <tr key={advert.id}><td data-label="Campaign"><div className="admin-v2-campaign-cell">{advert.imageUrl && <img src={advert.imageUrl} alt={advert.title || "Campaign banner"} className="admin-v2-campaign-thumb" />}<div>{advert.title ? <strong>{advert.title}</strong> : null}<div className="admin-v2-freshness admin-v2-mono">{advert.redirectUrl || "—"}</div></div></div></td><td data-label="Language"><AdminV2StatusBadge tone="neutral">{formatCampaignLocale(advert.locale, locale)}</AdminV2StatusBadge></td><td data-label="Status"><AdminV2StatusBadge tone={statusTone(advert.status)}>{advert.status || "Unknown"}</AdminV2StatusBadge></td><td data-label="Schedule" className="admin-v2-mono">{advert.startDate ? dateFormat.format(new Date(advert.startDate)) : "—"} → {advert.endDate ? dateFormat.format(new Date(advert.endDate)) : "—"}</td><td data-label="Clicks" className="admin-v2-mono">{numberFormat.format(advert.clickCount ?? 0)}</td><td data-label="Created" className="admin-v2-mono">{advert.createdTime ? dateFormat.format(new Date(advert.createdTime)) : "—"}</td><td data-label="Actions"><div className="admin-v2-row-actions">{statusCommandEnabled && <button className="admin-v2-text-button" type="button" onClick={() => setPendingStatus({ advert, isActive: advert.status !== "Active", reason: "" })} disabled={recoveryBlocked}>{advert.status === "Active" ? "Stop" : "Activate"}</button>}{crudEnabled && <><button className="admin-v2-text-button" type="button" onClick={() => openEdit(advert)} disabled={recoveryBlocked}>Edit</button><button className="admin-v2-text-button admin-v2-text-button-danger" type="button" onClick={() => setPendingDelete({ advert, reason: "" })} disabled={recoveryBlocked}>Delete</button></>}{!statusCommandEnabled && !crudEnabled && "—"}</div></td></tr>)}
         </tbody></table></div>}
         {listState.status === "success" && totalPages > 1 && <AdminV2Pagination page={query.PageIndex} totalPages={totalPages} onPrevious={() => setQuery({ page: query.PageIndex - 1 })} onNext={() => setQuery({ page: query.PageIndex + 1 })} />}
     </AdminV2Panel>
@@ -285,13 +362,91 @@ export default function AdminV2AdvertisingPage() {
     {commandState.status === "error" && <AdminV2State title="Campaign command rejected" tone="danger">{commandState.message}</AdminV2State>}
     {recoveryBlocked && <AdminV2State title="Resolve the pending campaign command">The previous campaign command is still awaiting a durable result. Use the recovery panel before sending another campaign change.</AdminV2State>}
     {!statusCommandEnabled && !crudEnabled && <AdminV2State title="Campaign commands are not enabled">Create, edit, delete and status changes remain closed until the server capability projection exposes the audited commands.</AdminV2State>}
-    {crudEnabled && <AdminV2State title="Campaign metadata scope">CRUD accepts validated HTTPS media/redirect references and UTC timestamps. Provider upload and delivery remain outside this database command.</AdminV2State>}
+    {crudEnabled && <AdminV2State title="Campaign metadata scope">CRUD supports uploading images directly from your computer (or pasting an HTTPS image URL), HTTPS or internal app:// route redirects (e.g. app://camera, app://group-fund, app://premium), and UTC timestamps.</AdminV2State>}
     {pendingStatus && <AdminV2Modal open busy={commandState.status === "loading"} onClose={() => setPendingStatus(null)} className="admin-v2-dialog" labelledBy="admin-advertise-status-title">
       <h2 id="admin-advertise-status-title">Confirm campaign status</h2><p>Change <strong>{pendingStatus.advert.title || pendingStatus.advert.id}</strong> to <strong>{pendingStatus.isActive ? "ACTIVE" : "STOPPED"}</strong>. The server will enforce the campaign version and record an immutable operation audit.</p>
       <label className="admin-v2-search-label"><span>Reason</span><textarea data-initial-focus className="admin-v2-search" rows="3" maxLength="500" required value={pendingStatus.reason} onChange={(event) => setPendingStatus((value) => ({ ...value, reason: event.target.value }))} /></label>
       <div className="admin-v2-dialog-actions"><button className="admin-v2-text-button" type="button" onClick={() => setPendingStatus(null)} disabled={commandState.status === "loading"}>Cancel</button><button className="admin-v2-danger-button" type="button" onClick={requestStatus} disabled={commandState.status === "loading" || !pendingStatus.reason.trim()}>{commandState.status === "loading" ? "Applying…" : "Confirm"}</button></div>
     </AdminV2Modal>}
-    {editor && <AdminV2Modal open busy={commandState.status === "loading"} onClose={() => setEditor(null)} className="admin-v2-command-dialog" labelledBy="admin-advertise-editor-title"><div className="admin-v2-command-heading"><h2 id="admin-advertise-editor-title">{editor.mode === "create" ? "Create campaign" : "Edit campaign"}</h2><button className="admin-v2-text-button" type="button" onClick={() => setEditor(null)} disabled={commandState.status === "loading"}>Close</button></div><p className="admin-v2-freshness">Enter absolute timestamps in your local browser; the command sends UTC and the server validates the range and version.</p><div className="admin-v2-form-grid"><label className="admin-v2-search-label"><span>Title</span><input data-initial-focus className="admin-v2-search" maxLength="200" required value={editor.form.Title} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, Title: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Description</span><textarea className="admin-v2-search" rows="3" maxLength="2000" required value={editor.form.Description} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, Description: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Image URL (HTTPS)</span><input className="admin-v2-search" type="url" required value={editor.form.ImageUrl} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, ImageUrl: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Redirect URL (HTTPS)</span><input className="admin-v2-search" type="url" required value={editor.form.RedirectUrl} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, RedirectUrl: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Starts</span><input className="admin-v2-search" type="datetime-local" required value={editor.form.StartDate} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, StartDate: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Ends</span><input className="admin-v2-search" type="datetime-local" required value={editor.form.EndDate} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, EndDate: event.target.value } }))} /></label>{editor.mode === "update" && <label className="admin-v2-search-label"><span>Reason</span><textarea className="admin-v2-search" rows="2" maxLength="500" required value={editor.form.Reason} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, Reason: event.target.value } }))} /></label>}<div className="admin-v2-dialog-actions"><button className="admin-v2-text-button" type="button" onClick={() => setEditor(null)} disabled={commandState.status === "loading"}>Cancel</button><button className="admin-v2-primary-button" type="button" onClick={submitEditor} disabled={commandState.status === "loading" || !editor.form.Title.trim() || !editor.form.Description.trim() || !editor.form.ImageUrl.trim() || !editor.form.RedirectUrl.trim() || !editor.form.StartDate || !editor.form.EndDate || (editor.mode === "update" && !editor.form.Reason.trim())}>{commandState.status === "loading" ? "Saving…" : "Confirm campaign"}</button></div></div></AdminV2Modal>}
+    {editor && <AdminV2Modal open busy={commandState.status === "loading" || uploadState.status === "uploading"} onClose={closeEditor} className="admin-v2-command-dialog" labelledBy="admin-advertise-editor-title"><div className="admin-v2-command-heading"><h2 id="admin-advertise-editor-title">{editor.mode === "create" ? "Create campaign" : "Edit campaign"}</h2><button className="admin-v2-text-button" type="button" onClick={closeEditor} disabled={commandState.status === "loading" || uploadState.status === "uploading"}>Close</button></div><p className="admin-v2-freshness">Upload a full-slide banner image from your computer (or paste an HTTPS URL) and configure its redirect link and schedule.</p><div className="admin-v2-form-grid">
+      <div className="admin-v2-image-field">
+        <span className="admin-v2-image-field-label">{locale === "en" ? "Campaign Image (Upload from computer or HTTPS URL)" : "Ảnh quảng cáo (Tải lên từ máy tính hoặc nhập URL HTTPS)"}</span>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void handleImageFileSelect(file);
+          }}
+        />
+        <div
+          className="admin-v2-image-dropzone"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault();
+            const file = event.dataTransfer?.files?.[0];
+            if (file) void handleImageFileSelect(file);
+          }}
+        >
+          {editor.form.ImageUrl.trim().startsWith("https://") ? (
+            <div className="admin-v2-image-preview-wrap">
+              <img src={editor.form.ImageUrl.trim()} alt={editor.form.Title || "Campaign preview"} className="admin-v2-image-preview" />
+              <div className="admin-v2-image-actions">
+                <button
+                  type="button"
+                  className="admin-v2-text-button"
+                  disabled={uploadState.status === "uploading" || commandState.status === "loading"}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload size={15} aria-hidden="true" />
+                  <span>{locale === "en" ? "Replace from computer" : "Đổi ảnh từ máy tính"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="admin-v2-text-button admin-v2-text-button-danger"
+                  disabled={uploadState.status === "uploading" || commandState.status === "loading"}
+                  onClick={() => {
+                    setUploadState({ status: "idle", message: "" });
+                    setEditor((value) => (value ? { ...value, form: { ...value.form, ImageUrl: "" } } : value));
+                  }}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  <span>{locale === "en" ? "Remove" : "Xóa ảnh"}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="admin-v2-image-picker-trigger"
+              disabled={uploadState.status === "uploading" || commandState.status === "loading"}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadState.status === "uploading" ? <LoaderCircle size={22} className="admin-v2-spin" aria-hidden="true" /> : <ImagePlus size={22} aria-hidden="true" />}
+              <strong>{locale === "en" ? "Click to choose image from computer" : "Nhấn để chọn ảnh từ máy tính"}</strong>
+              <span>{locale === "en" ? "or drag & drop PNG, JPG, WEBP, GIF (max 5 MB)" : "hoặc kéo thả tệp PNG, JPG, WEBP, GIF (tối đa 5 MB)"}</span>
+            </button>
+          )}
+        </div>
+        {uploadState.message && (
+          <p className="admin-v2-image-status" data-status={uploadState.status} role={uploadState.status === "error" ? "alert" : undefined}>
+            {uploadState.message}
+          </p>
+        )}
+        <input
+          className="admin-v2-search"
+          type="url"
+          placeholder="https://res.cloudinary.com/... (auto-filled after upload or paste HTTPS URL)"
+          required
+          value={editor.form.ImageUrl}
+          onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, ImageUrl: event.target.value } }))}
+        />
+      </div>
+      <label className="admin-v2-search-label"><span>{locale === "en" ? "Display Language" : "Ngôn ngữ hiển thị"}</span><select className="admin-v2-search" value={editor.form.Locale || "vi-VN"} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, Locale: event.target.value } }))}><option value="vi-VN">Tiếng Việt</option><option value="en-US">English</option><option value="all">{locale === "en" ? "All languages" : "Tất cả ngôn ngữ"}</option></select></label>
+      <label className="admin-v2-search-label"><span>Redirect URL (HTTPS or app://route)</span><input className="admin-v2-search" type="text" placeholder="https://... or app://camera, app://group-fund, app://premium" required value={editor.form.RedirectUrl} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, RedirectUrl: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Starts</span><input className="admin-v2-search" type="datetime-local" required value={editor.form.StartDate} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, StartDate: event.target.value } }))} /></label><label className="admin-v2-search-label"><span>Ends</span><input className="admin-v2-search" type="datetime-local" required value={editor.form.EndDate} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, EndDate: event.target.value } }))} /></label>{editor.mode === "update" && <label className="admin-v2-search-label"><span>Reason</span><textarea className="admin-v2-search" rows="2" maxLength="500" required value={editor.form.Reason} onChange={(event) => setEditor((value) => ({ ...value, form: { ...value.form, Reason: event.target.value } }))} /></label>}<div className="admin-v2-dialog-actions"><button className="admin-v2-text-button" type="button" onClick={closeEditor} disabled={commandState.status === "loading" || uploadState.status === "uploading"}>Cancel</button><button className="admin-v2-primary-button" type="button" onClick={submitEditor} disabled={commandState.status === "loading" || uploadState.status === "uploading" || !editor.form.ImageUrl.trim() || !editor.form.RedirectUrl.trim() || !editor.form.StartDate || !editor.form.EndDate || (editor.mode === "update" && !editor.form.Reason.trim())}>{commandState.status === "loading" ? "Saving…" : "Confirm campaign"}</button></div></div></AdminV2Modal>}
     {pendingDelete && <AdminV2DangerConfirmation open busy={commandState.status === "loading"} title="Delete campaign" description={<><p>This soft-deletes <strong>{pendingDelete.advert.title || pendingDelete.advert.id}</strong> using the current campaign version.</p><label className="admin-v2-search-label"><span>Reason</span><textarea className="admin-v2-search" rows="3" maxLength="500" required value={pendingDelete.reason} onChange={(event) => setPendingDelete((value) => ({ ...value, reason: event.target.value }))} /></label></>} confirmLabel="Delete campaign" onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />}
   </div>;
 }

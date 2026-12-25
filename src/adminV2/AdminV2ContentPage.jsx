@@ -17,7 +17,6 @@ import { collectAdminBlogSource } from "./adminBlogContent";
 import { useAdminLocale } from "./AdminV2LocaleContext";
 
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
 const emptyBlogForm = () => ({
   Title: "",
@@ -45,7 +44,8 @@ const capabilityAllows = (projection, action) => projection?.status === "success
     && module.actions?.includes(action));
 
 export default function AdminV2ContentPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilities = useAdminV2Capabilities();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = useMemo(() => ({

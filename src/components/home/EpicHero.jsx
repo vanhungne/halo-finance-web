@@ -10,7 +10,7 @@ import { useLanguage } from "../../contexts/LanguageContext";
 
 export default function EpicHero({ onOpenQr }) {
   const reduceMotion = useReducedMotion();
-  const { strings } = useLanguage();
+  const { strings, isEnglish } = useLanguage();
   const hero = strings?.hero || {};
 
   return (
@@ -102,7 +102,7 @@ export default function EpicHero({ onOpenQr }) {
           <div className="relative z-10 w-full flex items-center justify-center">
             <img
               src={images.mockupPersonal}
-              alt="Giao diện Trang chủ Quản lý tài chính Trợ Lý Tài Chính"
+              alt={isEnglish ? "Trợ Lý Tài Chính personal finance home dashboard" : "Giao diện Trang chủ Quản lý tài chính Trợ Lý Tài Chính"}
               className="w-auto h-auto max-h-[380px] sm:max-h-[440px] md:max-h-[480px] lg:max-h-[min(560px,calc(100dvh-170px))] xl:max-h-[min(620px,calc(100dvh-160px))] max-w-[340px] sm:max-w-[400px] md:max-w-[460px] lg:max-w-[500px] xl:max-w-[560px] object-contain block drop-shadow-[0_20px_50px_rgba(15,23,42,0.18)] transition-transform duration-300 hover:scale-[1.02]"
               loading="eager"
             />

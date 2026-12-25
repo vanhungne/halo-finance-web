@@ -61,6 +61,40 @@ import {
   GROQ_CHAT_MODELS,
 } from "../../services/aiManagementService";
 
+export function formatAiReceiptAmount(amount, currency = "VND") {
+  const code = String(currency || "VND").trim().toUpperCase() || "VND";
+  const numeric = Number(amount ?? 0);
+  const safeAmount = Number.isFinite(numeric) ? numeric : 0;
+
+  if (code === "VND") {
+    return `${Math.round(safeAmount).toLocaleString("vi-VN")} đ`;
+  }
+  if (code === "USD") {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(safeAmount);
+  }
+  if (code === "JPY" || code === "KRW") {
+    return `${Math.round(safeAmount).toLocaleString("en-US")} ${code}`;
+  }
+  if (/^[A-Z]{3}$/.test(code)) {
+    try {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: code,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(safeAmount);
+    } catch {
+      return `${safeAmount.toFixed(2)} ${code}`;
+    }
+  }
+  return `${safeAmount.toFixed(2)} ${code}`;
+}
+
 export default function AiManagementPage() {
   const [activeTab, setActiveTab] = useState("annotation"); // annotation | dataset | playground | config
   const [config, setConfig] = useState(DEFAULT_AI_CONFIG);
@@ -218,11 +252,20 @@ export default function AiManagementPage() {
 
   const handleOpenReview = (sample) => {
     setSelectedSample(sample);
-    setEditFormData(
-      sample.groundTruth
-        ? JSON.parse(JSON.stringify(sample.groundTruth))
-        : JSON.parse(JSON.stringify(sample.aiResult))
-    );
+    const baseData = sample.groundTruth
+      ? JSON.parse(JSON.stringify(sample.groundTruth))
+      : JSON.parse(JSON.stringify(sample.aiResult || {}));
+    const resolvedCurrency = String(
+      baseData.currency ||
+      baseData.currencyCode ||
+      sample.aiResult?.currency ||
+      sample.aiResult?.currencyCode ||
+      "VND"
+    ).trim().toUpperCase() || "VND";
+    setEditFormData({
+      ...baseData,
+      currency: resolvedCurrency,
+    });
     setIsReviewOpen(true);
   };
 
@@ -584,7 +627,30 @@ export default function AiManagementPage() {
                       {sample.groundTruth?.merchant || sample.aiResult?.merchant || "—"}
                     </TableCell>
                     <TableCell className="font-semibold text-sm text-emerald-600 dark:text-emerald-400">
-                      {(sample.groundTruth?.totalAmount || sample.aiResult?.totalAmount || 0).toLocaleString("vi-VN")} đ
+                      {(() => {
+                        const sampleCurrency = String(
+                          sample.groundTruth?.currency ||
+                          sample.groundTruth?.currencyCode ||
+                          sample.aiResult?.currency ||
+                          sample.aiResult?.currencyCode ||
+                          "VND"
+                        ).trim().toUpperCase() || "VND";
+                        const sampleAmount = sample.groundTruth?.totalAmount ?? sample.aiResult?.totalAmount ?? 0;
+                        return (
+                          <div className="inline-flex items-center gap-1.5">
+                            <span>{formatAiReceiptAmount(sampleAmount, sampleCurrency)}</span>
+                            <span
+                              className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded border ${
+                                sampleCurrency === "USD"
+                                  ? "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800"
+                                  : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                              }`}
+                            >
+                              {sampleCurrency}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>
                       <span className="inline-block px-2 py-0.5 text-xs rounded-md bg-slate-100 dark:bg-slate-800 font-medium">
@@ -986,7 +1052,22 @@ export default function AiManagementPage() {
                       <div>
                         <span className="text-slate-400 block text-[11px]">Tổng số tiền:</span>
                         <span className="font-bold text-emerald-600 dark:text-emerald-400 text-base">
-                          {Number((testResult.parsed || testResult.data)?.totalAmount ?? (testResult.parsed || testResult.data)?.amount ?? 0).toLocaleString("vi-VN")} đ
+                          {(() => {
+                            const extracted = testResult.parsed || testResult.data;
+                            const extractedCurrency = String(
+                              extracted?.currencyCode ||
+                              extracted?.currency ||
+                              extracted?.money?.currencyCode ||
+                              testResult.analysis?.money?.currencyCode ||
+                              "VND"
+                            ).trim().toUpperCase() || "VND";
+                            const extractedTotal =
+                              extracted?.totalAmount ??
+                              extracted?.amount ??
+                              extracted?.money?.totalAmount ??
+                              0;
+                            return `${formatAiReceiptAmount(extractedTotal, extractedCurrency)} (${extractedCurrency})`;
+                          })()}
                         </span>
                       </div>
                       <div>
@@ -1362,17 +1443,39 @@ export default function AiManagementPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div className="space-y-1">
-                    <label className="text-xs text-slate-500 font-medium">Tổng tiền (VND):</label>
+                    <label className="text-xs text-slate-500 font-medium">
+                      Tổng tiền ({editFormData.currency || "VND"}):
+                    </label>
                     <Input
                       type="number"
+                      step={(editFormData.currency || "VND") === "VND" ? "1" : "0.01"}
                       className="text-xs font-bold text-emerald-600"
-                      value={editFormData.totalAmount || 0}
+                      value={editFormData.totalAmount ?? 0}
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, totalAmount: Number(e.target.value) })
                       }
                     />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-500 font-medium">Đơn vị tiền tệ:</label>
+                    <select
+                      className="w-full h-9 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
+                      value={editFormData.currency || "VND"}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, currency: e.target.value })
+                      }
+                    >
+                      <option value="VND">VND (₫)</option>
+                      <option value="USD">USD ($)</option>
+                      {editFormData.currency &&
+                        editFormData.currency !== "VND" &&
+                        editFormData.currency !== "USD" && (
+                          <option value={editFormData.currency}>{editFormData.currency}</option>
+                        )}
+                    </select>
                   </div>
 
                   <div className="space-y-1">

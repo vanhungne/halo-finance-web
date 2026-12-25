@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LockKeyhole, ShieldCheck, TimerReset } from "lucide-react";
 import { getAdminPlatformSecurityApi } from "../services/admin";
@@ -7,10 +8,9 @@ import { useAdminV2Capabilities } from "./AdminV2CapabilitiesContext";
 import { adminQueryKey } from "./adminQueryClient";
 import { useAdminLocale } from "./AdminV2LocaleContext";
 
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
-
 export default function AdminV2PlatformPage() {
-  const { t } = useAdminLocale();
+  const { locale, t } = useAdminLocale();
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-US" : "vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }), [locale]);
   const capabilities = useAdminV2Capabilities();
   const actorId = capabilities?.data?.actorUserId;
   const enabled = capabilities?.status === "success" && capabilities.data?.modules?.some((module) => module.key === "admin.platform.read" && module.availability === "V2_READ");
