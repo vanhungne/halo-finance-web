@@ -34,6 +34,7 @@ export function AuthProvider({ children }) {
         loading,
         login: authSession.login,
         verifyTwoFactor: authSession.verifyTwoFactor,
+        acceptOAuthCode: authSession.acceptOAuthCode,
         acceptOAuthPair: authSession.acceptOAuthPair,
         logout: (callApi = true) => authSession.logout(callApi, session.contextId),
         refreshAccessToken: () => authSession.refresh(session),

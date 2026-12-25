@@ -85,7 +85,7 @@ export const INITIAL_RECEIPT_SAMPLES = [
     id: "rcpt-001",
     imageUrl: "https://images.unsplash.com/photo-1554415707-9e4466bfe0b0?w=600&auto=format&fit=crop&q=80",
     createdAt: "2026-10-10T08:30:00Z",
-    userEmail: "hungse17003@gmail.com",
+    userEmail: "reviewer1@example.com",
     status: "verified",
     source: "CAMERA",
     aiResult: {
@@ -95,7 +95,7 @@ export const INITIAL_RECEIPT_SAMPLES = [
       transactionDate: "2026-10-10",
       category: "Ăn uống",
       confidence: 0.98,
-      paymentMethod: "Momo",
+      paymentMethod: "Chuyển khoản",
       items: [
         { name: "Phin Sữa Đá Cỡ Lớn", quantity: 2, unitPrice: 45000, total: 90000 },
         { name: "Bánh Mì Que Gà Phô Mai", quantity: 1, unitPrice: 25000, total: 25000 },
@@ -108,7 +108,7 @@ export const INITIAL_RECEIPT_SAMPLES = [
       transactionDate: "2026-10-10",
       category: "Ăn uống",
       confidence: 1.0,
-      paymentMethod: "Momo",
+      paymentMethod: "Chuyển khoản",
       items: [
         { name: "Phin Sữa Đá Cỡ Lớn", quantity: 2, unitPrice: 45000, total: 90000 },
         { name: "Bánh Mì Que Gà Phô Mai", quantity: 1, unitPrice: 25000, total: 25000 },
@@ -120,7 +120,7 @@ export const INITIAL_RECEIPT_SAMPLES = [
     id: "rcpt-002",
     imageUrl: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=600&auto=format&fit=crop&q=80",
     createdAt: "2026-10-09T19:15:00Z",
-    userEmail: "vietdung.dev@gmail.com",
+    userEmail: "reviewer2@example.com",
     status: "pending",
     source: "CAMERA",
     aiResult: {

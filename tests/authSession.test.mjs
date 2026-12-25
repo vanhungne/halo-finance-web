@@ -6,6 +6,7 @@ import { createSessionCoordinator } from "../src/services/auth/sessionCoordinato
 import { SESSION_STORAGE_KEY } from "../src/services/auth/sessionState.js";
 import { installSessionInterceptors } from "../src/services/auth/sessionInterceptors.js";
 import { authSessionMessage } from "../src/services/auth/sessionMessages.js";
+import { base64Url, createPkcePair, oauthLoginUrl, pkceChallenge, readOAuthReturn, savePendingVerifier, takePendingVerifier } from "../src/services/auth/oauthPkce.js";
 
 const now = () => 1_792_123_200_000;
 let serial = 0;
@@ -322,4 +323,84 @@ test("acceptOAuthPair rejects non-Admin OAuth accounts without persisting creden
   assert.equal(refreshCalls, 0);
   assert.equal(session.getSnapshot().auth, null);
   assert.equal(JSON.parse(storage.getItem(SESSION_STORAGE_KEY)).accessToken, undefined);
+});
+
+const CODE = "Ab_-0123456789abcdefghijABCDEFGHIJ012345678";
+const VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+const refused = (status, errorCode) => Object.assign(new Error("Synthetic refusal"), { response: { status, data: { errorCode } } });
+
+test("acceptOAuthCode redeems the one-time code once with its verifier and establishes Admin authority", async () => {
+  const issued = pair("admin-google", "epoch-g2", "Admin");
+  const calls = [];
+  const { session, storage } = harness(async ({ kind, data }) => { calls.push({ kind, data }); return issued; });
+  const auth = await session.acceptOAuthCode({ code: CODE, codeVerifier: VERIFIER });
+  assert.deepEqual(calls, [{ kind: "oauth-exchange", data: { code: CODE, codeVerifier: VERIFIER } }]);
+  assert.equal(auth.userId, "admin-google");
+  assert.equal(JSON.parse(storage.getItem(SESSION_STORAGE_KEY)).refreshToken, issued.refreshToken);
+});
+
+test("acceptOAuthCode refuses malformed input without a request and maps the server refusals", async () => {
+  let calls = 0;
+  const { session } = harness(async () => { calls++; return pair(); });
+  for (const input of [{}, { code: "short", codeVerifier: VERIFIER }, { code: CODE, codeVerifier: "short" }, { code: CODE + "!", codeVerifier: VERIFIER }])
+    assert.equal((await observe(session.acceptOAuthCode(input))).error.code, "AUTH_OAUTH_CODE_INVALID");
+  assert.equal(calls, 0);
+  for (const [error, code] of [[refused(400, "OAUTH_CODE_INVALID"), "AUTH_OAUTH_CODE_INVALID"], [refused(401, "AUTH_TWO_FACTOR_LOGIN_REQUIRED"), "AUTH_OAUTH_TWO_FACTOR"],
+    [refused(403), "AUTH_ACCOUNT_UNAVAILABLE"]]) {
+    const { session: refusing, storage } = harness(async () => { throw error; });
+    assert.equal((await observe(refusing.acceptOAuthCode({ code: CODE, codeVerifier: VERIFIER }))).error.code, code);
+    assert.equal(JSON.parse(storage.getItem(SESSION_STORAGE_KEY)).accessToken, undefined);
+    assert.notEqual(authSessionMessage(code, "vi"), authSessionMessage("AUTH_EXCHANGE_UNCERTAIN", "vi"), code + " has its own message");
+  }
+  const { session: member, storage } = harness(async () => pair("member-google", "epoch-m2", "Member"));
+  assert.equal((await observe(member.acceptOAuthCode({ code: CODE, codeVerifier: VERIFIER }))).error.code, "AUTH_ADMIN_REQUIRED");
+  assert.equal(JSON.parse(storage.getItem(SESSION_STORAGE_KEY)).accessToken, undefined);
+});
+
+test("PKCE helpers: the RFC 7636 pair, a fresh S256 pair, a once-only verifier and a return read without tokens", async () => {
+  assert.equal(await pkceChallenge(VERIFIER), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  assert.equal(base64Url(new Uint8Array([251, 255, 191])), "-_-_");
+  const { verifier, challenge } = await createPkcePair();
+  assert.match(verifier, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(challenge, await pkceChallenge(verifier));
+  const storage = memory();
+  savePendingVerifier(storage, verifier, 1_000);
+  assert.equal(takePendingVerifier(storage, 2_000), verifier);
+  assert.equal(takePendingVerifier(storage, 2_000), null, "read once");
+  savePendingVerifier(storage, verifier, 1_000);
+  assert.equal(takePendingVerifier(storage, 1_000 + 10 * 60 * 1000), null, "expired after 10 minutes");
+  assert.deepEqual(readOAuthReturn(`?code=${CODE}`), { code: CODE, error: null, present: true });
+  assert.deepEqual(readOAuthReturn("?accessToken=a.b.c&refreshToken=r"), { code: null, error: null, present: true });
+  assert.deepEqual(readOAuthReturn("?error=Google%20authentication%20failed"), { code: null, error: "Google authentication failed", present: true });
+  assert.deepEqual(readOAuthReturn("?next=/admin"), { code: null, error: null, present: false });
+  const url = new URL(oauthLoginUrl({ returnUrl: "https://web.example.invalid/login", challenge }), "https://web.example.invalid");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { provider: "Google", returnUrl: "https://web.example.invalid/login", codeChallenge: challenge, codeChallengeMethod: "S256" });
+});
+
+// 2026-12-22: bank linking, Gmail scanning, PayOS and MoMo were removed; plans are paid by SePay bank transfer only.
+// The public site and the admin shell must not advertise or fake what the product no longer does.
+test("public pages and the admin shell do not claim bank sync, Gmail scanning or removed payment gateways", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const root = new URL("../src/", import.meta.url);
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const next = new URL(entry.name + (entry.isDirectory() ? "/" : ""), dir);
+      if (entry.isDirectory()) walk(next);
+      else if (/\.(jsx?|mjs)$/.test(entry.name)) files.push(next);
+    }
+  };
+  walk(root);
+  const banned = [/SePay Webhook/i, /Đã kết nối SePay/i, /Quét Email/i, /liên kết Gmail|kết nối Gmail/i, /\bPayOS\b/i, /Open Banking/i, /NAPAS 24\/7 SePay/i];
+  const offenders = [];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    for (const pattern of banned) if (pattern.test(text)) offenders.push(`${file.pathname.split("/src/")[1]} ~ ${pattern}`);
+    for (const address of text.match(/[A-Za-z0-9._%+-]+@gmail\.com/g) ?? []) {
+      if (address !== "hotro.trolytaichinh@gmail.com") offenders.push(`${file.pathname.split("/src/")[1]} ~ personal address`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+  const privacy = readFileSync(new URL("pages/public/PrivacyPolicyPage.jsx", root), "utf8");
+  assert.match(privacy, /SePay \(thông báo giao dịch chuyển khoản khi mua gói\)/, "the payment notifier is disclosed");
 });

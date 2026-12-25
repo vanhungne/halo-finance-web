@@ -14,6 +14,9 @@ const messages = {
     AUTH_COORDINATION_UNAVAILABLE: "Đăng nhập cần HTTPS và trình duyệt hỗ trợ Web Locks. Hãy cập nhật trình duyệt rồi tải lại trang.",
     AUTH_LOGOUT_UNCONFIRMED: "Đã thoát trên trình duyệt này nhưng chưa xác nhận được việc thu hồi phiên trên máy chủ.",
     AUTH_EXCHANGE_UNCERTAIN: "Chưa xác nhận được đăng nhập. Vui lòng thử lại bằng một lần đăng nhập mới.",
+    AUTH_OAUTH_CODE_INVALID: "Mã đăng nhập Google không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.",
+    AUTH_OAUTH_TWO_FACTOR: "Tài khoản này bật xác thực hai bước: hãy đăng nhập bằng email, mật khẩu và mã xác thực.",
+    AUTH_OAUTH_UNAVAILABLE: "Không bắt đầu được đăng nhập Google: trình duyệt cần HTTPS và cho phép lưu phiên của tab. Hãy cập nhật trình duyệt rồi tải lại trang.",
   },
   en: {
     AUTH_CREDENTIALS_REJECTED: "The email or password is incorrect.",
@@ -30,6 +33,9 @@ const messages = {
     AUTH_COORDINATION_UNAVAILABLE: "Sign-in requires HTTPS and a browser with Web Locks support. Update your browser and reload the page.",
     AUTH_LOGOUT_UNCONFIRMED: "You signed out in this browser, but server-side session revocation could not be confirmed.",
     AUTH_EXCHANGE_UNCERTAIN: "Sign-in could not be confirmed. Please start a new sign-in attempt.",
+    AUTH_OAUTH_CODE_INVALID: "The Google sign-in code is invalid or expired. Please sign in again.",
+    AUTH_OAUTH_TWO_FACTOR: "This account uses two-factor authentication: sign in with email, password and the code.",
+    AUTH_OAUTH_UNAVAILABLE: "Google sign-in could not start: the browser needs HTTPS and tab session storage. Update your browser and reload the page.",
   },
 };
 export const authSessionMessage = (code, locale = "vi") => {

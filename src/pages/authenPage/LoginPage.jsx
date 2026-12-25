@@ -19,6 +19,7 @@ import LanguageSwitcher from "../../components/common/LanguageSwitcher";
 import { AuthContext } from "../../contexts/AuthSessionContext.js";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import { authSessionMessage } from "../../services/auth/sessionMessages";
+import { createPkcePair, oauthLoginUrl, readOAuthReturn, savePendingVerifier, takePendingVerifier } from "../../services/auth/oauthPkce";
 import "../../styles/landingTheme.css";
 
 const Motion = motion;
@@ -40,7 +41,7 @@ function LoginPage() {
   const [errorCode, setErrorCode] = useState("");
   const [twoFactor, setTwoFactor] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const { auth, login, verifyTwoFactor, acceptOAuthPair, sessionError } = useContext(AuthContext);
+  const { auth, login, verifyTwoFactor, acceptOAuthCode, sessionError } = useContext(AuthContext);
   const { lang, isEnglish } = useLanguage();
   const activeErrorCode = errorCode || sessionError || "";
   const visibleError = activeErrorCode ? authSessionMessage(activeErrorCode, lang) : "";
@@ -77,30 +78,32 @@ function LoginPage() {
     }
   };
 
+  // The Google return carries a one-time code; only this tab's PKCE verifier can redeem it. Tokens in the address are never accepted.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get("accessToken");
-    const refreshToken = params.get("refreshToken");
-    const oauthError = params.get("error");
-    if (accessToken || refreshToken || oauthError) {
+    const { code, error: oauthError, present } = readOAuthReturn(window.location.search);
+    if (present) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     if (oauthError) {
       setErrorCode("AUTH_ACCOUNT_UNAVAILABLE");
       return;
     }
-    if (accessToken && refreshToken && typeof acceptOAuthPair === "function") {
-      setLoading(true);
-      setErrorCode("");
-      void acceptOAuthPair({ accessToken, refreshToken })
-        .catch((err) => {
-          setErrorCode(err?.code || "AUTH_EXCHANGE_UNCERTAIN");
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+    if (!code || typeof acceptOAuthCode !== "function") return;
+    const codeVerifier = takePendingVerifier(window.sessionStorage);
+    if (!codeVerifier) {
+      setErrorCode("AUTH_EXCHANGE_UNCERTAIN");
+      return;
     }
-  }, [acceptOAuthPair]);
+    setLoading(true);
+    setErrorCode("");
+    void acceptOAuthCode({ code, codeVerifier })
+      .catch((err) => {
+        setErrorCode(err?.code || "AUTH_EXCHANGE_UNCERTAIN");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [acceptOAuthCode]);
 
   useEffect(() => {
     const roles = auth?.roleName;
@@ -431,13 +434,17 @@ function LoginPage() {
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => {
+                onClick={async () => {
                   setLoading(true);
                   setErrorCode("");
-                  const returnUrl = `${window.location.origin}/login`;
-                  window.location.assign(
-                    `/api/auth/oauth-login?provider=Google&returnUrl=${encodeURIComponent(returnUrl)}`,
-                  );
+                  try {
+                    const { verifier, challenge } = await createPkcePair();
+                    savePendingVerifier(window.sessionStorage, verifier);
+                    window.location.assign(oauthLoginUrl({ returnUrl: `${window.location.origin}/login`, challenge }));
+                  } catch {
+                    setLoading(false);
+                    setErrorCode("AUTH_OAUTH_UNAVAILABLE");
+                  }
                 }}
                 className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-sm sm:text-base font-semibold text-slate-800 transition hover:border-[#0065C9]/45 hover:bg-[#F8FAFC] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >

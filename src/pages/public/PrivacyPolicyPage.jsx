@@ -29,8 +29,8 @@ export default function PrivacyPolicyPage() {
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-slate-500 font-normal leading-relaxed">
             {isEnglish
-              ? "Last updated: November 2026 | Compliant with Vietnam Decree 13/2023/ND-CP, Apple App Store & Google Play Data Safety"
-              : "Cập nhật lần cuối: Tháng 11/2026 | Tuân thủ Nghị định 13/2023/NĐ-CP, Apple App Store & Google Play Data Safety"}
+              ? "Last updated: December 2026 | Compliant with Vietnam Decree 13/2023/ND-CP, Apple App Store & Google Play Data Safety"
+              : "Cập nhật lần cuối: Tháng 12/2026 | Tuân thủ Nghị định 13/2023/NĐ-CP, Apple App Store & Google Play Data Safety"}
           </p>
         </div>
 
@@ -113,11 +113,11 @@ export default function PrivacyPolicyPage() {
                 <p className="text-slate-600 mt-1.5 leading-relaxed">
                   {isEnglish ? (
                     <>
-                      <strong>Collection &amp; scope:</strong> Recorded and transmitted only after you explicitly grant AI data-processing consent in the app and initiate an action: chat messages sent to the AI Assistant (along with your personal category names for matching), voice recordings when you hold the microphone or pick an audio file, receipt photos captured or selected for OCR scanning, or transaction emails if you voluntarily connect Gmail. <strong>Purpose:</strong> Natural-language parsing, speech-to-text transcription, and automatic extraction of amounts, dates, and categories into draft transactions for your review.
+                      <strong>Collection &amp; scope:</strong> Recorded and transmitted only after you explicitly grant AI data-processing consent in the app and initiate an action: chat messages sent to the AI Assistant (along with your personal category names for matching), voice recordings when you hold the microphone or pick an audio file, and receipt photos captured or selected for OCR scanning. <strong>Purpose:</strong> Natural-language parsing, speech-to-text transcription, and automatic extraction of amounts, dates, and categories into draft transactions for your review.
                     </>
                   ) : (
                     <>
-                      <strong>Cách thu thập &amp; dữ liệu:</strong> Chỉ được ghi nhận và truyền tải sau khi bạn bấm đồng ý cho phép chia sẻ dữ liệu AI trong ứng dụng và chủ động thực hiện thao tác: nội dung tin nhắn bạn gửi trong Trợ lý AI (kèm danh sách tên danh mục thu chi cá nhân để đối chiếu), đoạn ghi âm giọng nói khi bạn bấm giữ micro/chọn tệp âm thanh, ảnh hóa đơn khi bạn chụp hoặc chọn từ thư viện để quét OCR, hoặc nội dung email giao dịch nếu bạn tự nguyện kết nối Gmail. <strong>Mục đích sử dụng:</strong> Phân tích ngôn ngữ tự nhiên, chuyển giọng nói thành văn bản và trích xuất tự động số tiền, ngày, danh mục để tạo bản nháp giao dịch cho bạn xác nhận.
+                      <strong>Cách thu thập &amp; dữ liệu:</strong> Chỉ được ghi nhận và truyền tải sau khi bạn bấm đồng ý cho phép chia sẻ dữ liệu AI trong ứng dụng và chủ động thực hiện thao tác: nội dung tin nhắn bạn gửi trong Trợ lý AI (kèm danh sách tên danh mục thu chi cá nhân để đối chiếu), đoạn ghi âm giọng nói khi bạn bấm giữ micro/chọn tệp âm thanh, ảnh hóa đơn khi bạn chụp hoặc chọn từ thư viện để quét OCR. <strong>Mục đích sử dụng:</strong> Phân tích ngôn ngữ tự nhiên, chuyển giọng nói thành văn bản và trích xuất tự động số tiền, ngày, danh mục để tạo bản nháp giao dịch cho bạn xác nhận.
                     </>
                   )}
                 </p>
@@ -190,11 +190,11 @@ export default function PrivacyPolicyPage() {
                 <p className="text-slate-600 mt-1 leading-relaxed">
                   {isEnglish ? (
                     <>
-                      <strong>Data sent:</strong> Text messages sent to the AI Assistant with your category names, voice audio clips (when using microphone input), receipt images uploaded for OCR, and receipt email text if you link Gmail. <strong>Purpose:</strong> Financial context parsing, speech recognition, and receipt line-item extraction into draft transactions.
+                      <strong>Data sent:</strong> Text messages sent to the AI Assistant with your category names, voice audio clips (when using microphone input), and receipt images uploaded for OCR. <strong>Purpose:</strong> Financial context parsing, speech recognition, and receipt line-item extraction into draft transactions.
                     </>
                   ) : (
                     <>
-                      <strong>Dữ liệu được gửi:</strong> Nội dung văn bản bạn nhắn cho Trợ lý AI kèm tên danh mục thu chi của bạn, đoạn âm thanh giọng nói (khi bạn dùng micro), ảnh hóa đơn bạn tải lên quét OCR và thông tin email hóa đơn nếu bạn tự liên kết Gmail. <strong>Mục đích:</strong> Phân tích ngữ cảnh tài chính, nhận diện giọng nói và bóc tách hóa đơn thành bản nháp giao dịch.
+                      <strong>Dữ liệu được gửi:</strong> Nội dung văn bản bạn nhắn cho Trợ lý AI kèm tên danh mục thu chi của bạn, đoạn âm thanh giọng nói (khi bạn dùng micro), ảnh hóa đơn bạn tải lên quét OCR. <strong>Mục đích:</strong> Phân tích ngữ cảnh tài chính, nhận diện giọng nói và bóc tách hóa đơn thành bản nháp giao dịch.
                     </>
                   )}
                 </p>
@@ -231,6 +231,24 @@ export default function PrivacyPolicyPage() {
                   ) : (
                     <>
                       <strong>Dữ liệu được gửi:</strong> Mã xác thực đăng nhập (khi bạn chọn Sign in with Apple / Google) hoặc tệp ảnh hóa đơn/nhóm đã mã hóa bảo vệ do bạn chủ động lưu trữ theo giao dịch.
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50/80 p-4 border border-slate-100">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  {isEnglish
+                    ? "• SePay (Bank Transfer Notification for Plan Purchases)"
+                    : "• SePay (thông báo giao dịch chuyển khoản khi mua gói)"}
+                </h3>
+                <p className="text-slate-600 mt-1 leading-relaxed">
+                  {isEnglish ? (
+                    <>
+                      <strong>Data received:</strong> When you purchase a plan via bank transfer, SePay notifies us of incoming transfers to Trợ Lý Tài Chính&apos;s receiving account (amount, timestamp, reference code, and transfer memo containing the order code). <strong>Purpose:</strong> Matching the exact order to activate your subscription. The app never connects to, reads, or stores your banking credentials or other personal bank transactions.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Dữ liệu nhận về:</strong> Khi bạn mua gói bằng chuyển khoản, SePay báo cho chúng tôi giao dịch đến tài khoản nhận tiền của Trợ Lý Tài Chính: số tiền, thời gian, mã tham chiếu và nội dung chuyển khoản (chứa mã đơn). <strong>Mục đích:</strong> Đối chiếu đúng đơn để kích hoạt gói. Ứng dụng không kết nối, không đọc và không lưu thông tin đăng nhập hay giao dịch khác trong tài khoản ngân hàng của bạn.
                     </>
                   )}
                 </p>

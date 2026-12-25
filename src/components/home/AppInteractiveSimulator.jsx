@@ -16,7 +16,6 @@ import {
   Bell,
   Smartphone,
   Check,
-  Zap,
   Mic,
   HeartHandshake,
   Mail,
@@ -79,22 +78,6 @@ const SIMULATOR_SCREENS = [
       "Nhắc hẹn thanh toán qua thông báo điện thoại",
     ],
     screenType: "debt",
-  },
-  {
-    id: "bank-sync",
-    tabTitle: "Đồng Bộ Ngân Hàng",
-    tabSubtitle: "SePay & Quét Email",
-    icon: Building2,
-    badge: "Tự động hóa",
-    tagline: "Biến động số dư tài khoản tự động được ghi nhận mà không cần nhập tay",
-    description:
-      "Kết nối an toàn với SePay Webhook và quét email thông báo giao dịch ngân hàng (Vietcombank, MB, Techcombank...). Mỗi khi bạn quẹt thẻ hay chuyển khoản, hệ thống tự động ghi nhận ngay lập tức.",
-    highlights: [
-      "Tương thích tất cả ngân hàng lớn tại Việt Nam",
-      "Không yêu cầu mật khẩu đăng nhập ngân hàng",
-      "Phân loại thu/chi tự động qua machine learning",
-    ],
-    screenType: "bank",
   },
   {
     id: "asset-gold",
@@ -481,63 +464,6 @@ export default function AppInteractiveSimulator({ onOpenQr }) {
                           <Bell className="h-3.5 w-3.5" />
                           <span>Gửi tin nhắn nhắc nợ lịch sự</span>
                         </button>
-                      </Motion.div>
-                    )}
-
-                    {/* Screen 4: Banking Sync */}
-                    {activeFeature.screenType === "bank" && (
-                      <Motion.div
-                        key="bank"
-                        initial={{ opacity: 0, y: 15 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -15 }}
-                        transition={{ duration: 0.3 }}
-                        className="space-y-3"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-500">Đồng Bộ Ngân Hàng</span>
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                            Đã kết nối SePay
-                          </span>
-                        </div>
-
-                        {/* Live Push Notification Simulation */}
-                        <div className="rounded-2xl border border-blue-200 bg-blue-50/90 p-3 shadow-xs space-y-1.5">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-blue-900">
-                            <Building2 className="h-4 w-4 text-blue-600" />
-                            <span>Vietcombank Digibank</span>
-                            <span className="ml-auto text-[10px] text-blue-500">Vừa xong</span>
-                          </div>
-                          <p className="text-xs text-slate-800 font-semibold">
-                            Biến động số dư: <strong className="text-emerald-600 font-bold">+15.000.000 VND</strong>
-                          </p>
-                          <p className="text-[10px] text-slate-500">
-                            Nội dung: CONG TY CO PHAN CONG NGHE TRA LUONG T10/2026
-                          </p>
-                        </div>
-
-                        {/* Auto-categorized card */}
-                        <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 text-xs">
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                            AI Tự động ghi chép
-                          </p>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-600">Phân loại:</span>
-                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800 text-[11px]">
-                              Lương & Thu nhập chính
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-600">Ví thụ hưởng:</span>
-                            <span className="font-bold text-slate-800">Ví Chính VCB</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-600">Trạng thái:</span>
-                            <span className="text-emerald-600 font-bold flex items-center gap-1">
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Đã cập nhật số dư
-                            </span>
-                          </div>
-                        </div>
                       </Motion.div>
                     )}
 

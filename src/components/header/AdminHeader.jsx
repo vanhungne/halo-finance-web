@@ -6,12 +6,9 @@ import {
   Bell,
   ChevronRight,
   Bot,
-  Sparkles,
   ExternalLink,
-  Activity,
   CheckCircle2,
   AlertTriangle,
-  User,
   Settings,
   LogOut,
   RefreshCw,
@@ -279,7 +276,6 @@ export default function AdminHeader() {
                 className="relative flex items-center justify-center w-9 h-9 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <Bell size={18} />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-indigo-500 ring-2 ring-white dark:ring-slate-900" />
               </button>
 
               {showNotificationPopover && (
@@ -291,57 +287,11 @@ export default function AdminHeader() {
                         Thông báo hoạt động
                       </h4>
                     </div>
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-                      3 mới
-                    </span>
                   </div>
 
-                  <div className="py-2 divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
-                    <div className="py-2.5 flex items-start gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 shrink-0 mt-0.5">
-                        <Activity size={14} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                          AI bóc tách hóa đơn Highlands thành công
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Độ tin cậy: 98% • Trích xuất 2 mặt hàng
-                        </p>
-                        <span className="text-[10px] text-slate-400">2 phút trước</span>
-                      </div>
-                    </div>
-
-                    <div className="py-2.5 flex items-start gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 shrink-0 mt-0.5">
-                        <Sparkles size={14} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                          Giao dịch SePay nạp số dư #9812
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          +500.000đ từ MBBank • Tự động kích hoạt
-                        </p>
-                        <span className="text-[10px] text-slate-400">15 phút trước</span>
-                      </div>
-                    </div>
-
-                    <div className="py-2.5 flex items-start gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-600 shrink-0 mt-0.5">
-                        <User size={14} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                          Tài khoản Admin đã được xác thực
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          hungse17003@gmail.com được cấp quyền Super Admin
-                        </p>
-                        <span className="text-[10px] text-slate-400">1 giờ trước</span>
-                      </div>
-                    </div>
-                  </div>
+                  <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    Chưa có thông báo hệ thống.
+                  </p>
                 </div>
               )}
             </div>

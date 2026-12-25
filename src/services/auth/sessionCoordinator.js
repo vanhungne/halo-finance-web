@@ -192,6 +192,35 @@ export function createSessionCoordinator({ storage, locks, request, decode, nonc
     return { serverRevoked };
   };
 
+  // Google sign-in returns a one-time code bound to this tab's PKCE verifier (oauthPkce.js); it is exchanged once, like a password login.
+  const acceptOAuthCode = async ({ code, codeVerifier } = {}) => {
+    await initialize();
+    if (typeof code !== "string" || !/^[A-Za-z0-9_-]{32,128}$/.test(code)
+      || typeof codeVerifier !== "string" || !/^[A-Za-z0-9._~-]{43,128}$/.test(codeVerifier))
+      throw new AuthSessionError("AUTH_OAUTH_CODE_INVALID", 400);
+    const pending = await state(() => write({ ...anonymous(), kind: "pending" }));
+    try {
+      const result = await locked(SESSION_EXCHANGE_LOCK, () => {
+        if (sync().contextId !== pending.contextId) throw changed();
+        return exchange("oauth-exchange", pending.contextId, { code, codeVerifier });
+      });
+      inspectPair(result, decode, { now, allowExpired: false });
+      const accepted = await state((current) => {
+        if (current.contextId !== pending.contextId || current.kind !== "pending") throw changed();
+        return write({ v: 1, kind: "authenticated", contextId: pending.contextId, revision: nonce(),
+          accessToken: result.accessToken, refreshToken: result.refreshToken });
+      });
+      return accepted.auth;
+    } catch (error) {
+      // A two-factor account must sign in with its password (the second factor is bound to it), not with Google.
+      const key = error instanceof AuthSessionError ? null : error?.response?.data?.errorCode;
+      const bounded = key === "OAUTH_CODE_INVALID" ? new AuthSessionError("AUTH_OAUTH_CODE_INVALID", 400)
+        : key === "AUTH_TWO_FACTOR_LOGIN_REQUIRED" ? new AuthSessionError("AUTH_OAUTH_TWO_FACTOR", 401) : sessionFailure(error);
+      await invalidate({ contextId: pending.contextId }, bounded.code);
+      throw bounded;
+    }
+  };
+
   const acceptOAuthPair = async (pairInput) => {
     await initialize();
     const pending = await state(() => write({ ...anonymous(), kind: "pending" }));
@@ -217,7 +246,7 @@ export function createSessionCoordinator({ storage, locks, request, decode, nonc
     }
   };
 
-  return { initialize, sync, login, verifyTwoFactor, acceptOAuthPair, refresh, logout, invalidate,
+  return { initialize, sync, login, verifyTwoFactor, acceptOAuthCode, acceptOAuthPair, refresh, logout, invalidate,
     getSnapshot: () => snapshot,
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); } };
 }

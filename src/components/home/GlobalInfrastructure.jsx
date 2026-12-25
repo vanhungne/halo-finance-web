@@ -4,7 +4,6 @@ import {
   Server,
   Cpu,
   ShieldCheck,
-  Zap,
   Globe2,
   Lock,
   Layers,
@@ -38,13 +37,6 @@ const ARCH_PILLARS = [
     desc: "Động cơ học máy xử lý 50.000 TPS, phát hiện tức thì giao dịch đáng ngờ, xác thực sinh trắc học khuôn mặt FIDO2 Face Liveness và đối chiếu chip CCCD trực tiếp với C06 Bộ Công An.",
     badge: "FIDO2 & Sinh Trắc Học",
     tone: "from-cyan-600 to-blue-600",
-  },
-  {
-    icon: Zap,
-    title: "Open Banking Core & SePay Webhooks",
-    desc: "Hạ tầng kết nối trực tiếp với 54+ ngân hàng thành viên qua liên minh NAPAS 24/7 và cổng VietQR Pro. Webhooks thông báo biến động số dư theo thời gian thực với độ trễ dưới 120ms.",
-    badge: "P99 < 120ms Latency",
-    tone: "from-emerald-600 to-teal-600",
   },
   {
     icon: Lock,
