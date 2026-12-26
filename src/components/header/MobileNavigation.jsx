@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import LanguageSwitcher from '../common/LanguageSwitcher';
@@ -54,6 +54,21 @@ export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr
         <nav aria-label={isEnglish ? 'Explore the platform' : 'Khám phá nền tảng'}>
           {groups.map((group) => {
             if (group.href) {
+              if (group.isExternal) {
+                return (
+                  <a
+                    key={group.id}
+                    className="landing-mobile-navigation__direct inline-flex items-center justify-between"
+                    href={group.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onClose}
+                  >
+                    <span>{group.label}</span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </a>
+                );
+              }
               const isInternalRoute = group.href.startsWith('/') && !group.href.startsWith('/#');
               if (isInternalRoute) {
                 return (

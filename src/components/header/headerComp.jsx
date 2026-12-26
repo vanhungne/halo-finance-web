@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ArrowRight, Menu, Wallet, Users2, User, Briefcase, HelpCircle, Scale } from "lucide-react";
+import { ChevronDown, ArrowRight, ArrowUpRight, Menu, Wallet, Users2, User, Briefcase, HelpCircle, Scale } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import images from "../../assets/image.js";
 import QrDownloadModal from "../home/QrDownloadModal.jsx";
@@ -230,7 +230,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
           {/* CENTER: DEAN STUDIO STYLE DESKTOP NAVIGATION                   */}
           {/* ============================================================== */}
           <nav
-            className="hidden xl:flex items-center gap-1"
+            className="hidden xl:flex items-center gap-0.5 2xl:gap-1"
             onMouseLeave={scheduleClose}
             aria-label={isEnglish ? "Main navigation" : "Thanh điều hướng chính"}
           >
@@ -240,7 +240,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               onMouseEnter={() => setActiveDropdown(null)}
               onFocus={() => setActiveDropdown(null)}
               onClick={() => setActiveDropdown(null)}
-              className="group/nav relative px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150"
+              className="group/nav relative px-2.5 2xl:px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150 whitespace-nowrap"
             >
               <span className="relative">
                 {nav.features || "Tính năng"}
@@ -263,7 +263,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               }
               aria-haspopup="true"
               aria-expanded={activeDropdown === "solutions"}
-              className={`group/nav relative flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer ${activeDropdown === "solutions"
+              className={`group/nav relative flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${activeDropdown === "solutions"
                 ? "text-slate-950 font-semibold"
                 : "text-slate-700 hover:text-slate-950"
                 }`}
@@ -297,7 +297,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               aria-controls="financial-tools-menu"
               aria-haspopup="true"
               aria-expanded={activeDropdown === "tools"}
-              className={`group/nav relative flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer ${activeDropdown === "tools"
+              className={`group/nav relative flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${activeDropdown === "tools"
                 ? "text-slate-950 font-semibold"
                 : "text-slate-700 hover:text-slate-950"
                 }`}
@@ -323,7 +323,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             <Link
               to="/split-bills"
               onMouseEnter={scheduleClose}
-              className="group/nav relative px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150"
+              className="group/nav relative px-2.5 2xl:px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150 whitespace-nowrap"
             >
               <span className="relative">
                 {isEnglish ? "Split Bills" : "Chia tiền nhóm"}
@@ -331,11 +331,26 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               </span>
             </Link>
 
+            {/* 3c. Link trực tiếp: Mua sắm hoàn tiền (dẫn sang https://trolymuasam.vn/) */}
+            <a
+              href="https://trolymuasam.vn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={scheduleClose}
+              className="group/nav relative inline-flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150 whitespace-nowrap"
+            >
+              <span className="relative">
+                {nav.cashbackShopping || (isEnglish ? "Cashback Shopping" : "Mua sắm hoàn tiền")}
+                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-[#087C9C] transition-all duration-200 group-hover/nav:w-full" />
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-colors duration-150 group-hover/nav:text-[#087C9C]" aria-hidden="true" />
+            </a>
+
             {/* 4. Link trực tiếp: So sánh */}
             <a
               href={toAnchor("#comparison")}
               onMouseEnter={scheduleClose}
-              className="group/nav relative px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150"
+              className="group/nav relative px-2.5 2xl:px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150 whitespace-nowrap"
             >
               <span className="relative">
                 {nav.comparison || "So sánh"}
@@ -374,7 +389,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               }
               aria-haspopup="true"
               aria-expanded={activeDropdown === "resources"}
-              className={`group/nav relative flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer ${activeDropdown === "resources"
+              className={`group/nav relative flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${activeDropdown === "resources"
                 ? "text-slate-950 font-semibold"
                 : "text-slate-700 hover:text-slate-950"
                 }`}
@@ -587,6 +602,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             { id: "solutions", label: nav.solutions || "Giải pháp", items: SOLUTION_ITEMS },
             { id: "tools", label: nav.tools || "Công cụ", groupedTools: true },
             { id: "group-split", label: isEnglish ? "Split Bills" : "Chia tiền nhóm", href: "/split-bills" },
+            { id: "cashback-shopping", label: nav.cashbackShopping || (isEnglish ? "Cashback Shopping" : "Mua sắm hoàn tiền"), href: "https://trolymuasam.vn/", isExternal: true },
             { id: "resources", label: nav.resources || "Tài nguyên", items: RESOURCE_ITEMS },
           ]}
           onOpenQr={handleOpenQr}
