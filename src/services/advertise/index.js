@@ -1,4 +1,35 @@
+import axios from "axios";
 import { instance } from "../instance";
+import { apiBaseURL } from "../auth/session.js";
+
+const publicAdvertiseClient = axios.create({
+  baseURL: apiBaseURL,
+  timeout: 10_000,
+});
+
+export const getWebPopupAdsApi = async ({ locale = "vi-VN", signal } = {}) => {
+  const response = await publicAdvertiseClient.get("/advertise/show-ads", {
+    signal,
+    params: { placement: "WebPopup" },
+    headers: { "Accept-Language": locale },
+  });
+  const body = response?.data;
+  if (Array.isArray(body)) return body;
+  if (Array.isArray(body?.data)) return body.data;
+  return [];
+};
+
+export const trackAdvertiseClickApi = async (id) => {
+  if (!id) return null;
+  try {
+    const response = await publicAdvertiseClient.patch("/advertise/click-count", null, {
+      params: { id },
+    });
+    return response?.data ?? null;
+  } catch {
+    return null;
+  }
+};
 
 export const createAdvertiseApi = async (data) => {
   const response = await instance.post("/advertise", data);

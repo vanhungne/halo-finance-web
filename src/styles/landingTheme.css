@@ -124,7 +124,7 @@
   gap: 2px;
 }
 
-.landing-page>header nav> :is(a, button) {
+.landing-page>header nav> :is(a, button):not(.cashback-nav-pill) {
   font-size: 14px;
   font-weight: 500;
 }

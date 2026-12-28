@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ArrowRight, ArrowUpRight, Menu, Wallet, Users2, User, Briefcase, HelpCircle, Scale } from "lucide-react";
+import { ChevronDown, ArrowRight, ArrowUpRight, BadgePercent, Menu, Wallet, Users2, User, Briefcase, HelpCircle, Scale } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import images from "../../assets/image.js";
 import QrDownloadModal from "../home/QrDownloadModal.jsx";
@@ -10,6 +10,7 @@ import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import LanguageSwitcher from "../common/LanguageSwitcher.jsx";
 import MobileNavigation from "./MobileNavigation.jsx";
 import ToolsMenuGroups from './ToolsMenuGroups.jsx';
+import "./headerHighlight.css";
 
 const Motion = motion;
 
@@ -331,19 +332,25 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               </span>
             </Link>
 
-            {/* 3c. Link trực tiếp: Mua sắm hoàn tiền (dẫn sang https://trolymuasam.vn/) */}
+            {/* 3c. Link trực tiếp nổi bật: Mua sắm hoàn tiền (dẫn sang https://trolymuasam.vn/) */}
             <a
               href="https://trolymuasam.vn/"
               target="_blank"
               rel="noopener noreferrer"
               onMouseEnter={scheduleClose}
-              className="group/nav relative inline-flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-950 transition-colors duration-150 whitespace-nowrap"
+              className="cashback-nav-pill"
             >
-              <span className="relative">
-                {nav.cashbackShopping || (isEnglish ? "Cashback Shopping" : "Mua sắm hoàn tiền")}
-                <span className="pointer-events-none absolute -bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-[#087C9C] transition-all duration-200 group-hover/nav:w-full" />
+              <span className="cashback-nav-pill__tag" aria-hidden="true">
+                <span className="cashback-nav-pill__tag-dot" />
+                HOT
               </span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-colors duration-150 group-hover/nav:text-[#087C9C]" aria-hidden="true" />
+              <span className="cashback-nav-pill__icon" aria-hidden="true">
+                <BadgePercent className="h-3.5 w-3.5" strokeWidth={2.4} />
+              </span>
+              <span className="cashback-nav-pill__label">
+                {nav.cashbackShopping || (isEnglish ? "Cashback Shopping" : "Mua sắm hoàn tiền")}
+              </span>
+              <ArrowUpRight className="cashback-nav-pill__arrow" aria-hidden="true" />
             </a>
 
             {/* 4. Link trực tiếp: So sánh */}
@@ -602,7 +609,15 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
             { id: "solutions", label: nav.solutions || "Giải pháp", items: SOLUTION_ITEMS },
             { id: "tools", label: nav.tools || "Công cụ", groupedTools: true },
             { id: "group-split", label: isEnglish ? "Split Bills" : "Chia tiền nhóm", href: "/split-bills" },
-            { id: "cashback-shopping", label: nav.cashbackShopping || (isEnglish ? "Cashback Shopping" : "Mua sắm hoàn tiền"), href: "https://trolymuasam.vn/", isExternal: true },
+            {
+              id: "cashback-shopping",
+              label: nav.cashbackShopping || (isEnglish ? "Cashback Shopping" : "Mua sắm hoàn tiền"),
+              sublabel: isEnglish ? "Compare prices & earn order cashback" : "So sánh giá & nhận hoàn tiền đơn hàng",
+              badge: "HOT",
+              href: "https://trolymuasam.vn/",
+              isExternal: true,
+              isHighlighted: true,
+            },
             { id: "resources", label: nav.resources || "Tài nguyên", items: RESOURCE_ITEMS },
           ]}
           onOpenQr={handleOpenQr}

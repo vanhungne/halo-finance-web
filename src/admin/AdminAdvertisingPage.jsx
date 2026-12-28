@@ -16,6 +16,7 @@ import { totalPagesOf, useAdminText, writeFilters } from "./useAdminText";
 
 const apiDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value.split("-").reverse().join("/") : undefined;
 const languageOf = (value) => { const code = (value || "vi-VN").trim().toLowerCase(); return code === "all" ? "all" : code.startsWith("en") ? "en-US" : "vi-VN"; };
+const placementOf = (value) => { const code = String(value ?? "").trim().toLowerCase(); return code === "webpopup" || code === "web_popup" || code === "web-popup" || code === "popup" ? "WebPopup" : "AppSlide"; };
 
 export default function AdminAdvertisingPage() {
   const { x, locale, number, dateTime } = useAdminText();
@@ -29,7 +30,7 @@ export default function AdminAdvertisingPage() {
   const wrongRange = Boolean(start && end && start > end);
   const page = /^[1-9]\d{0,4}$/.test(params.get("page") ?? "") ? Number(params.get("page")) : 1;
   // The server filters by date only when it gets both days.
-  const filters = { Search: params.get("keyword") ?? "", Status: params.get("status") || undefined, Locale: params.get("locale") || undefined, StartDate: start && end ? apiDay(start) : undefined, EndDate: start && end ? apiDay(end) : undefined,
+  const filters = { Search: params.get("keyword") ?? "", Status: params.get("status") || undefined, Locale: params.get("locale") || undefined, Placement: params.get("placement") || undefined, StartDate: start && end ? apiDay(start) : undefined, EndDate: start && end ? apiDay(end) : undefined,
     SortBy: params.get("sort") === "ClickCount" ? "ClickCount" : "CreatedTime", IsDescending: true, PageIndex: page, PageSize: parseAdminLimit(params.get("size"), 20) };
   const on = Boolean(actorId && enabled);
   const list = useQuery({ queryKey: adminQueryKey(actorId ?? "anonymous", "advertising", filters), queryFn: ({ signal }) => getAdminAdvertiseListApi(filters, { signal }), enabled: on && !wrongRange });
@@ -45,11 +46,13 @@ export default function AdminAdvertisingPage() {
   const locked = command.busy || command.blocked;
   const failed = command.state.status === "error" ? command.state.message : "";
   const languages = { "vi-VN": "Tiếng Việt", "en-US": "English", all: x("Mọi ngôn ngữ", "All languages") };
+  const placements = { AppSlide: x("Slide trang chủ App", "App home slide"), WebPopup: x("Popup trang chủ Web", "Web home popup") };
   const change = (changes) => setEditor((value) => value && ({ ...value, form: { ...value.form, ...changes } }));
 
-  const open = (advert) => {
+  const open = (advert, defaultPlacement = null) => {
     command.reset(); setError(""); setUpload({ busy: false, error: "" });
-    setEditor({ advert, form: { Title: advert?.title ?? "", Description: advert?.description ?? "", ImageUrl: advert?.imageUrl ?? "", RedirectUrl: advert?.redirectUrl ?? "", Locale: languageOf(advert?.locale), StartDate: toVietnamInput(advert?.startDate), EndDate: toVietnamInput(advert?.endDate), Reason: "" } });
+    const initialPlacement = advert ? placementOf(advert.placement) : placementOf(defaultPlacement || params.get("placement"));
+    setEditor({ advert, form: { Title: advert?.title ?? "", Description: advert?.description ?? "", ImageUrl: advert?.imageUrl ?? "", RedirectUrl: advert?.redirectUrl ?? "", Locale: languageOf(advert?.locale), Placement: initialPlacement, StartDate: toVietnamInput(advert?.startDate), EndDate: toVietnamInput(advert?.endDate), Reason: "" } });
   };
   const choose = async (picked) => {
     if (!picked) return;
@@ -69,9 +72,11 @@ export default function AdminAdvertisingPage() {
     try { StartDate = fromVietnamInput(form.StartDate, advert?.startDate); EndDate = fromVietnamInput(form.EndDate, advert?.endDate); } catch { StartDate = null; }
     if (!StartDate || !EndDate || Date.parse(EndDate) <= Date.parse(StartDate)) { setError(x("Thời gian kết thúc phải sau thời gian bắt đầu.", "The end must be after the start.")); return; }
     if (!form.ImageUrl.trim().startsWith("https://")) { setError(x("Cần có ảnh quảng cáo.", "A banner image is needed.")); return; }
-    if (!/^(https|app):\/\/\S+$/.test(form.RedirectUrl.trim())) { setError(x("Liên kết phải bắt đầu bằng https:// hoặc app://.", "The link must start with https:// or app://.")); return; }
+    const isWebPopup = placementOf(form.Placement) === "WebPopup";
+    if (isWebPopup && !/^https?:\/\/\S+$/.test(form.RedirectUrl.trim())) { setError(x("Popup trang chủ Web cần liên kết bắt đầu bằng https://.", "A Web homepage popup requires an https:// link.")); return; }
+    if (!isWebPopup && !/^(https?|app):\/\/\S+$/.test(form.RedirectUrl.trim())) { setError(x("Liên kết phải bắt đầu bằng https:// hoặc app://.", "The link must start with https:// or app://.")); return; }
     setError("");
-    const payload = { Title: form.Title.trim(), Description: form.Description.trim(), ImageUrl: form.ImageUrl.trim(), RedirectUrl: form.RedirectUrl.trim(), Locale: form.Locale, StartDate: new Date(StartDate).toISOString(), EndDate: new Date(EndDate).toISOString(), ...(advert ? { Reason: form.Reason.trim() } : {}) };
+    const payload = { Title: form.Title.trim(), Description: form.Description.trim(), ImageUrl: form.ImageUrl.trim(), RedirectUrl: form.RedirectUrl.trim(), Locale: form.Locale, Placement: placementOf(form.Placement), StartDate: new Date(StartDate).toISOString(), EndDate: new Date(EndDate).toISOString(), ...(advert ? { Reason: form.Reason.trim() } : {}) };
     if (await command.run(advert ? { action: "ADVERTISE_UPDATE", targetId: advert.id, version: advert.version, send: (c) => updateAdminAdvertiseApi(advert.id, payload, c) }
       : { action: "ADVERTISE_CREATE", version: "0", send: (c) => createAdminAdvertiseApi(payload, c) })) setEditor(null);
   };
@@ -86,8 +91,8 @@ export default function AdminAdvertisingPage() {
   const nameOf = (advert) => advert.title || advert.redirectUrl || "—";
 
   return <div className="admin-content">
-    <AdminPageHeader title={x("Quảng cáo", "Campaigns")} description={x("Ảnh quảng cáo hiện ở trang chủ của ứng dụng, theo thời gian và ngôn ngữ bạn chọn.", "Banners on the app's home screen, for the time and language you choose.")}
-      actions={enabled && mayEdit && <button type="button" className="admin-primary-button" disabled={locked} onClick={() => open(null)}><Plus size={16} aria-hidden="true" />{x("Tạo quảng cáo", "New campaign")}</button>} />
+    <AdminPageHeader title={x("Quảng cáo", "Campaigns")} description={x("Quản lý ảnh slide trên ứng dụng di động và popup nổi trên trang chủ Website theo thời gian và ngôn ngữ bạn chọn.", "Manage home slides in the mobile app and homepage popups on the website, for the time and language you choose.")}
+      actions={enabled && mayEdit && <div className="admin-row-actions"><button type="button" className="admin-secondary-button" disabled={locked} onClick={() => open(null, "WebPopup")}><Plus size={16} aria-hidden="true" />{x("Tạo Popup Web", "New Web popup")}</button><button type="button" className="admin-primary-button" disabled={locked} onClick={() => open(null, "AppSlide")}><Plus size={16} aria-hidden="true" />{x("Tạo Slide App", "New App slide")}</button></div>} />
     {!enabled ? <AdminNoAccess /> : <>
       {!editor && !switching && !removing && <AdminCommandResult state={command.state} />}
       {stats.data && <AdminMetrics items={[{ label: x("Tổng quảng cáo", "All campaigns"), icon: Megaphone, value: number(stats.data.totalAdvertises) }, { label: x("Đang chạy", "Running"), icon: Play, value: number(stats.data.activeAdvertises) },
@@ -95,6 +100,7 @@ export default function AdminAdvertisingPage() {
       <AdminPanel>
         <div className="admin-toolbar">
           <AdminSearchBox label={x("Tìm quảng cáo", "Find a campaign")} value={filters.Search} onChange={(keyword) => set({ keyword, page: "" })} placeholder={x("Tiêu đề hoặc mô tả", "Title or description")} />
+          <AdminSelectFilter label={x("Loại hiển thị", "Placement")} value={params.get("placement") ?? ""} onChange={(placement) => set({ placement, page: "" })} options={[["", x("Tất cả", "All")], ...Object.entries(placements)]} />
           <AdminSelectFilter label={x("Trạng thái", "Status")} value={params.get("status") ?? ""} onChange={(status) => set({ status, page: "" })} options={[["", x("Tất cả", "All")], ...["NotStarted", "Active", "Stopped", "Completed"].map((code) => [code, adminLabel("campaign", code, locale)])]} />
           <AdminSelectFilter label={x("Ngôn ngữ", "Language")} value={params.get("locale") ?? ""} onChange={(value) => set({ locale: value, page: "" })} options={[["", x("Tất cả", "All")], ...Object.entries(languages)]} />
           <label className="admin-search-label"><span>{x("Từ ngày", "From")}</span><input className="admin-search" type="date" value={start} onChange={(event) => set({ start: event.target.value, page: "" })} /></label>
@@ -103,16 +109,17 @@ export default function AdminAdvertisingPage() {
         </div>
         {wrongRange ? <AdminState tone="warning" title={x("Ngày đầu phải trước ngày cuối", "The first day must not be after the last")} /> : <>
           {Boolean(start) !== Boolean(end) && <AdminState title={x("Chọn đủ hai ngày để lọc theo thời gian", "Choose both days to filter by time")} />}
-          <AdminListState query={list} count={adverts.length} emptyTitle={x("Không có quảng cáo nào", "No campaigns")} emptyHelp={filters.Search || filters.Status || filters.Locale || filters.StartDate ? x("Thử đổi bộ lọc.", "Try other filters.") : undefined} />
-          {adverts.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Quảng cáo", "Campaign")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Thời gian chạy", "Runs")}</th><th>{x("Ngôn ngữ", "Language")}</th><th className="admin-number">{x("Lượt bấm", "Clicks")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
-            {adverts.map((advert) => <tr key={advert.id}><td data-label={x("Quảng cáo", "Campaign")}><div className="admin-campaign-cell">{advert.imageUrl && <img src={advert.imageUrl} alt="" className="admin-campaign-thumb" />}<div><strong>{advert.title || x("Không có tiêu đề", "Untitled")}</strong><span className="admin-freshness">{advert.redirectUrl || "—"}</span></div></div></td>
+          <AdminListState query={list} count={adverts.length} emptyTitle={x("Không có quảng cáo nào", "No campaigns")} emptyHelp={filters.Search || filters.Status || filters.Locale || filters.Placement || filters.StartDate ? x("Thử đổi bộ lọc.", "Try other filters.") : undefined} />
+          {adverts.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Quảng cáo", "Campaign")}</th><th>{x("Vị trí", "Placement")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Thời gian chạy", "Runs")}</th><th>{x("Ngôn ngữ", "Language")}</th><th className="admin-number">{x("Lượt bấm", "Clicks")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
+            {adverts.map((advert) => { const placementCode = placementOf(advert.placement); return <tr key={advert.id}><td data-label={x("Quảng cáo", "Campaign")}><div className="admin-campaign-cell">{advert.imageUrl && <img src={advert.imageUrl} alt="" className={`admin-campaign-thumb${placementCode === "WebPopup" ? " admin-campaign-thumb-popup" : ""}`} />}<div><strong>{advert.title || x("Không có tiêu đề", "Untitled")}</strong><span className="admin-freshness">{advert.redirectUrl || "—"}</span></div></div></td>
+              <td data-label={x("Vị trí", "Placement")}><AdminStatusBadge tone={adminTone("placement", placementCode)}>{adminLabel("placement", placementCode, locale)}</AdminStatusBadge></td>
               <td data-label={x("Trạng thái", "Status")}><AdminStatusBadge tone={adminTone("campaign", advert.status)}>{adminLabel("campaign", advert.status, locale)}</AdminStatusBadge></td>
               <td data-label={x("Thời gian", "Runs")}><span>{dateTime(advert.startDate)}</span><span className="admin-freshness">{x("đến ", "to ")}{dateTime(advert.endDate)}</span></td><td data-label={x("Ngôn ngữ", "Language")}>{languages[languageOf(advert.locale)]}</td><td data-label={x("Lượt bấm", "Clicks")} className="admin-number">{number(advert.clickCount ?? 0)}</td>
               <td className="admin-actions"><div className="admin-row-actions">
                 {mayStatus && <button type="button" className="admin-text-button" disabled={locked} onClick={() => { command.reset(); setSwitching({ advert, isActive: advert.status !== "Active", reason: "" }); }}>{advert.status === "Active" ? x("Dừng", "Stop") : x("Chạy", "Start")}</button>}
                 {mayEdit && <button type="button" className="admin-text-button" disabled={locked} onClick={() => open(advert)}>{x("Sửa", "Edit")}</button>}
                 {mayEdit && <button type="button" className="admin-text-button admin-text-button-danger" disabled={locked} onClick={() => { command.reset(); setRemoving({ advert, reason: "" }); }}>{x("Xoá", "Delete")}</button>}
-              </div></td></tr>)}
+              </div></td></tr>; })}
           </tbody></table></div>}
           {totalPagesOf(list.data, filters.PageSize) > 1 && <AdminPagination page={page} totalPages={totalPagesOf(list.data, filters.PageSize)} onFirst={() => set({ page: "" })} onPrevious={() => set({ page: page - 1 })} onNext={() => set({ page: page + 1 })} />}
         </>}
@@ -130,9 +137,10 @@ export default function AdminAdvertisingPage() {
           {upload.error && <p className="admin-image-status" data-status="error" role="alert">{upload.error}</p>}
           <label className="admin-search-label"><span>{x("hoặc dán địa chỉ ảnh (https)", "or paste an image address (https)")}</span><input className="admin-search" type="url" value={editor.form.ImageUrl} onChange={(event) => change({ ImageUrl: event.target.value })} /></label>
         </div>
-        <label className="admin-search-label"><span>{x("Tiêu đề", "Title")}</span><input className="admin-search" maxLength={255} value={editor.form.Title} onChange={(event) => change({ Title: event.target.value })} /></label>
+        <AdminSelectFilter label={x("Loại hiển thị", "Placement")} value={editor.form.Placement} onChange={(Placement) => change({ Placement })} options={Object.entries(placements)} />
         <AdminSelectFilter label={x("Hiện cho người dùng", "Shown to people using")} value={editor.form.Locale} onChange={(Locale) => change({ Locale })} options={Object.entries(languages)} />
-        <label className="admin-search-label admin-form-wide"><span>{x("Mở khi bấm vào", "Opens when tapped")}</span><input className="admin-search" required value={editor.form.RedirectUrl} onChange={(event) => change({ RedirectUrl: event.target.value })} /><small className="admin-editor-help">{x("Trang web https:// hoặc một màn trong ứng dụng, ví dụ app://camera, app://group-fund, app://premium.", "An https:// page or a screen of the app, for example app://camera, app://group-fund, app://premium.")}</small></label>
+        <label className="admin-search-label admin-form-wide"><span>{x("Tiêu đề (không bắt buộc)", "Title (optional)")}</span><input className="admin-search" maxLength={255} value={editor.form.Title} onChange={(event) => change({ Title: event.target.value })} /></label>
+        <label className="admin-search-label admin-form-wide"><span>{x("Mở khi bấm vào", "Opens when tapped")}</span><input className="admin-search" required value={editor.form.RedirectUrl} onChange={(event) => change({ RedirectUrl: event.target.value })} /><small className="admin-editor-help">{placementOf(editor.form.Placement) === "WebPopup" ? x("Popup hiện giữa màn hình trang chủ Web (nhập liên kết https://...). Sau khi khách đóng 1 lần, popup sẽ tự ẩn trong suốt ngày hôm đó.", "Shown as a centered popup on the Web homepage (enter an https://... link). Once closed by a visitor, it stays hidden for the rest of that day.") : x("Trang web https:// hoặc một màn trong ứng dụng, ví dụ app://camera, app://group-fund, app://premium.", "An https:// page or a screen of the app, for example app://camera, app://group-fund, app://premium.")}</small></label>
         <label className="admin-search-label"><span>{x("Bắt đầu (giờ Việt Nam)", "Starts (Vietnam time)")}</span><input className="admin-search" type="datetime-local" required value={editor.form.StartDate} onChange={(event) => change({ StartDate: event.target.value })} /></label>
         <label className="admin-search-label"><span>{x("Kết thúc (giờ Việt Nam)", "Ends (Vietnam time)")}</span><input className="admin-search" type="datetime-local" required value={editor.form.EndDate} onChange={(event) => change({ EndDate: event.target.value })} /></label>
         <label className="admin-search-label admin-form-wide"><span>{x("Mô tả (không bắt buộc)", "Description (optional)")}</span><textarea className="admin-search" rows={2} maxLength={1000} value={editor.form.Description} onChange={(event) => change({ Description: event.target.value })} /></label>

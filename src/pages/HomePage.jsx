@@ -15,6 +15,7 @@ import FaqSection from "../components/home/FaqSection.jsx";
 import ReadyToControlSection from "../components/home/ReadyToControlSection.jsx";
 import StickyDownloadBar from "../components/home/StickyDownloadBar.jsx";
 import QrDownloadModal from "../components/home/QrDownloadModal.jsx";
+import HomePromoPopup from "../components/home/HomePromoPopup.jsx";
 import "../styles/landingTheme.css";
 
 export default function HomePage() {
@@ -51,6 +52,7 @@ export default function HomePage() {
       <Footer onOpenQr={() => setQrModalOpen(true)} />
       <StickyDownloadBar onOpenQr={() => setQrModalOpen(true)} />
       <QrDownloadModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} />
+      <HomePromoPopup suppressed={qrModalOpen} />
     </div>
   );
 }

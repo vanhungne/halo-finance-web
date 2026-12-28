@@ -256,6 +256,7 @@ form > .admin-state { margin-block: var(--admin-space-4); }
 .admin-image-status[data-status="error"] { color: var(--admin-danger); }
 .admin-campaign-cell { display: flex; min-width: 0; align-items: center; gap: var(--admin-space-3); }
 .admin-campaign-thumb { width: 5rem; height: 2.25rem; flex-shrink: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-small); background: var(--admin-surface-muted); object-fit: cover; }
+.admin-campaign-thumb-popup { width: 3rem; height: 3rem; object-fit: contain; }
 .admin-chart { display: grid; gap: var(--admin-space-3); }
 .admin-chart svg { display: block; width: 100%; height: 16rem; overflow: visible; }
 .admin-chart text { fill: var(--admin-text-muted); font-size: 0.6875rem; }

@@ -1,0 +1,122 @@
+/* Highlighted "Mua sắm hoàn tiền / Cashback Shopping" pill in the sticky header */
+.cashback-nav-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline: 4px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #f59e0b;
+  background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.55),
+    0 4px 12px -2px rgba(217, 119, 6, 0.3);
+  color: #f59e0b;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.cashback-nav-pill:hover,
+.cashback-nav-pill:focus-visible {
+  transform: translateY(-1px);
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.78),
+    0 7px 18px -3px rgba(217, 119, 6, 0.42);
+}
+
+.cashback-nav-pill__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  box-shadow: 0 2px 5px rgba(234, 88, 12, 0.32);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cashback-nav-pill:hover .cashback-nav-pill__icon {
+  transform: scale(1.07) rotate(-4deg);
+}
+
+.cashback-nav-pill__label {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #f59e0b;
+  transition: color 0.15s ease;
+}
+
+.cashback-nav-pill:hover .cashback-nav-pill__label {
+  color: #d97706;
+}
+
+.cashback-nav-pill__arrow {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: #d97706;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.cashback-nav-pill:hover .cashback-nav-pill__arrow {
+  color: #c2410c;
+  transform: translate(1.5px, -1.5px);
+}
+
+.cashback-nav-pill__tag {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff;
+  background: linear-gradient(135deg, #f97316 0%, #dc2626 100%);
+  color: #ffffff;
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.32);
+  pointer-events: none;
+}
+
+.cashback-nav-pill__tag-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #fef08a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cashback-nav-pill__tag-dot {
+    animation: cashback-dot-pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes cashback-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.75);
+  }
+}
