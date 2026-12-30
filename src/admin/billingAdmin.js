@@ -124,6 +124,19 @@ export function settingsPayload(settings, form) {
   } catch { return { error: "date" }; }
 }
 
+export const grantDays = [30, 90, 365];
+
+/** The plans that can be given: on sale, of the subject's kind, never a default plan. */
+export const grantablePlans = (plans, type) => plans.filter((plan) => plan.kind === (type === "company" ? "business" : "personal") && !plan.isDefault && !plan.retiredAt && plan.versions.some((row) => row.status === "published"));
+
+/** Why a plan may change nothing yet for this customer; null when plans already apply. */
+export function holderNote(type, current, x) {
+  if (type === "user") return current.mode === "free" ? x("Phần cá nhân đang miễn phí cho mọi người: gói tặng chỉ có tác dụng từ ngày áp dụng gói cá nhân.", "The personal side is free for everyone: a gift takes effect once personal plans apply.")
+    : current.mode === "scheduled" ? x("Gói cá nhân chưa tới ngày áp dụng.", "Personal plans do not apply yet.") : null;
+  return current.enforcement === "off" ? x("Chưa áp giới hạn gói kinh doanh nên khách chưa thấy khác biệt. Đặt ngày ở Gói & thanh toán, mục Áp dụng.", "Business limits are not applied, so the customer sees no difference yet. Set the date under Plans & payments.")
+    : current.enforcement === "scheduled" ? x("Giới hạn gói kinh doanh chưa tới ngày áp dụng.", "Business limits do not apply yet.") : null;
+}
+
 export function grantPayload(form) {
   const days = whole(form.days, 1, 366);
   if (!isUuid(form.subjectId)) return { error: "subjectId" };

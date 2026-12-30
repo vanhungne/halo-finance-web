@@ -314,3 +314,6 @@ form > .admin-state { margin-block: var(--admin-space-4); }
 @media (prefers-reduced-motion: reduce) {
   .admin-root *, .admin-root *::before { animation: none !important; transition: none !important; }
 }
+
+/* A name that opens its page: a text button lined up with the text around it. */
+.admin-name-link { margin-left: 0; padding-left: 0; padding-right: 0; }

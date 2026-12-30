@@ -1,5 +1,9 @@
 # Admin route registry
 
+30/12/2026: `companies` (/admin/companies, capability `admin.companies.read`) added to the people group: companies by name or owner,
+with owner, size, plan and orders, never a figure of their books. `/admin/users?person=<id>` opens one person. Both give a plan and take a
+given one back (`BILLING_GRANT`, `BILLING_GRANT_REVOKE`).
+
 26/12/2026: 13 pages in five groups (overview, people, content, sales, system). `formerSegments` lists the
 addresses a page had in the earlier consoles; the router turns them into redirects. Notes below predate this.
 

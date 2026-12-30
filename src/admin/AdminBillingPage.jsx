@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { adminBillingApi } from "../services/admin/billing";
 import { formatMoney } from "../services/billing/checkoutFormat.mjs";
 import AdminNoAccess from "./AdminNoAccess";
@@ -9,8 +9,10 @@ import { AdminDangerConfirmation, AdminPanel, AdminSearchBox, AdminSelectFilter,
 import { Check, CommandNote, Field, FormDialog, QueryState } from "./AdminBillingParts";
 import AdminBillingPlans from "./AdminBillingPlans";
 import AdminBillingVouchers from "./AdminBillingVouchers";
+import AdminSubjectPicker from "./AdminSubjectPicker";
+import { adminNavigationById } from "./adminNavigation";
 import { adminQueryKey } from "./adminQueryClient";
-import { grantPayload, isUuid, settingsForm, settingsPayload, vietnamDateTime } from "./billingAdmin";
+import { settingsForm, settingsPayload, vietnamDateTime } from "./billingAdmin";
 import { useAdminAccess } from "./useAdminAccess";
 import { useAdminCommand } from "./useAdminCommand";
 import { useAdminText, writeFilters } from "./useAdminText";
@@ -102,6 +104,7 @@ function Orders({ query, status, onStatus, search, onSearch, command, canWrite, 
   const [reason, setReason] = useState("");
   const names = { pending: x("Chờ chuyển khoản", "Awaiting transfer"), paid: x("Đã thanh toán", "Paid"), cancelled: x("Đã huỷ", "Cancelled"), expired: x("Hết hạn", "Expired") };
   const outcomes = outcomeNames(x);
+  const canOpen = useAdminAccess().canRead("admin.companies.read");
   const confirm = async () => {
     if (await command.run({ action: "BILLING_ORDER_CONFIRM", targetId: order.id, version: order.version, send: (c) => adminBillingApi.confirmOrder(order.id, reason.trim(), c) })) setOrder(null);
   };
@@ -112,7 +115,7 @@ function Orders({ query, status, onStatus, search, onSearch, command, canWrite, 
     <QueryState query={query} x={x} empty={x("Không có đơn nào", "No orders")} />
     {query.data?.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Đơn", "Order")}</th><th>{x("Gói", "Plan")}</th><th className="admin-number">{x("Số tiền", "Amount")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Tiền đã nhận", "Money received")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
       {query.data.map((row) => <tr key={row.id}>
-        <td data-label={x("Đơn", "Order")}><strong className="admin-mono">{row.code}</strong><div className="admin-freshness">{vietnamDateTime(row.createdAt, english)}</div><div className="admin-freshness">{row.subjectType === "company" ? x("Công ty ", "Company ") : x("Người dùng ", "User ")}{row.subjectId}</div></td>
+        <td data-label={x("Đơn", "Order")}><strong className="admin-mono">{row.code}</strong><div className="admin-freshness">{vietnamDateTime(row.createdAt, english)}</div><div className="admin-freshness">{row.subjectType === "company" ? x("Công ty ", "Company ") : x("Người dùng ", "User ")}{canOpen ? <Link className="admin-text-button admin-name-link" to={row.subjectType === "company" ? `${adminNavigationById.companies.path}?id=${row.subjectId}` : `${adminNavigationById.accounts.path}?person=${row.subjectId}`}>{row.subjectName ?? row.subjectId}</Link> : row.subjectName ?? row.subjectId}</div><div className="admin-freshness">{x("Người mua ", "Bought by ")}{row.buyerName || row.buyerEmail ? [row.buyerName, row.buyerEmail].filter(Boolean).join(" · ") : x("(tài khoản đã xoá)", "(deleted account)")}</div></td>
         <td data-label={x("Gói", "Plan")}>{row.planName}<div className="admin-freshness">{x(`${row.periodDays} ngày`, `${row.periodDays} days`)}{row.creditDays ? x(` + ${row.creditDays} ngày quy đổi`, ` + ${row.creditDays} credit days`) : ""}</div></td>
         <td data-label={x("Số tiền", "Amount")} className="admin-number"><strong>{formatMoney(row.amount, english)}</strong>{row.discount !== "0" && <div className="admin-freshness">{x("Giảm ", "Off ")}{formatMoney(row.discount, english)}</div>}</td>
         <td data-label={x("Trạng thái", "Status")}><AdminStatusBadge tone={{ paid: "success", pending: "info" }[row.status] ?? "neutral"}>{names[row.status] ?? row.status}</AdminStatusBadge>{row.needsReview && <AdminStatusBadge tone="warning">{x("Cần xem lại", "Needs review")}</AdminStatusBadge>}{row.confirmNote && <div className="admin-freshness">{row.confirmNote}</div>}</td>
@@ -124,58 +127,6 @@ function Orders({ query, status, onStatus, search, onSearch, command, canWrite, 
       <p className="admin-editor-help">{x("Gói được kích hoạt ngay như đã trả đủ ", "The plan starts at once as if fully paid: ")}<strong>{formatMoney(order.amount, english)}</strong>. {x("Chỉ dùng khi đã thấy tiền vào tài khoản. Không hoàn tác được ở đây.", "Only when you have seen the money arrive. It cannot be undone here.")}</p>
       <Field label={x("Lý do", "Reason")}><textarea className="admin-search" required rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
     </FormDialog>}
-  </AdminPanel>;
-}
-
-function Grants({ actorId, enabled, plans, command, canWrite, english, language, x }) {
-  const [form, setForm] = useState({ subjectType: "company", subjectId: "", planId: "", days: "30", reason: "" });
-  const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState(null);
-  const set = (changes) => { command.reset(); setForm((current) => ({ ...current, ...changes })); };
-  const subject = form.subjectId.trim();
-  const holder = useQuery({ queryKey: adminQueryKey(actorId ?? "anonymous", "billing-holder", { type: form.subjectType, id: subject, language }),
-    queryFn: ({ signal }) => adminBillingApi.holder(form.subjectType, subject, { signal, headers: { "Accept-Language": language } }), enabled: enabled && isUuid(subject) });
-  const options = plans.filter((plan) => plan.kind === (form.subjectType === "company" ? "business" : "personal") && !plan.isDefault && !plan.retiredAt && plan.versions.some((row) => row.status === "published"));
-  const planName = (plan) => plan ? english ? plan.nameEn : plan.nameVi : "";
-  const review = () => {
-    const result = grantPayload(form);
-    if (result.error) { setError({ subjectId: x("Nhập đúng ID.", "Enter a valid ID."), planId: x("Chọn gói.", "Choose a plan."), days: x("Số ngày từ 1 đến 366.", "Days are 1 to 366."), reason: x("Nhập lý do.", "Enter a reason.") }[result.error]); return; }
-    setError(""); setConfirming(result.payload);
-  };
-  const grant = async () => {
-    const payload = confirming; setConfirming(null);
-    if (await command.run({ action: "BILLING_GRANT", targetId: payload.subjectId, send: (c) => adminBillingApi.grant(payload, c) })) setForm((current) => ({ ...current, reason: "" }));
-  };
-  const current = holder.data?.current;
-  return <AdminPanel title={x("Tra cứu và tặng gói", "Look up and grant a plan")}>
-    <form className="admin-subscription-editor" onSubmit={(event) => { event.preventDefault(); review(); }}>
-      <div className="admin-form-grid">
-        <Field label={x("Đối tượng", "For")}><select className="admin-search" value={form.subjectType} onChange={(e) => set({ subjectType: e.target.value, planId: "" })}><option value="company">{x("Công ty", "Company")}</option><option value="user">{x("Người dùng", "User")}</option></select></Field>
-        <Field label="ID"><input className="admin-search admin-mono" value={form.subjectId} onChange={(e) => set({ subjectId: e.target.value })} /></Field>
-      </div>
-      {isUuid(subject) && <QueryState query={holder} x={x} />}
-      {current && <AdminState title={current.plan?.name ?? x("Chưa có gói", "No plan")}>
-        {current.coveredUntil && <div>{x("Dùng đến ", "Until ")}{vietnamDateTime(current.coveredUntil, english)}</div>}
-        {current.readOnly && <div>{x("Đang chỉ xem được vì vượt giới hạn hoặc chưa có gói.", "View-only: over its limits or without a plan.")}</div>}
-        {!current.readOnly && current.graceEndsAt && <div>{x("Vượt giới hạn, chỉ xem được từ ", "Over its limits, view-only from ")}{vietnamDateTime(current.graceEndsAt, english)}</div>}
-        {(current.usage ?? []).map((row) => <div key={row.key}>{row.name}: {row.used}{row.limit === null ? "" : ` / ${row.limit}`}{row.over ? x(" (vượt)", " (over)") : ""}</div>)}
-        {holder.data.periods.length > 0 && <details><summary className="admin-text-button">{x("Các kỳ đã có", "Periods")}</summary>{holder.data.periods.map((row) => <div key={row.id}>{row.planName}: {vietnamDateTime(row.startsAt, english)} – {vietnamDateTime(row.endsAt, english)} · {{ trial: x("dùng thử", "trial"), grant: x("tặng", "granted") }[row.source] ?? x("mua", "paid")}{row.reason ? ` · ${row.reason}` : ""}</div>)}</details>}
-      </AdminState>}
-      <fieldset className="admin-editor-fields" disabled={!canWrite || command.busy || command.blocked || !current}>
-        <h3 className="admin-editor-heading">{x("Tặng gói", "Grant a plan")}</h3>
-        <p className="admin-editor-help">{x("Kỳ tặng nối sau những gì đang có.", "The granted days follow what is already held.")}</p>
-        <div className="admin-form-grid">
-          <Field label={x("Gói", "Plan")}><select className="admin-search" value={form.planId} onChange={(e) => set({ planId: e.target.value })}><option value="">{options.length ? x("Chọn gói", "Choose a plan") : x("Chưa có gói đang bán", "No plan on sale")}</option>{options.map((plan) => <option key={plan.id} value={plan.id}>{planName(plan)}</option>)}</select></Field>
-          <Field label={x("Số ngày (1–366)", "Days (1–366)")}><input className="admin-search" inputMode="numeric" value={form.days} onChange={(e) => set({ days: e.target.value })} /></Field>
-          <Field label={x("Lý do", "Reason")}><textarea className="admin-search" rows={2} maxLength={500} value={form.reason} onChange={(e) => set({ reason: e.target.value })} /></Field>
-        </div>
-      </fieldset>
-      {error && <AdminState tone="danger" title={x("Kiểm tra lại", "Check this")}>{error}</AdminState>}
-      <CommandNote state={command.state} x={x} />
-      <div className="admin-dialog-actions"><button type="submit" className="admin-primary-button" disabled={!canWrite || command.busy || command.blocked || !current}>{x("Tặng gói", "Grant")}</button></div>
-    </form>
-    <AdminDangerConfirmation open={Boolean(confirming)} title={x("Tặng gói này?", "Grant this plan?")} confirmLabel={x("Tặng", "Grant")} onCancel={() => setConfirming(null)} onConfirm={() => void grant()}
-      description={confirming && <><strong>{planName(plans.find((plan) => plan.id === confirming.planId))}, {x(`${confirming.days} ngày`, `${confirming.days} days`)}</strong><div className="admin-mono">{confirming.subjectId}</div><div>{confirming.reason}</div></>} />
   </AdminPanel>;
 }
 
@@ -214,7 +165,7 @@ export default function AdminBillingPage() {
         {tab === "vouchers" && <AdminBillingVouchers query={vouchers} plans={plans.data ?? []} {...shared} />}
         {tab === "orders" && <Orders query={orders} status={status} search={search} {...shared} onStatus={(next) => { command.reset(); filter({ status: next }); }} onSearch={(next) => filter({ code: next })} />}
         {tab === "transfers" && <Transfers query={transfers} settled={settled} {...shared} onSettled={(next) => { command.reset(); filter({ settled: next ? "1" : "" }); }} />}
-        {tab === "grants" && <Grants actorId={actorId} enabled={enabled} plans={plans.data ?? []} language={language} {...shared} />}
+        {tab === "grants" && <AdminSubjectPicker />}
       </div>
     </>}
   </div>;

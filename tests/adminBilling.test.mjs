@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { campaignPayload, draftForm, draftPayload, emptyCampaign, fromVietnamInput, grantPayload, settingsForm, settingsPayload, toVietnamInput } from "../src/admin/billingAdmin.js";
+import { campaignPayload, draftForm, draftPayload, emptyCampaign, fromVietnamInput, grantPayload, grantablePlans, holderNote, settingsForm, settingsPayload, toVietnamInput } from "../src/admin/billingAdmin.js";
 import { adminCommandMessage } from "../src/admin/adminCommandOutcome.js";
 import { recoveryResponseMatches, terminalRecoveryReceipt, validRecoveryLocator } from "../src/admin/adminRecoveryJournal.js";
 
@@ -70,7 +70,7 @@ test("a refused command shows the server's sentence, never a bare code; an unkno
 });
 
 test("each plan command is saved for recovery with exactly the target and version it was sent with", () => {
-  const good = [["BILLING_PLAN_CREATE", null, "0"], ["BILLING_CAMPAIGN_CREATE", null, "0"], ["BILLING_SETTINGS_UPDATE", null, "3"], ["BILLING_GRANT", target, "0"], ["BILLING_CODES_CREATE", target, "0"],
+  const good = [["BILLING_PLAN_CREATE", null, "0"], ["BILLING_CAMPAIGN_CREATE", null, "0"], ["BILLING_SETTINGS_UPDATE", null, "3"], ["BILLING_GRANT", target, "0"], ["BILLING_GRANT_REVOKE", target, "0"], ["BILLING_CODES_CREATE", target, "0"],
     ["BILLING_DRAFT_SAVE", target, "0"], ["BILLING_DRAFT_SAVE", target, "2"], ["BILLING_DRAFT_DISCARD", target, "1"], ["BILLING_PLAN_PUBLISH", target, "1"], ["BILLING_PLAN_UPDATE", target, "1"],
     ["BILLING_PLAN_RETIRE", target, "1"], ["BILLING_CAMPAIGN_PAUSE", target, "1"], ["BILLING_ORDER_CONFIRM", target, "1"]];
   for (const args of good) assert.equal(validRecoveryLocator(locator(...args)), true, args.join());
@@ -85,7 +85,20 @@ test("a receipt settles a plan command only when it is about the right row", () 
   assert.equal(terminalRecoveryReceipt(locator("BILLING_GRANT", target, "0"), { ...receipt, targetId: own }), true, "a grant answers with the period it made");
   assert.equal(terminalRecoveryReceipt(locator("BILLING_SETTINGS_UPDATE", null, "1"), { ...receipt, targetId: empty }), true);
   assert.equal(terminalRecoveryReceipt(locator("BILLING_PLAN_CREATE", null, "0"), { ...receipt, targetId: empty }), false);
+  assert.equal(terminalRecoveryReceipt(locator("BILLING_GRANT_REVOKE", target, "0"), { ...receipt, targetId: own }), false, "taking a gift back answers with that very period");
   const response = { action: "BILLING_SETTINGS_UPDATE", scopeId: empty, expectedVersion: "1", state: "COMMITTED", receipt: { ...receipt, targetId: empty } };
   assert.equal(recoveryResponseMatches(locator("BILLING_SETTINGS_UPDATE", null, "1"), response), true);
   assert.equal(recoveryResponseMatches(locator("BILLING_SETTINGS_UPDATE", null, "2"), response), false);
+});
+
+test("only plans on sale of the right kind can be given, and the admin is told when a plan changes nothing yet", () => {
+  const plan = (id, kind, extra = {}) => ({ id, kind, isDefault: false, retiredAt: null, versions: [{ status: "published" }], ...extra });
+  const plans = [plan("biz", "business"), plan("me", "personal"), plan("free", "business", { isDefault: true }), plan("old", "business", { retiredAt: "2026-01-01" }), plan("draft", "business", { versions: [{ status: "draft" }] })];
+  assert.deepEqual(grantablePlans(plans, "company").map((p) => p.id), ["biz"]);
+  assert.deepEqual(grantablePlans(plans, "user").map((p) => p.id), ["me"]);
+  const x = (vi) => vi;
+  assert.match(holderNote("company", { enforcement: "off" }, x), /Chưa áp giới hạn/);
+  assert.equal(holderNote("company", { enforcement: "on" }, x), null);
+  assert.match(holderNote("user", { mode: "free" }, x), /đang miễn phí/);
+  assert.equal(holderNote("user", { mode: "enforced" }, x), null);
 });

@@ -14,7 +14,7 @@ const actions = new Set([
 // ownTarget: the receipt names a row of its own (a draft, a period), not the target the command was sent to.
 const billing = new Map(Object.entries({
   BILLING_PLAN_CREATE: { shape: "none" }, BILLING_CAMPAIGN_CREATE: { shape: "none" },
-  BILLING_GRANT: { shape: "unversioned", ownTarget: true }, BILLING_CODES_CREATE: { shape: "unversioned" },
+  BILLING_GRANT: { shape: "unversioned", ownTarget: true }, BILLING_GRANT_REVOKE: { shape: "unversioned" }, BILLING_CODES_CREATE: { shape: "unversioned" },
   BILLING_DRAFT_SAVE: { shape: "draft", ownTarget: true }, BILLING_DRAFT_DISCARD: { shape: "row", ownTarget: true },
   BILLING_PLAN_PUBLISH: { shape: "row", ownTarget: true }, BILLING_PLAN_UPDATE: { shape: "row" }, BILLING_PLAN_RETIRE: { shape: "row" },
   BILLING_CAMPAIGN_PAUSE: { shape: "row" }, BILLING_ORDER_CONFIRM: { shape: "row" },

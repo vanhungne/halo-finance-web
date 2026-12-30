@@ -4,10 +4,12 @@ import { ShieldCheck, UserCheck, UserRound, UserX } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { getAdminAccountRoleApi, getAdminAccountsApi, getAdminUserStatisticApi, setAccountLifecycleApi, setAdminAccountRoleApi } from "../services/admin";
 import AdminNoAccess from "./AdminNoAccess";
+import AdminPersonDetail from "./AdminPersonDetail";
 import { AdminCommandResult, AdminListState, AdminMetrics, AdminModal, AdminPagination, AdminPanel, AdminReasonDialog, AdminSearchBox, AdminSelectFilter, AdminStatusBadge } from "./AdminPrimitives";
 import { AdminPageHeader, AdminState } from "./AdminState";
 import { adminLabel, adminTone } from "./adminLabels";
 import { adminQueryKey, parseAdminLimit } from "./adminQueryClient";
+import { isUuid } from "./billingAdmin";
 import { useAdminAccess } from "./useAdminAccess";
 import { useAdminCommand } from "./useAdminCommand";
 import { useAdminText, writeFilters } from "./useAdminText";
@@ -17,9 +19,11 @@ export default function AdminUsersPage() {
   const { actorId, canRead, can } = useAdminAccess();
   const enabled = canRead("admin.accounts.read");
   const mayChange = can("admin.accounts.lifecycle");
+  const mayOpen = canRead("admin.companies.read");
   const mayRole = can("admin.accounts.roles", "set-role");
   const [params, setParams] = useSearchParams();
   const active = params.get("active");
+  const person = mayOpen && isUuid(params.get("person") ?? "") ? params.get("person") : null;
   const filters = { keyword: params.get("keyword") ?? "", isActive: active === "true" ? true : active === "false" ? false : null, limit: parseAdminLimit(params.get("size"), 20), cursor: params.get("cursor") || undefined };
   const set = (changes) => writeFilters(setParams, changes);
   const list = useQuery({ queryKey: adminQueryKey(actorId ?? "anonymous", "accounts", filters), queryFn: ({ signal }) => getAdminAccountsApi(filters, { signal }), enabled: Boolean(actorId && enabled) });
@@ -54,7 +58,7 @@ export default function AdminUsersPage() {
 
   return <div className="admin-content">
     <AdminPageHeader title={x("Tài khoản", "Accounts")} description={x("Tìm người dùng, tạm dừng hoặc kích hoạt lại tài khoản, và cấp quyền quản trị.", "Find people, suspend or reactivate accounts, and give admin rights.")} />
-    {!enabled ? <AdminNoAccess /> : <>
+    {!enabled ? <AdminNoAccess /> : person ? <AdminPersonDetail key={person} id={person} onBack={() => set({ person: "" })} /> : <>
       {!change && !role && <AdminCommandResult state={command.state} />}
       {roleError && <AdminState tone="danger" title={roleError} />}
       {stats.data && <AdminMetrics items={[
@@ -68,11 +72,12 @@ export default function AdminUsersPage() {
         <AdminListState query={list} count={users.length} emptyTitle={x("Không có tài khoản nào", "No accounts")} emptyHelp={filters.keyword || active ? x("Thử đổi từ khoá hoặc trạng thái.", "Try another name or status.") : undefined} />
         {users.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Người dùng", "Person")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Xác thực hai lớp", "Two-step sign-in")}</th><th>{x("Ngày tạo", "Joined")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
           {users.map((user) => { const state = user.lifecycleState || (user.isActive ? "ACTIVE" : "SUSPENDED"); return <tr key={user.id}>
-            <td data-label={x("Người dùng", "Person")}><strong>{user.fullName || "—"}</strong><span className="admin-freshness">{user.email || "—"}</span></td>
+            <td data-label={x("Người dùng", "Person")}>{mayOpen ? <button type="button" className="admin-text-button admin-name-link" onClick={() => set({ person: user.id })}>{user.fullName || user.email || "—"}</button> : <strong>{user.fullName || "—"}</strong>}<span className="admin-freshness">{user.email || "—"}</span></td>
             <td data-label={x("Trạng thái", "Status")}><AdminStatusBadge tone={adminTone("account", state)}>{adminLabel("account", state, locale)}</AdminStatusBadge></td>
             <td data-label={x("Hai lớp", "Two-step")}>{user.twoFactorEnabled ? x("Đã bật", "On") : <span className="admin-mono">{x("Chưa bật", "Off")}</span>}</td>
             <td data-label={x("Ngày tạo", "Joined")} className="admin-nowrap">{date(user.createdTime ?? user.createdAt)}</td>
             <td className="admin-actions"><div className="admin-row-actions">
+              {mayOpen && state !== "DELETED" && <button type="button" className="admin-text-button" onClick={() => set({ person: user.id })}>{x("Gói & công ty", "Plan & companies")}</button>}
               {mayRole && state !== "DELETED" && <button type="button" className="admin-text-button" disabled={locked} onClick={() => void openRole(user)}>{x("Quyền", "Role")}</button>}
               {mayChange && state !== "DELETED" && <button type="button" className="admin-text-button" disabled={locked} onClick={() => start(user, state === "ACTIVE" ? "SUSPENDED" : "ACTIVE")}>{words[state === "ACTIVE" ? "SUSPENDED" : "ACTIVE"].action}</button>}
               {mayChange && state !== "DELETED" && <button type="button" className="admin-text-button admin-text-button-danger" disabled={locked} onClick={() => start(user, "DELETED")}>{x("Xoá", "Delete")}</button>}
