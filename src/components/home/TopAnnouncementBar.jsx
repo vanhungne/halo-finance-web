@@ -9,6 +9,8 @@ import {
   Wallet,
   ShieldCheck,
   Smartphone,
+  ShoppingBag,
+  ArrowUpRight,
   Pause,
   Play,
   ChevronRight,
@@ -32,6 +34,17 @@ const ICON_TONES = {
 };
 
 const ANNOUNCEMENTS = [
+  {
+    id: "shopping-cashback",
+    icon: ShoppingBag,
+    tone: "amber",
+    badgeVi: "TRỢ LÝ MUA SẮM",
+    badgeEn: "SHOPEE CASHBACK",
+    descVi: "Mới: Dán link Shopee nhận tiền hoàn miễn phí — giữ nguyên 100% Voucher & rút nhanh qua VietQR",
+    descEn: "New: Paste Shopee links to earn free cashback — keep 100% Vouchers & withdraw via VietQR",
+    href: "https://trolymuasam.vn/?utm_source=trolytaichinh&utm_medium=topbar",
+    isExternal: true,
+  },
   {
     id: "free-platform",
     icon: CheckCircle2,
@@ -165,7 +178,9 @@ export default function TopAnnouncementBar() {
       return (
         <a
           key={`${prefix}-${item.id}`}
-          href={toAnchor(item.href)}
+          href={item.isExternal ? item.href : toAnchor(item.href)}
+          target={item.isExternal ? "_blank" : undefined}
+          rel={item.isExternal ? "noopener noreferrer" : undefined}
           tabIndex={prefix === "track-2" ? -1 : undefined}
           className={itemClass}
         >
@@ -217,8 +232,18 @@ export default function TopAnnouncementBar() {
           </div>
         </div>
 
-        {/* Accessible Pause / Resume Toggle on Tablet/Desktop */}
-        <div className="hidden md:flex items-center pl-2.5 pr-3.5 h-full border-l border-white/10 bg-[#071633] shrink-0 z-10">
+        {/* Quick Ecosystem Link + Accessible Pause / Resume Toggle on Tablet/Desktop */}
+        <div className="hidden md:flex items-center gap-2 pl-3 pr-3.5 h-full border-l border-white/10 bg-[#071633] shrink-0 z-10">
+          <a
+            href="https://trolymuasam.vn/?utm_source=trolytaichinh&utm_medium=topbar_cta"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-amber-200 hover:bg-amber-400/25 hover:text-white transition-colors whitespace-nowrap"
+          >
+            <ShoppingBag className="w-3 h-3 text-amber-300" aria-hidden="true" />
+            <span>{isEn ? "Shopee Cashback" : "Hoàn tiền Shopee"}</span>
+            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+          </a>
           <button
             type="button"
             onClick={() => setIsPaused((prev) => !prev)}

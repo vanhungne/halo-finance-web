@@ -133,6 +133,22 @@ export default function ToolsPage() {
             </div>
             <a href="/#download" className="tool-button">{isEnglish ? 'Explore the app' : 'Tìm hiểu ứng dụng'}</a>
           </aside>
+          <aside className="tools-app-cta" style={{ marginTop: '12px' }}>
+            <div>
+              <h2>{isEnglish ? 'Save extra when shopping on Shopee' : 'Mua sắm Shopee nhận thêm tiền hoàn'}</h2>
+              <p>{isEnglish
+                ? 'Paste any Shopee product link on Trợ Lý Mua Sắm to keep 100% of your vouchers and withdraw cashback for free via VietQR.'
+                : 'Dán link sản phẩm Shopee tại Trợ Lý Mua Sắm để giữ nguyên 100% mã Freeship, Voucher và nhận tiền hoàn rút miễn phí qua VietQR.'}</p>
+            </div>
+            <a
+              href="https://trolymuasam.vn/?utm_source=trolytaichinh&utm_medium=tools_cta"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tool-button"
+            >
+              {isEnglish ? 'Open Trợ Lý Mua Sắm ↗' : 'Mở Trợ Lý Mua Sắm ↗'}
+            </a>
+          </aside>
         </main>
         <Footer />
       </div>

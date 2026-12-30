@@ -118,6 +118,10 @@ export interface ExpenseAssistantApplicationDTOsRequestsAdminCreateAdminAdvertis
   /** @nullable */
   imageUrl?: string | null;
   /** @nullable */
+  locale?: string | null;
+  /** @nullable */
+  placement?: string | null;
+  /** @nullable */
   redirectUrl?: string | null;
   startDate?: string;
   /** @nullable */
@@ -298,6 +302,10 @@ export interface ExpenseAssistantApplicationDTOsRequestsAdminUpdateAdminAdvertis
   endDate?: string;
   /** @nullable */
   imageUrl?: string | null;
+  /** @nullable */
+  locale?: string | null;
+  /** @nullable */
+  placement?: string | null;
   /** @nullable */
   reason?: string | null;
   /** @nullable */
@@ -1361,6 +1369,8 @@ Search?: string;
 StartDate?: string;
 EndDate?: string;
 Status?: ExpenseAssistantDomainEnumsAdvertiseAdvertiseStatus;
+Locale?: string;
+Placement?: string;
 SortBy?: ExpenseAssistantDomainEnumsAdvertiseAdvertiseSortBy;
 IsDescending?: boolean;
 /**

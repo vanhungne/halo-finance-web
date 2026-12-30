@@ -4,6 +4,7 @@ import Footer from "../components/footer/Footer.jsx";
 import EpicHero from "../components/home/EpicHero.jsx";
 import BeforeAfterSection from "../components/home/BeforeAfterSection.jsx";
 import CoreSolutionsShowcase from "../components/home/CoreSolutionsShowcase.jsx";
+import CashbackShoppingSection from "../components/home/CashbackShoppingSection.jsx";
 import RealAppFeatureGrid from "../components/home/RealAppFeatureGrid.jsx";
 import CompetitorComparison from "../components/home/CompetitorComparison.jsx";
 import ZeroFeeCommitment from "../components/home/ZeroFeeCommitment.jsx";
@@ -14,6 +15,7 @@ import FaqSection from "../components/home/FaqSection.jsx";
 import ReadyToControlSection from "../components/home/ReadyToControlSection.jsx";
 import StickyDownloadBar from "../components/home/StickyDownloadBar.jsx";
 import QrDownloadModal from "../components/home/QrDownloadModal.jsx";
+import HomePromoPopup from "../components/home/HomePromoPopup.jsx";
 import "../styles/landingTheme.css";
 
 export default function HomePage() {
@@ -23,7 +25,7 @@ export default function HomePage() {
     // A full navigation from the tools entry can resolve the fragment before
     // React has mounted the homepage. Align it once the target exists.
     const id = window.location.hash.slice(1);
-    if (!/^(features|solutions)(-(personal|fund|group|business))?$/.test(id)) return;
+    if (!/^(features|solutions|cashback-shopping)(-(personal|fund|group|business))?$/.test(id)) return;
     const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }));
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -35,6 +37,7 @@ export default function HomePage() {
       <main>
         <EpicHero onOpenQr={() => setQrModalOpen(true)} />
         <CoreSolutionsShowcase />
+        <CashbackShoppingSection />
         <BeforeAfterSection />
         <RealAppFeatureGrid onOpenQr={() => setQrModalOpen(true)} />
         <CompetitorComparison />
@@ -49,6 +52,7 @@ export default function HomePage() {
       <Footer onOpenQr={() => setQrModalOpen(true)} />
       <StickyDownloadBar onOpenQr={() => setQrModalOpen(true)} />
       <QrDownloadModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} />
+      <HomePromoPopup suppressed={qrModalOpen} />
     </div>
   );
 }

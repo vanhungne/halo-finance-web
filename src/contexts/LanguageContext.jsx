@@ -1,11 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import React, { useContext, useState, useEffect, useRef } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/vi";
 import "dayjs/locale/en";
 import { ADMIN_LANG_STORAGE_KEY, WEB_LANG_STORAGE_KEY, normalizeWebLang } from "../utils/locale.js";
 import { GROUP_SPLIT_MESSAGES } from "../i18n/groupSplitMessages.js";
+import { LanguageContext } from "./LanguageSessionContext.js";
 
-export const LanguageContext = createContext();
+export { LanguageContext };
 
 export const TRANSLATIONS = {
   vi: {
@@ -13,6 +14,7 @@ export const TRANSLATIONS = {
       features: "Tính năng",
       solutions: "Giải pháp",
       tools: "Công cụ",
+      cashbackShopping: "Mua sắm hoàn tiền",
       comparison: "So sánh",
       commitment: "Miễn Phí",
       resources: "Tài nguyên",
@@ -102,6 +104,7 @@ export const TRANSLATIONS = {
       features: "Features",
       solutions: "Solutions",
       tools: "Tools",
+      cashbackShopping: "Cashback Shopping",
       comparison: "Compare",
       commitment: "Free",
       resources: "Resources",

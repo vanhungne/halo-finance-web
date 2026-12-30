@@ -204,6 +204,14 @@
             "nullable": true,
             "type": "string"
           },
+          "locale": {
+            "nullable": true,
+            "type": "string"
+          },
+          "placement": {
+            "nullable": true,
+            "type": "string"
+          },
           "redirectUrl": {
             "nullable": true,
             "type": "string"
@@ -538,6 +546,14 @@
             "type": "string"
           },
           "imageUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "locale": {
+            "nullable": true,
+            "type": "string"
+          },
+          "placement": {
             "nullable": true,
             "type": "string"
           },
@@ -8581,6 +8597,20 @@
             "name": "Status",
             "schema": {
               "$ref": "#/components/schemas/ExpenseAssistant.Domain.Enums.Advertise.AdvertiseStatus"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Locale",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "Placement",
+            "schema": {
+              "type": "string"
             }
           },
           {

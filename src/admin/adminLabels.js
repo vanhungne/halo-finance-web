@@ -3,6 +3,7 @@ const words = {
   account: { ACTIVE: ["Đang hoạt động", "Active", "success"], SUSPENDED: ["Tạm dừng", "Suspended", "warning"], DELETED: ["Đã xoá", "Deleted", "danger"] },
   report: { PENDING: ["Chờ xử lý", "Waiting", "warning"], APPROVED: ["Đã xử lý", "Resolved", "success"], REJECTED: ["Từ chối", "Declined", "danger"] },
   campaign: { NOTSTARTED: ["Chưa bắt đầu", "Not started", "warning"], ACTIVE: ["Đang chạy", "Running", "success"], STOPPED: ["Đã dừng", "Stopped", "danger"], COMPLETED: ["Đã kết thúc", "Finished", "neutral"] },
+  placement: { APPSLIDE: ["Slide trang chủ App", "App home slide", "neutral"], WEBPOPUP: ["Popup trang chủ Web", "Web home popup", "warning"] },
   outcome: { APPLIED: ["Đã áp dụng", "Applied", "success"], NO_CHANGE: ["Không thay đổi", "No change", "neutral"], STALE_VERSION: ["Dữ liệu đã cũ", "Out of date", "warning"],
     SELF_TARGET_FORBIDDEN: ["Không tự đổi mình", "Own account", "warning"], CANCELLED_BEFORE_ACCEPTANCE: ["Đã chặn", "Blocked", "neutral"] },
   action: {

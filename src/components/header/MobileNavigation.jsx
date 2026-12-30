@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { ArrowUpRight, BadgePercent, ChevronDown, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import LanguageSwitcher from '../common/LanguageSwitcher';
@@ -54,6 +54,47 @@ export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr
         <nav aria-label={isEnglish ? 'Explore the platform' : 'Khám phá nền tảng'}>
           {groups.map((group) => {
             if (group.href) {
+              if (group.isExternal) {
+                if (group.isHighlighted) {
+                  return (
+                    <a
+                      key={group.id}
+                      className="landing-mobile-navigation__highlight"
+                      href={group.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={onClose}
+                    >
+                      <span className="landing-mobile-navigation__highlight-icon" aria-hidden="true">
+                        <BadgePercent size={18} strokeWidth={2.3} />
+                      </span>
+                      <span className="landing-mobile-navigation__highlight-copy">
+                        <span className="landing-mobile-navigation__highlight-title-row">
+                          <strong>{group.label}</strong>
+                          {group.badge && (
+                            <span className="landing-mobile-navigation__highlight-badge">{group.badge}</span>
+                          )}
+                        </span>
+                        {group.sublabel && <small>{group.sublabel}</small>}
+                      </span>
+                      <ArrowUpRight size={18} className="landing-mobile-navigation__highlight-arrow" aria-hidden="true" />
+                    </a>
+                  );
+                }
+                return (
+                  <a
+                    key={group.id}
+                    className="landing-mobile-navigation__direct inline-flex items-center justify-between"
+                    href={group.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onClose}
+                  >
+                    <span>{group.label}</span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </a>
+                );
+              }
               const isInternalRoute = group.href.startsWith('/') && !group.href.startsWith('/#');
               if (isInternalRoute) {
                 return (

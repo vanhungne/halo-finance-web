@@ -26,6 +26,7 @@ const getFooterColumns = (isEn) => [
       { label: isEn ? "Group expenses" : "Nhóm chi tiêu", href: "#features-group" },
       { label: isEn ? "Business Finance" : "Tài chính kinh doanh", href: "#features-business" },
       { label: isEn ? "Group Splitter (Free)" : "Chia tiền nhóm (Miễn phí)", href: "/split-bills", isRouter: true },
+      { label: isEn ? "Cashback Shopping" : "Mua sắm hoàn tiền", href: "https://trolymuasam.vn/", isExternal: true },
       { label: isEn ? "AI Assistant" : "Trợ lý AI", href: "#features" },
     ],
   },
@@ -114,6 +115,9 @@ export default function Footer({ onOpenQr }) {
                           {link.label}
                           <span className="pointer-events-none absolute -bottom-0.5 left-0 h-px w-0 bg-blue-400 transition-all duration-200 group-hover/link:w-full" />
                         </span>
+                        {link.isExternal && (
+                          <ExternalLink className="h-3 w-3 shrink-0 opacity-70 transition-opacity group-hover/link:opacity-100" aria-hidden="true" />
+                        )}
                       </a>
                     )}
                   </li>
