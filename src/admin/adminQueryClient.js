@@ -34,7 +34,7 @@ export function invalidateAdminRecoveredCommand(client, actorId, action) {
   } else if (action === "REPORT_REPLY") {
     ["reports", "report-detail", "report-content", "report-statistics", "dashboard-statistics"].forEach((name) => resources.add(name));
   } else if (action === "SET_ACCOUNT_LIFECYCLE" || action === "ACCOUNT_SET_ROLE") {
-    ["accounts", "account-statistics", "account-role", "dashboard-statistics"].forEach((name) => resources.add(name));
+    ["accounts", "person", "account-statistics", "account-role", "dashboard-statistics"].forEach((name) => resources.add(name));
   } else if (action.startsWith("ADVERTISE_")) {
     ["advertising", "advertising-statistics", "dashboard-statistics"].forEach((name) => resources.add(name));
   } else if (action.startsWith("BLOG_")) {
@@ -44,7 +44,7 @@ export function invalidateAdminRecoveredCommand(client, actorId, action) {
   } else if (action.startsWith("SUBSCRIPTION_")) {
     ["subscriptions", "subscription-detail", "subscription-options"].forEach((name) => resources.add(name));
   } else if (action.startsWith("BILLING_")) {
-    ["billing-plans", "billing-settings", "billing-vouchers", "billing-orders", "billing-holder", "billing-revenue"].forEach((name) => resources.add(name));
+    ["billing-plans", "billing-settings", "billing-vouchers", "billing-orders", "billing-holder", "billing-revenue", "billing-transfers", "companies", "company"].forEach((name) => resources.add(name));
   }
   return Promise.all([...resources].map((resource) => client.invalidateQueries({ queryKey: ["admin", actorId, resource] })));
 }

@@ -14,7 +14,9 @@ export const adminBillingApi = {
   plans: (options) => read("/plans", options),
   settings: (options) => read("/settings", options),
   campaigns: (options) => read("/vouchers", options),
-  orders: (status, options) => read("/orders", options, { ...(status ? { status } : {}), take: 100 }),
+  orders: (status, options, code) => read("/orders", options, { ...(status ? { status } : {}), ...(code ? { code } : {}), take: 100 }),
+  ordersOf: (type, holderId, options) => read("/orders", options, { [type === "company" ? "companyId" : "userId"]: holderId, take: 100 }),
+  transfers: (settled, options) => read("/transfers", options, { settled }),
   revenue: ({ from, to }, options) => read("/revenue", options, { from, to }),
   holder: (type, holderId, options) => read((type === "company" ? "/companies/" : "/users/") + id(holderId), options),
 
@@ -26,8 +28,10 @@ export const adminBillingApi = {
   retire: (planId, command) => send("POST", `/plans/${id(planId)}/retire`, undefined, command),
   updateSettings: (data, command) => send("PUT", "/settings", data, command),
   grant: (data, command) => send("POST", "/grants", data, command),
+  revokeGrant: (periodId, reason, command) => send("POST", `/grants/${id(periodId)}/revoke`, { reason }, command),
   createCampaign: (data, command) => send("POST", "/vouchers", data, command),
   pauseCampaign: (campaignId, paused, command) => send("POST", `/vouchers/${id(campaignId)}/pause`, { paused }, command),
   createCodes: (campaignId, data, command) => send("POST", `/vouchers/${id(campaignId)}/codes`, data, command),
+  settleTransfer: (transferId, note, command) => send("POST", `/transfers/${id(transferId)}/settle`, { note }, command),
   confirmOrder: (orderId, reason, command) => send("POST", `/orders/${id(orderId)}/confirm`, { reason }, command),
 };

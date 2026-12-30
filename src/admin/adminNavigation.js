@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgePercent,
+  Building2,
   ChartLine,
   FileText,
   History,
@@ -30,6 +31,7 @@ const route = (definition) => Object.freeze({
 export const adminNavigation = Object.freeze([
   route({ id: "command-center", group: "overview", icon: LayoutDashboard, segment: "", capability: "admin.dashboard.read", risk: "R0", aliases: ["dashboard", "overview", "tổng quan"], formerSegments: [] }),
   route({ id: "accounts", group: "people", icon: Users, segment: "users", capability: "admin.accounts.read", risk: "R0", aliases: ["users", "người dùng", "account"], formerSegments: [] }),
+  route({ id: "companies", group: "people", icon: Building2, segment: "companies", capability: "admin.companies.read", risk: "R1", aliases: ["công ty", "doanh nghiệp", "company", "khách hàng"], formerSegments: [] }),
   route({ id: "reports", group: "people", icon: FileText, segment: "reports", capability: "admin.reports.read", risk: "R1", aliases: ["report", "support", "hỗ trợ", "góp ý"], formerSegments: [] }),
   route({ id: "content", group: "content", icon: Newspaper, segment: "content", capability: "admin.content.read", risk: "R1", aliases: ["blog", "posts", "nội dung"], formerSegments: ["blogs", "blogs/create"] }),
   route({ id: "advertising", group: "content", icon: Megaphone, segment: "advertising", capability: "admin.advertising.read", risk: "R0", aliases: ["campaigns", "ads", "banner"], formerSegments: ["ads"] }),

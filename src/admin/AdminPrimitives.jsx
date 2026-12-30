@@ -1,4 +1,4 @@
-import { createElement, useId } from "react";
+import { createElement, useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, Search } from "lucide-react";
 import { AdminSkeleton, AdminState } from "./AdminState";
 import AdminModal from "./AdminModal";
@@ -27,9 +27,23 @@ export function AdminStatusBadge({ children, tone = "neutral", icon = null }) {
   return <span className="admin-status" data-tone={tone}>{icon}{children}</span>;
 }
 
+const TYPING_PAUSE_MS = 300;
+
+/** Keeps what is typed itself and passes it on once typing pauses. The filters live in the address, which changes a moment later: a box
+ *  showing the address directly loses letters typed in between, and asks the server at every letter. */
 export function AdminSearchBox({ label, value, onChange, placeholder, maxLength = 100 }) {
+  const [text, setText] = useState(value);
+  const passed = useRef(value);
+  const timer = useRef(null);
+  useEffect(() => { if (value !== passed.current) { clearTimeout(timer.current); passed.current = value; setText(value); } }, [value]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const type = (next) => {
+    setText(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { passed.current = next; onChange(next); }, TYPING_PAUSE_MS);
+  };
   return <label className="admin-search-label admin-search-box"><span>{label}</span><Search size={16} aria-hidden="true" />
-    <input className="admin-search" type="search" maxLength={maxLength} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} /></label>;
+    <input className="admin-search" type="search" maxLength={maxLength} value={text} onChange={(event) => type(event.target.value)} placeholder={placeholder} /></label>;
 }
 
 /** options: [[value, label]] */

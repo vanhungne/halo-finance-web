@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatMoney, readHandoffCode, safeQrUrl, secondsUntil, formatCountdown, periodLabel } from "../src/services/billing/checkoutFormat.mjs";
+import { clockSkew, formatMoney, orderKeys, readHandoffCode, stillMissing, safeQrUrl, secondsUntil, formatCountdown, periodLabel } from "../src/services/billing/checkoutFormat.mjs";
 
 test("money is grouped from the whole-đồng string without floating point", () => {
   assert.equal(formatMoney("199000"), "199.000 đ");
@@ -37,4 +37,28 @@ test("countdown and period labels", () => {
   assert.equal(periodLabel(365, true), "1 year");
   assert.equal(periodLabel(90), "3 tháng");
   assert.equal(periodLabel(14, true), "14 days");
+});
+
+test("a retry repeats its key, and buying the same plan again after the order is over uses a new one", () => {
+  let made = 0;
+  const keys = orderKeys(() => `key-${++made}`);
+  assert.equal(keys.keyFor("std|30||199000"), "key-1");
+  assert.equal(keys.keyFor("std|30||199000"), "key-1");
+  assert.equal(keys.keyFor("std|365||1990000"), "key-2");
+  keys.forget();
+  assert.equal(keys.keyFor("std|365||1990000"), "key-3");
+});
+
+test("the server's clock decides, and is not guessed when it cannot be read", () => {
+  const now = Date.parse("2026-12-26T10:00:00Z");
+  assert.equal(clockSkew("Sat, 26 Dec 2026 11:00:00 GMT", now), 3_600_000);
+  for (const bad of [undefined, null, "", "soon"]) assert.equal(clockSkew(bad, now), null);
+});
+
+test("what is missing of a part-paid order is exact", () => {
+  assert.equal(stillMissing("199000", "0"), null);
+  assert.equal(stillMissing("199000", "100000"), "99000");
+  assert.equal(stillMissing("199000", "199000"), "0");
+  assert.equal(stillMissing("199000", "250000"), "0");
+  assert.equal(stillMissing("199000", undefined), null);
 });

@@ -6,6 +6,7 @@ import { adminNavigation, adminRouteSegment } from "../../admin/adminNavigation"
 const pages = {
   "command-center": lazy(() => import("../../admin/AdminOverviewPage")),
   accounts: lazy(() => import("../../admin/AdminUsersPage")),
+  companies: lazy(() => import("../../admin/AdminCompaniesPage")),
   reports: lazy(() => import("../../admin/AdminReportsPage")),
   content: lazy(() => import("../../admin/AdminContentPage")),
   advertising: lazy(() => import("../../admin/AdminAdvertisingPage")),

@@ -61,3 +61,30 @@ export function periodLabel(days, isEnglish = false) {
   if (days % 30 === 0 && days <= 360) return isEnglish ? `${days / 30} months` : `${days / 30} tháng`;
   return isEnglish ? `${days} days` : `${days} ngày`;
 }
+
+// One Idempotency-Key per attempt to buy: a retry of the same choice (a double tap, a lost answer) repeats the key and gets the same order.
+// forget() once that order is over: the server answers a key with its own order for ever, so buying the same plan again needs a new one.
+export function orderKeys(makeKey) {
+  let current = { choice: null, key: null };
+  return {
+    keyFor(choice) {
+      if (current.choice !== choice) current = { choice, key: makeKey() };
+      return current.key;
+    },
+    forget() { current = { choice: null, key: null }; },
+  };
+}
+
+// How far the server's clock is ahead of this device's, from an HTTP Date header; null when it cannot be read. A phone whose clock is wrong
+// would otherwise see its session as already over.
+export function clockSkew(dateHeader, now = Date.now()) {
+  const server = typeof dateHeader === "string" ? Date.parse(dateHeader) : NaN;
+  return Number.isNaN(server) ? null : server - now;
+}
+
+// What is still missing of an order, as digits: "0" when enough has arrived. null when nothing has arrived (or the figures cannot be read).
+export function stillMissing(amount, received) {
+  if (![amount, received].every((text) => /^\d{1,15}$/.test(text ?? "")) || BigInt(received) === 0n) return null;
+  const left = BigInt(amount) - BigInt(received);
+  return left > 0n ? left.toString() : "0";
+}

@@ -14,11 +14,13 @@ const words = {
     SYSTEM_CONFIG_CREATE: ["Tạo cấu hình", "Create a setting"], SYSTEM_CONFIG_UPDATE: ["Sửa cấu hình", "Edit a setting"], SYSTEM_CONFIG_DELETE: ["Xoá cấu hình", "Delete a setting"],
     SUBSCRIPTION_CREATE: ["Tạo gói cũ", "Create a legacy plan"], SUBSCRIPTION_UPDATE: ["Sửa gói cũ", "Edit a legacy plan"], SUBSCRIPTION_DELETE: ["Xoá gói cũ", "Delete a legacy plan"], SUBSCRIPTION_SET_STATUS: ["Đổi trạng thái gói cũ", "Change a legacy plan's status"],
     BILLING_PLAN_CREATE: ["Tạo gói", "Create a plan"], BILLING_PLAN_UPDATE: ["Sửa tên và mô tả gói", "Edit a plan's text"], BILLING_PLAN_RETIRE: ["Ngừng bán gói", "Take a plan off sale"], BILLING_DRAFT_SAVE: ["Lưu bản nháp gói", "Save a plan draft"],
-    BILLING_DRAFT_DISCARD: ["Bỏ bản nháp gói", "Discard a plan draft"], BILLING_PLAN_PUBLISH: ["Phát hành gói", "Publish a plan"], BILLING_SETTINGS_UPDATE: ["Đổi cài đặt áp dụng gói", "Change plan settings"], BILLING_GRANT: ["Tặng gói", "Grant a plan"],
+    BILLING_DRAFT_DISCARD: ["Bỏ bản nháp gói", "Discard a plan draft"], BILLING_PLAN_PUBLISH: ["Phát hành gói", "Publish a plan"], BILLING_SETTINGS_UPDATE: ["Đổi cài đặt áp dụng gói", "Change plan settings"], BILLING_GRANT: ["Tặng gói", "Give a plan"], BILLING_GRANT_REVOKE: ["Thu hồi gói đã tặng", "Take a given plan back"],
     BILLING_CAMPAIGN_CREATE: ["Tạo chương trình voucher", "Create a voucher campaign"], BILLING_CAMPAIGN_PAUSE: ["Dừng hoặc chạy lại voucher", "Pause or resume a campaign"], BILLING_CODES_CREATE: ["Sinh mã voucher", "Make voucher codes"], BILLING_ORDER_CONFIRM: ["Xác nhận đơn hàng", "Confirm an order"],
+    BILLING_TRANSFER_SETTLE: ["Xử lý tiền chưa khớp", "Settle unmatched money"],
+    RECEIPT_AI_SETTINGS_UPDATE: ["Đổi cài đặt AI", "Change AI settings"],
   },
   target: { ACCOUNT: ["Tài khoản", "Account"], REPORT: ["Báo cáo", "Report"], REPORT_TYPE: ["Loại báo cáo", "Report type"], ADVERTISE: ["Quảng cáo", "Campaign"], BLOG: ["Bài viết", "Post"], SYSTEM_CONFIGURATION: ["Cấu hình", "Setting"], PLATFORM: ["Hệ thống", "System"], CONTENT_MEDIA: ["Ảnh bài viết", "Post image"], SUBSCRIPTION: ["Gói cũ", "Legacy plan"],
-    BILLING_PLAN: ["Gói", "Plan"], BILLING_PLAN_VERSION: ["Phiên bản gói", "Plan version"], BILLING_SETTINGS: ["Cài đặt gói", "Plan settings"], BILLING_PERIOD: ["Kỳ dùng gói", "Plan period"], BILLING_VOUCHER_CAMPAIGN: ["Voucher", "Voucher"], BILLING_ORDER: ["Đơn hàng", "Order"], COMMAND_INTENT: ["Lệnh chưa nhận", "Unreceived command"] },
+    BILLING_PLAN: ["Gói", "Plan"], BILLING_PLAN_VERSION: ["Phiên bản gói", "Plan version"], BILLING_SETTINGS: ["Cài đặt gói", "Plan settings"], BILLING_PERIOD: ["Kỳ dùng gói", "Plan period"], BILLING_VOUCHER_CAMPAIGN: ["Voucher", "Voucher"], BILLING_ORDER: ["Đơn hàng", "Order"], BILLING_TRANSFER: ["Khoản tiền về", "Transfer"], AI_SETTINGS: ["Cài đặt AI", "AI settings"], COMMAND_INTENT: ["Lệnh chưa nhận", "Unreceived command"] },
 };
 
 const find = (kind, code) => words[kind]?.[String(code ?? "").toUpperCase()];

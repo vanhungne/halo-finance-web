@@ -1,10 +1,14 @@
 import axios from "axios";
 import { apiBaseURL } from "../auth/session.js";
+import { clockSkew } from "./checkoutFormat.mjs";
 
 // The plan checkout page (/checkout) has no customer login: the app's one-time link is exchanged for a 30-minute session token
 // that travels in the Checkout-Session header and lives in page memory only. This transport is deliberately separate from the
 // admin one: no stored credentials, no cookies, no session interceptors.
 const checkout = axios.create({ baseURL: apiBaseURL, timeout: 15_000, withCredentials: false });
+
+// Milliseconds the server is ahead of this device, null until an answer says so.
+export const serverClock = { skew: null };
 
 export class CheckoutError extends Error {
   constructor(status, code, message, details) {
@@ -37,6 +41,7 @@ async function send(config, isEnglish) {
       ...config,
       headers: { "Accept-Language": isEnglish ? "en-US" : "vi-VN", ...config.headers },
     });
+    serverClock.skew = clockSkew(response.headers?.date) ?? serverClock.skew;
     return response.data;
   } catch (error) {
     throw toError(error, isEnglish);
