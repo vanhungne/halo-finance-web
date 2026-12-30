@@ -5,7 +5,7 @@ import { adminBillingApi } from "../services/admin/billing";
 import { formatMoney } from "../services/billing/checkoutFormat.mjs";
 import AdminNoAccess from "./AdminNoAccess";
 import { AdminPageHeader, AdminState } from "./AdminState";
-import { AdminDangerConfirmation, AdminPanel, AdminSelectFilter, AdminStatusBadge } from "./AdminPrimitives";
+import { AdminDangerConfirmation, AdminPanel, AdminSearchBox, AdminSelectFilter, AdminStatusBadge } from "./AdminPrimitives";
 import { Check, CommandNote, Field, FormDialog, QueryState } from "./AdminBillingParts";
 import AdminBillingPlans from "./AdminBillingPlans";
 import AdminBillingVouchers from "./AdminBillingVouchers";
@@ -13,9 +13,9 @@ import { adminQueryKey } from "./adminQueryClient";
 import { grantPayload, isUuid, settingsForm, settingsPayload, vietnamDateTime } from "./billingAdmin";
 import { useAdminAccess } from "./useAdminAccess";
 import { useAdminCommand } from "./useAdminCommand";
-import { useAdminText } from "./useAdminText";
+import { useAdminText, writeFilters } from "./useAdminText";
 
-const TABS = [["plans", "Gói", "Plans"], ["orders", "Đơn hàng", "Orders"], ["vouchers", "Voucher", "Vouchers"], ["grants", "Tra cứu & tặng gói", "Look up & grant"], ["settings", "Áp dụng", "When plans apply"]];
+const TABS = [["plans", "Gói", "Plans"], ["orders", "Đơn hàng", "Orders"], ["transfers", "Tiền chưa khớp", "Unmatched money"], ["vouchers", "Voucher", "Vouchers"], ["grants", "Tra cứu & tặng gói", "Look up & grant"], ["settings", "Áp dụng", "When plans apply"]];
 const ORDER_STATUS = ["pending", "paid", "cancelled", "expired", "review"];
 
 function Settings({ settings, plans, command, canWrite, english, x }) {
@@ -67,18 +67,47 @@ function Settings({ settings, plans, command, canWrite, english, x }) {
   </AdminPanel>;
 }
 
-function Orders({ query, status, onStatus, command, canWrite, english, x }) {
+// What the server did with money that paid no order (SePayPaymentOutcome); a value this page does not know is shown as it is.
+const outcomeNames = (x) => ({ Activated: x("đã kích hoạt", "activated"), Underpaid: x("chuyển thiếu", "too little"), AlreadyPaid: x("trả thừa, cần hoàn tiền", "already paid, refund it"),
+  NoSubscriber: x("người mua không còn, cần hoàn tiền", "the buyer is gone, refund it"), NoOrder: x("không có mã đơn trong nội dung", "no order code in the content"),
+  VoucherTaken: x("trả trễ, mã giảm giá đã hết lượt", "paid late, the voucher is used up") });
+
+function Transfers({ query, settled, onSettled, command, canWrite, english, x }) {
+  const [row, setRow] = useState(null);
+  const [note, setNote] = useState("");
+  const outcomes = outcomeNames(x);
+  const settle = async () => { if (await command.run({ action: "BILLING_TRANSFER_SETTLE", targetId: row.id, send: (c) => adminBillingApi.settleTransfer(row.id, note.trim(), c) })) setRow(null); };
+  return <AdminPanel>
+    <div className="admin-toolbar"><AdminSelectFilter label={x("Trạng thái", "Status")} value={settled ? "settled" : ""} onChange={(value) => onSettled(value === "settled")} options={[["", x("Chờ xử lý", "Waiting")], ["settled", x("Đã xử lý", "Settled")]]} />
+      <p className="admin-editor-help">{x("Tiền đã vào tài khoản nhưng chưa mở được gói nào. Tìm đơn của khách ở mục Đơn hàng rồi Xác nhận tay, hoặc hoàn tiền; xong thì đánh dấu ở đây.",
+        "Money that reached the account and started no plan. Find the customer's order under Orders and confirm it by hand, or refund it; then mark it here.")}</p></div>
+    {!row && <CommandNote state={command.state} x={x} />}
+    <QueryState query={query} x={x} empty={settled ? x("Chưa xử lý khoản nào", "Nothing settled yet") : x("Không có khoản nào chờ xử lý", "Nothing is waiting")} />
+    {query.data?.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Nhận lúc", "Received")}</th><th className="admin-number">{x("Số tiền", "Amount")}</th><th>{x("Vì sao", "Why")}</th><th>{x("Đơn", "Order")}</th><th>{settled ? x("Đã xử lý thế nào", "What was done") : x("Mã giao dịch", "Reference")}</th>{!settled && <th className="admin-actions">{x("Thao tác", "Actions")}</th>}</tr></thead><tbody>
+      {query.data.map((item) => <tr key={item.id}><td data-label={x("Nhận lúc", "Received")} className="admin-nowrap">{vietnamDateTime(item.receivedAt, english)}</td>
+        <td data-label={x("Số tiền", "Amount")} className="admin-number"><strong>{formatMoney(item.amount, english)}</strong></td><td data-label={x("Vì sao", "Why")}>{outcomes[item.outcome] ?? item.outcome}</td>
+        <td data-label={x("Đơn", "Order")}>{item.orderCode ? <><span className="admin-mono">{item.orderCode}</span>{item.orderAmount && <span className="admin-freshness">{x("Giá đơn ", "Order amount ")}{formatMoney(item.orderAmount, english)}</span>}</> : "—"}</td>
+        <td data-label={settled ? x("Xử lý", "Done") : x("Mã giao dịch", "Reference")}>{settled ? <>{item.settleNote}<span className="admin-freshness">{vietnamDateTime(item.settledAt, english)}</span></> : <><span className="admin-mono">{item.referenceCode ?? "—"}</span><span className="admin-freshness">SePay {item.sePayTransactionId}</span></>}</td>
+        {!settled && <td className="admin-actions"><button type="button" className="admin-text-button" disabled={!canWrite || command.busy || command.blocked} onClick={() => { command.reset(); setNote(""); setRow(item); }}>{x("Đã xử lý", "Mark settled")}</button></td>}</tr>)}
+    </tbody></table></div>}
+    {row && <FormDialog title={x("Đánh dấu đã xử lý", "Mark as settled")} onClose={() => setRow(null)} onSubmit={settle} submitLabel={x("Lưu", "Save")} disabled={!canWrite || !note.trim()} command={command} x={x}>
+      <p className="admin-editor-help"><strong>{formatMoney(row.amount, english)}</strong>, {outcomes[row.outcome] ?? row.outcome}. {x("Chỉ ghi lại việc đã làm: không chuyển tiền và không mở gói.", "This only records what was done: it moves no money and starts no plan.")}</p>
+      <Field label={x("Đã xử lý thế nào", "What was done")}><textarea className="admin-search" required rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={x("Ví dụ: đã hoàn tiền, mã FT…", "For example: refunded, reference FT…")} /></Field>
+    </FormDialog>}
+  </AdminPanel>;
+}
+
+function Orders({ query, status, onStatus, search, onSearch, command, canWrite, english, x }) {
   const [order, setOrder] = useState(null);
   const [reason, setReason] = useState("");
   const names = { pending: x("Chờ chuyển khoản", "Awaiting transfer"), paid: x("Đã thanh toán", "Paid"), cancelled: x("Đã huỷ", "Cancelled"), expired: x("Hết hạn", "Expired") };
-  // What the server did with each transfer (SePayPaymentOutcome); a value this page does not know is shown as it is.
-  const outcomes = { Activated: x("đã kích hoạt", "activated"), Underpaid: x("chuyển thiếu", "too little"), AlreadyPaid: x("trả thừa, cần hoàn tiền", "already paid, refund it"),
-    NoSubscriber: x("người mua không còn, cần hoàn tiền", "the buyer is gone, refund it") };
+  const outcomes = outcomeNames(x);
   const confirm = async () => {
     if (await command.run({ action: "BILLING_ORDER_CONFIRM", targetId: order.id, version: order.version, send: (c) => adminBillingApi.confirmOrder(order.id, reason.trim(), c) })) setOrder(null);
   };
   return <AdminPanel>
-    <div className="admin-toolbar"><AdminSelectFilter label={x("Trạng thái", "Status")} value={status} onChange={onStatus} options={[["", x("Tất cả", "All")], ...Object.entries(names), ["review", x("Cần xem lại", "Needs review")]]} /><p className="admin-editor-help">{x("Hiện tối đa 100 đơn mới nhất.", "Shows the latest 100 at most.")}</p></div>
+    <div className="admin-toolbar"><AdminSearchBox label={x("Tìm đơn", "Find an order")} value={search} onChange={onSearch} maxLength={40} placeholder={x("Mã đơn, ví dụ HALOABCD2345", "Order code, for example HALOABCD2345")} />
+      <AdminSelectFilter label={x("Trạng thái", "Status")} value={status} onChange={onStatus} options={[["", x("Tất cả", "All")], ...Object.entries(names), ["review", x("Cần xem lại", "Needs review")]]} /><p className="admin-editor-help">{x("Hiện tối đa 100 đơn mới nhất.", "Shows the latest 100 at most.")}</p></div>
     {!order && <CommandNote state={command.state} x={x} />}
     <QueryState query={query} x={x} empty={x("Không có đơn nào", "No orders")} />
     {query.data?.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Đơn", "Order")}</th><th>{x("Gói", "Plan")}</th><th className="admin-number">{x("Số tiền", "Amount")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Tiền đã nhận", "Money received")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
@@ -160,13 +189,17 @@ export default function AdminBillingPage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.some(([key]) => key === params.get("tab")) ? params.get("tab") : "plans";
   const status = ORDER_STATUS.includes(params.get("status")) ? params.get("status") : "";
+  const search = (params.get("code") ?? "").slice(0, 40);
+  const settled = params.get("settled") === "1";
   const command = useAdminCommand(actorId);
   const query = (resource, load, on = true, filters = {}) => ({ queryKey: adminQueryKey(actorId ?? "anonymous", resource, { language, ...filters }),
     queryFn: ({ signal }) => load({ signal, headers: { "Accept-Language": language } }), enabled: Boolean(enabled && on) });
   const plans = useQuery(query("billing-plans", adminBillingApi.plans));
   const settings = useQuery(query("billing-settings", adminBillingApi.settings, tab === "settings"));
   const vouchers = useQuery(query("billing-vouchers", adminBillingApi.campaigns, tab === "vouchers"));
-  const orders = useQuery(query("billing-orders", (options) => adminBillingApi.orders(status, options), tab === "orders", { status }));
+  const orders = useQuery(query("billing-orders", (options) => adminBillingApi.orders(status, options, search), tab === "orders", { status, search }));
+  const transfers = useQuery(query("billing-transfers", (options) => adminBillingApi.transfers(settled, options), tab === "transfers", { settled }));
+  const filter = (changes) => writeFilters(setParams, changes);
   const shared = { command, canWrite, english, x };
 
   return <div className="admin-content">
@@ -179,7 +212,8 @@ export default function AdminBillingPage() {
         {tab === "settings" && (settings.data && plans.data ? <Settings key={`${settings.data.version}:${language}`} settings={settings.data} plans={plans.data} {...shared} /> : <QueryState query={settings.data ? plans : settings} x={x} />)}
         {tab === "plans" && <AdminBillingPlans query={plans} {...shared} />}
         {tab === "vouchers" && <AdminBillingVouchers query={vouchers} plans={plans.data ?? []} {...shared} />}
-        {tab === "orders" && <Orders query={orders} status={status} onStatus={(next) => { command.reset(); setParams({ tab, ...(next ? { status: next } : {}) }); }} {...shared} />}
+        {tab === "orders" && <Orders query={orders} status={status} search={search} {...shared} onStatus={(next) => { command.reset(); filter({ status: next }); }} onSearch={(next) => filter({ code: next })} />}
+        {tab === "transfers" && <Transfers query={transfers} settled={settled} {...shared} onSettled={(next) => { command.reset(); filter({ settled: next ? "1" : "" }); }} />}
         {tab === "grants" && <Grants actorId={actorId} enabled={enabled} plans={plans.data ?? []} language={language} {...shared} />}
       </div>
     </>}

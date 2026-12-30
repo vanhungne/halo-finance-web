@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getAdminMembershipStatisticApi, getAdminSubscriptionListApi } from "../services/admin";
@@ -36,8 +35,7 @@ export default function AdminSubscriptionsPage() {
   const open = (mode, id) => setSelection({ mode, id });
 
   return <div className="admin-content">
-    <AdminPageHeader title={x("Gói cũ", "Old plans")} description={x("Các gói bán trước khi có trang Gói & thanh toán, và những người đã mua. Gói mới tạo ở trang Gói & thanh toán.", "Plans sold before the Plans & payments page, and who bought them. New plans are made on that page.")}
-      actions={enabled && tab === "plans" && can("admin.subscriptions.crud", "create") && <button type="button" className="admin-secondary-button" onClick={() => open("create")}><Plus size={16} aria-hidden="true" />{x("Tạo gói kiểu cũ", "New old-style plan")}</button>} />
+    <AdminPageHeader title={x("Gói cũ", "Old plans")} description={x("Các gói bán trước khi có trang Gói & thanh toán, và những người đã mua. Các gói này không còn mua được; gói mới tạo ở trang Gói & thanh toán.", "Plans sold before the Plans & payments page, and who bought them. They can no longer be bought; new plans are made on that page.")} />
     {!enabled ? <AdminNoAccess /> : <>
       <div className="admin-tabs" role="tablist" aria-label={x("Gói cũ", "Old plans")}>{[["plans", x("Gói", "Plans")], ["members", x("Lượt mua", "Purchases")]].map(([key, label]) => <button key={key} type="button" role="tab" id={`old-tab-${key}`} aria-controls="old-panel" aria-selected={tab === key} onClick={() => setParams(key === "members" ? { tab: key } : {})}>{label}</button>)}</div>
       <div id="old-panel" role="tabpanel" aria-labelledby={`old-tab-${tab}`}><AdminPanel>

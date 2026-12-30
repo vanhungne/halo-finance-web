@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { getAdminAuditApi, getAdminCommandAuditApi } from "../services/admin";
 import AdminNoAccess from "./AdminNoAccess";
-import { AdminListState, AdminPagination, AdminPanel, AdminSelectFilter, AdminStatusBadge } from "./AdminPrimitives";
+import { AdminListState, AdminPagination, AdminPanel, AdminSearchBox, AdminSelectFilter, AdminStatusBadge } from "./AdminPrimitives";
 import { AdminPageHeader, AdminState } from "./AdminState";
 import { buildAdminAuditFilters } from "./adminAuditFilters";
 import { adminActionOptions, adminLabel, adminTone } from "./adminLabels";
@@ -35,8 +35,8 @@ export default function AdminAuditPage() {
         <div className="admin-toolbar">
           {tab === "changes" && <AdminSelectFilter label={x("Loại thay đổi", "Change")} value={filters.fields.action} onChange={(action) => set({ action })} options={[["", x("Tất cả", "All")], ...adminActionOptions(locale)]} />}
           <AdminSelectFilter label={x("Kết quả", "Result")} value={filters.fields.outcome} onChange={(value) => set({ outcome: value })} options={[["", x("Tất cả", "All")], ...["APPLIED", "NO_CHANGE", "STALE_VERSION", "SELF_TARGET_FORBIDDEN"].map((code) => [code, adminLabel("outcome", code, locale)])]} />
-          <label className="admin-search-label admin-id-filter"><span>{x("ID người thực hiện", "Administrator's ID")}</span><input className="admin-search" value={filters.fields.actor} onChange={(event) => set({ actor: event.target.value })} /></label>
-          <label className="admin-search-label admin-id-filter"><span>{x("ID đối tượng", "ID of what was changed")}</span><input className="admin-search" value={filters.fields.target} onChange={(event) => set({ target: event.target.value })} /></label>
+          <AdminSearchBox label={x("ID người thực hiện", "Administrator's ID")} value={filters.fields.actor} onChange={(actor) => set({ actor })} />
+          <AdminSearchBox label={x("ID đối tượng", "ID of what was changed")} value={filters.fields.target} onChange={(target) => set({ target })} />
         </div>
         {!filters.valid ? <AdminState tone="warning" title={x("ID chưa đúng", "The ID is not valid")}>{x("Dán đủ ID, ví dụ 3b121f9b-4180-4f51-9ee5-6b26fb0d6059.", "Paste the whole ID, for example 3b121f9b-4180-4f51-9ee5-6b26fb0d6059.")}</AdminState> : <>
           <AdminListState query={list} count={items.length} emptyTitle={x("Chưa có thay đổi nào", "No changes")} emptyHelp={Object.values(filters.fields).some(Boolean) ? x("Thử đổi bộ lọc.", "Try other filters.") : undefined} />

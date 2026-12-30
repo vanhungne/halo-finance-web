@@ -27,11 +27,11 @@ export default function AdminOverviewPage() {
   const stats = useQuery(ask("dashboard-statistics", getAdminDashboardStatisticApi, true));
   const revenue = useQuery(ask("billing-revenue", (o) => adminBillingApi.revenue(month, o), sales, month));
   const trend = useQuery(ask("billing-revenue", (o) => adminBillingApi.revenue(last30, o), sales, last30));
-  const review = useQuery(ask("billing-orders", (o) => adminBillingApi.orders("review", o), sales, { status: "review" }));
+  const review = useQuery(ask("billing-transfers", (o) => adminBillingApi.transfers(false, o), sales, { settled: false }));
   const support = useQuery(ask("report-statistics", getAdminReportStatisticApi, reports));
   const todo = [
     reports && { to: "/admin/reports?status=PENDING", label: x("Báo cáo chờ xử lý", "Reports waiting"), count: support.data?.unresolvedReports },
-    sales && { to: "/admin/billing?tab=orders&status=review", label: x("Đơn hàng cần xem lại", "Orders to review"), count: review.data?.length },
+    sales && { to: "/admin/billing?tab=transfers", label: x("Tiền về chưa khớp đơn", "Money without an order"), count: review.data?.length },
   ].filter(Boolean);
   const recent = stats.data?.recentReports ?? [];
   return <div className="admin-content">

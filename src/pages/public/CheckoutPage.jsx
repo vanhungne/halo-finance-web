@@ -9,16 +9,19 @@ import {
   getCheckoutOrder,
   openCheckoutSession,
   quoteCheckout,
+  serverClock,
 } from "../../services/billing/checkoutApi.js";
 import {
   formatCountdown,
   formatDate,
   formatDateTime,
   formatMoney,
+  orderKeys,
   periodLabel,
   readHandoffCode,
   safeQrUrl,
   secondsUntil,
+  stillMissing,
 } from "../../services/billing/checkoutFormat.mjs";
 import "../../styles/landingTheme.css";
 
@@ -29,6 +32,8 @@ import "../../styles/landingTheme.css";
 
 const APP_RESULT_URL = "trolytaichinh://billing/result";
 const POLL_MS = 4000;
+// An expired order is still paid by money that arrives late, so it is watched too, less often.
+const LATE_POLL_MS = 15_000;
 
 function newKey() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -55,10 +60,12 @@ function useHeadMeta(name, content) {
 }
 
 function useNow(active) {
-  const [now, setNow] = useState(() => Date.now());
+  const read = () => Date.now() + (serverClock.skew ?? 0);
+  const [now, setNow] = useState(read);
   useEffect(() => {
     if (!active) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    setNow(read());
+    const timer = setInterval(() => setNow(read()), 1000);
     return () => clearInterval(timer);
   }, [active]);
   return now;
@@ -144,7 +151,7 @@ export default function CheckoutPage() {
   const [notice, setNotice] = useState("");
   const [quoteTry, setQuoteTry] = useState(0);
   const [pollTrouble, setPollTrouble] = useState(false);
-  const orderKey = useRef({ fingerprint: "", key: "" });
+  const [keys] = useState(() => orderKeys(newKey));
   const quoteRun = useRef(0);
   const appOpened = useRef(false);
   const started = useRef(false);
@@ -247,7 +254,8 @@ export default function CheckoutPage() {
   }, [phase, order, sessionLost, token, planId, periodDays, voucher, lose, quoteTry]);
 
   // Waiting for the transfer: the order is read again every few seconds until it is no longer pending.
-  const waitingFor = order?.status === "pending" && !sessionLost ? order.code : null;
+  const waitingFor = (order?.status === "pending" || order?.status === "expired") && !sessionLost ? order.code : null;
+  const waitMs = order?.status === "expired" ? LATE_POLL_MS : POLL_MS;
   useEffect(() => {
     if (!waitingFor) return undefined;
     const timer = setInterval(async () => {
@@ -257,9 +265,9 @@ export default function CheckoutPage() {
       } catch (error) {
         if (!lose(error)) setPollTrouble(true);
       }
-    }, POLL_MS);
+    }, waitMs);
     return () => clearInterval(timer);
-  }, [waitingFor, token, lose]);
+  }, [waitingFor, waitMs, token, lose]);
 
   useEffect(() => {
     if (order?.status !== "paid" || appOpened.current) return undefined;
@@ -295,12 +303,11 @@ export default function CheckoutPage() {
 
   const submit = async () => {
     if (!quote || busy) return;
-    const fingerprint = [planId, periodDays, voucher, quote.amount].join("|");
-    if (orderKey.current.fingerprint !== fingerprint) orderKey.current = { fingerprint, key: newKey() };
+    const key = keys.keyFor([planId, periodDays, voucher, quote.amount].join("|"));
     setBusy(true);
     setNotice("");
     try {
-      setOrder(await createCheckoutOrder(token, { planId, periodDays, voucherCode: voucher, expectedAmount: quote.amount }, orderKey.current.key, isEnglish));
+      setOrder(await createCheckoutOrder(token, { planId, periodDays, voucherCode: voucher, expectedAmount: quote.amount }, key, isEnglish));
       refresh();
     } catch (error) {
       if (lose(error)) return;
@@ -321,6 +328,7 @@ export default function CheckoutPage() {
     try {
       const result = await cancelCheckoutOrder(token, order.code, isEnglish);
       if (result.status === "cancelled") {
+        keys.forget();
         setOrder(null);
         setQuote(null);
       } else {
@@ -334,6 +342,7 @@ export default function CheckoutPage() {
   };
 
   const startOver = () => {
+    keys.forget();
     setOrder(null);
     setQuote(null);
     setNotice("");
@@ -421,8 +430,19 @@ export default function CheckoutPage() {
   }
 
   const sessionLeft = secondsUntil(page.sessionExpiresAt, now);
-  const lost = sessionLost || sessionLeft === 0;
+  // The server decides when a session is over; the countdown only says so first when this device is known to agree on the time.
+  const lost = sessionLost || (sessionLeft === 0 && serverClock.skew !== null);
   const orderLeft = order ? secondsUntil(order.expiresAt, now) : 0;
+  const missing = order && order.status !== "paid" ? stillMissing(order.amount, order.received) : null;
+  const partPaid = missing !== null && (
+    <p className="my-3 border-l-2 border-amber-600 pl-3 text-[15px] leading-relaxed text-amber-800" role="status">
+      {missing === "0"
+        ? t(`Đã nhận ${formatMoney(order.received)}. Đơn này cần cửa hàng kiểm tra trước khi kích hoạt; bạn không cần chuyển thêm. Hãy liên hệ hỗ trợ kèm mã đơn ${order.code}.`,
+          `${formatMoney(order.received, true)} has arrived. This order needs a check before it is activated; do not send more. Contact support with order ${order.code}.`)
+        : t(`Đã nhận ${formatMoney(order.received)}, còn thiếu ${formatMoney(missing)}. Chuyển nốt phần còn thiếu với cùng nội dung ${order.code} là gói tự kích hoạt.`,
+          `${formatMoney(order.received, true)} has arrived, ${formatMoney(missing, true)} is missing. Send the rest with the same content ${order.code} and the plan activates by itself.`)}
+    </p>
+  );
   const qr = order?.transfer ? safeQrUrl(order.transfer.qrImageUrl) : null;
 
   return shell(
@@ -436,7 +456,7 @@ export default function CheckoutPage() {
           </Row>
           {page.periodEndsAt && <Row label={t("Hết hạn", "Ends")}>{formatDate(page.periodEndsAt, isEnglish)}</Row>}
         </div>
-        {!lost && !order && (
+        {!lost && !order && sessionLeft > 0 && (
           <p className="mt-3 text-[13px] text-[#475467]">
             {t(`Phiên thanh toán còn ${formatCountdown(sessionLeft)}.`, `This checkout session ends in ${formatCountdown(sessionLeft)}.`)}
           </p>
@@ -469,6 +489,7 @@ export default function CheckoutPage() {
 
       {!lost && order?.status === "pending" && (
         <Section title={t("Chuyển khoản để thanh toán", "Pay by bank transfer")}>
+          {partPaid}
           {order.transfer ? (
             <>
               <p className="text-[15px] leading-relaxed text-[#475467]">
@@ -483,6 +504,12 @@ export default function CheckoutPage() {
                   className="mx-auto my-4 h-64 w-64 border border-[#dfe5ef] bg-white object-contain"
                 />
               )}
+              {qr && (
+                <p className="mb-3 text-center text-[13px] text-[#475467] sm:hidden">
+                  {t("Đang mở trên điện thoại? Nhấn giữ mã QR để lưu ảnh, rồi chọn ảnh đó trong ứng dụng ngân hàng.",
+                    "On your phone? Press and hold the QR code to save it, then pick that image in your banking app.")}
+                </p>
+              )}
               <div className="border-t border-[#dfe5ef]">
                 <CopyRow label={t("Số tiền", "Amount")} value={order.transfer.amount} display={formatMoney(order.transfer.amount, isEnglish)} isEnglish={isEnglish} emphasis />
                 <CopyRow label={t("Nội dung chuyển khoản", "Transfer content")} value={order.transfer.content} isEnglish={isEnglish} emphasis />
@@ -492,7 +519,9 @@ export default function CheckoutPage() {
               </div>
               <p className="mt-4 flex items-center gap-2 text-[15px] text-[#0f172a]" role="status" aria-live="polite">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                {t(`Đang chờ tiền về · đơn còn ${formatCountdown(orderLeft)}`, `Waiting for the money · order open for ${formatCountdown(orderLeft)}`)}
+                {orderLeft > 0
+                  ? t(`Đang chờ tiền về · đơn còn ${formatCountdown(orderLeft)}`, `Waiting for the money · order open for ${formatCountdown(orderLeft)}`)
+                  : t("Đơn đã hết giờ. Nếu bạn vừa chuyển khoản, hãy chờ thêm ít phút.", "The order has run out of time. If you have just transferred, wait a few minutes.")}
               </p>
               {pollTrouble && (
                 <p className="mt-1 text-[13px] text-amber-700" role="status">
@@ -525,6 +554,7 @@ export default function CheckoutPage() {
           <h2 className="text-[17px] font-semibold">
             {order.status === "expired" ? t("Đơn đã hết hạn", "The order has expired") : t("Đơn đã huỷ", "The order was cancelled")}
           </h2>
+          {partPaid}
           <p className="mt-2 text-[15px] leading-relaxed text-[#475467]">
             {t("Nếu bạn đã chuyển khoản đúng nội dung, gói vẫn được kích hoạt khi tiền về.",
               "If you already transferred with the right content, the plan is still activated when the money arrives.")}

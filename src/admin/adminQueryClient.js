@@ -44,7 +44,7 @@ export function invalidateAdminRecoveredCommand(client, actorId, action) {
   } else if (action.startsWith("SUBSCRIPTION_")) {
     ["subscriptions", "subscription-detail", "subscription-options"].forEach((name) => resources.add(name));
   } else if (action.startsWith("BILLING_")) {
-    ["billing-plans", "billing-settings", "billing-vouchers", "billing-orders", "billing-holder", "billing-revenue"].forEach((name) => resources.add(name));
+    ["billing-plans", "billing-settings", "billing-vouchers", "billing-orders", "billing-holder", "billing-revenue", "billing-transfers"].forEach((name) => resources.add(name));
   }
   return Promise.all([...resources].map((resource) => client.invalidateQueries({ queryKey: ["admin", actorId, resource] })));
 }
