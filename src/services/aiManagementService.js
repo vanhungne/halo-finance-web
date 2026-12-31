@@ -9,19 +9,19 @@ export const REASONING_LEVELS = [
     id: "low",
     title: "Thấp",
     subtitle: "Nhanh chóng và hiệu quả",
-    description: "Tối ưu hóa tốc độ phản hồi (~1-3s), lý tưởng cho quét hóa đơn, biên lai tức thì và bóc tách tự động.",
-    model: "gemini-3.5-flash-lite",
+    description: "Tối ưu hóa tốc độ phản hồi (~3-6s), lý tưởng cho quét hóa đơn, biên lai tức thì và bóc tách tự động.",
+    model: "gemini-4-carbon",
     badge: "⚡ Siêu Tốc (Khuyên Dùng)",
-    latency: "~2-3s",
+    latency: "~4-6s",
   },
   {
     id: "medium",
     title: "Trung bình",
     subtitle: "Độ sâu cân bằng",
     description: "Cân bằng hoàn hảo giữa tốc độ và độ chính xác phân tích, phù hợp phân loại thu chi và tư vấn tài chính.",
-    model: "gemini-3.8-flash",
+    model: "gemini-4-neon",
     badge: "⚖️ Cân Bằng",
-    latency: "~4-6s",
+    latency: "~6-9s",
   },
   {
     id: "high",
@@ -30,7 +30,7 @@ export const REASONING_LEVELS = [
     description: "Suy luận logic nhiều tầng, đối soát chuyên sâu báo cáo tài chính phức tạp và kiểm tra phát hiện sai số.",
     model: "gemini-3.1-pro",
     badge: "🧠 Suy Luận Sâu",
-    latency: "~25s",
+    latency: "~15-25s",
   },
 ];
 
@@ -67,8 +67,8 @@ export const GROQ_CHAT_MODELS = [
 export const DEFAULT_AI_CONFIG = {
   provider: "gateway",
   promptVersion: "receipt-intelligence-v2",
-  gatewayUrl: "",
-  model: "@cf/meta/llama-4-scout-17b-16e-instruct",
+  gatewayUrl: "https://gemini.amzpro.space",
+  model: "gemini-4-carbon",
   reasoningLevel: "low",
   apiKey: import.meta.env?.VITE_AI_GATEWAY_API_KEY || "",
   cloudflareAccountId: "",
@@ -211,8 +211,8 @@ export const aiManagementService = {
       const apiKey = (!stored.apiKey || stored.apiKey.startsWith("gemi-z4YS"))
         ? DEFAULT_AI_CONFIG.apiKey
         : stored.apiKey;
-      const migratedModel = stored.model === "gemini-3.7-flash"
-        ? "gemini-3.8-flash"
+      const migratedModel = (stored.model === "gemini-3.7-flash" || stored.model === "gemini-3.5-flash-lite" || stored.model === "gemini-3.8-flash")
+        ? "gemini-4-carbon"
         : (stored.model || DEFAULT_AI_CONFIG.model);
       return {
         ...DEFAULT_AI_CONFIG,
@@ -385,11 +385,11 @@ export const aiManagementService = {
     }
 
     return [
-      { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite (Siêu Tốc)", description: "Tối ưu hóa phản hồi bóc tách biên lai tức thì" },
-      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash (Cân Bằng)", description: "Mô hình thế hệ mới cân bằng tốc độ và suy luận" },
+      { id: "gemini-4-carbon", name: "Gemini 4 Carbon (Frontier Flagship - Khuyên dùng)", description: "Mô hình thế hệ 4 bóc tách biên lai nhanh và chính xác nhất" },
+      { id: "gemini-4-neon", name: "Gemini 4 Neon (Deeper Analysis)", description: "Mô hình phân tích sâu, ổn định cao" },
+      { id: "gemini-4-helium", name: "Gemini 4 Helium (Ultra Fast Workhorse)", description: "Mô hình đa phương thức tốc độ cao" },
+      { id: "gemini-4-argon", name: "Gemini 4 Argon (Frontier)", description: "Mô hình đa phương thức chuyên sâu" },
       { id: "gemini-3.1-pro", name: "Gemini 3.1 Pro (Suy Luận Đa Tầng)", description: "Chuyên sâu đối soát báo cáo tài chính phức tạp" },
-      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen (Trợ giúp hằng ngày)", description: "Mô hình đa phương thức tốc độ cao" },
-      { id: "gemini-4-neon", name: "Gemini 4 Neon", description: "Mô hình phân tích nâng cao" },
     ];
   },
 
@@ -419,7 +419,7 @@ export const aiManagementService = {
           : "jpg";
         const blob = this.base64ToBlob(imageBase64, safeMime);
         form.append("invoice", blob, `receipt.${ext}`);
-        const effectiveModel = config.cloudflareVisionModel || config.model;
+        const effectiveModel = config.model || config.cloudflareVisionModel;
         if (effectiveModel) form.append("model", effectiveModel);
         if (config.reasoningLevel) form.append("reasoningLevel", config.reasoningLevel);
 

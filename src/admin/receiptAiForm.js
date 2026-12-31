@@ -1,9 +1,9 @@
 // Pure rules of the receipt AI page (no React).
 
 export const RECEIPT_AI_PROVIDERS = Object.freeze([
+  { id: "gateway", name: "AI Gateway (gemini.amzpro.space)", healthy: "gatewayHealthy", secret: "apiKey", fields: [{ key: "gatewayUrl", vi: "Địa chỉ", en: "Address" }, { key: "receiptModel", vi: "Model đọc hoá đơn", en: "Receipt model" }, { key: "reasoningLevel", vi: "Mức suy luận", en: "Reasoning level" }], secretLabel: "API key" },
   { id: "groq", name: "Groq", healthy: "groqHealthy", secret: "groqApiKey", fields: [{ key: "groqChatModel", vi: "Model trò chuyện", en: "Chat model" }], secretLabel: "API key" },
   { id: "cloudflare", name: "Cloudflare Workers AI", healthy: "cloudflareHealthy", secret: "cloudflareApiToken", fields: [{ key: "cloudflareAccountId", vi: "Account ID", en: "Account ID" }, { key: "cloudflareVisionModel", vi: "Model đọc ảnh", en: "Vision model" }], secretLabel: "API token" },
-  { id: "gateway", name: "AI Gateway", healthy: "gatewayHealthy", secret: "apiKey", fields: [{ key: "gatewayUrl", vi: "Địa chỉ", en: "Address" }, { key: "receiptModel", vi: "Model đọc hoá đơn", en: "Receipt model" }, { key: "reasoningLevel", vi: "Mức suy luận", en: "Reasoning level" }], secretLabel: "API key" },
 ]);
 
 const plainKeys = RECEIPT_AI_PROVIDERS.flatMap((provider) => provider.fields.map((field) => field.key));

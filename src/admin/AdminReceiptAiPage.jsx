@@ -36,7 +36,7 @@ function Connections({ settings, health, onSaved, x }) {
     } catch (error) { setState({ busy: "", tone: "danger", message: reasonOf(error, x("Không kiểm tra được kết nối.", "The connection could not be tested.")) }); }
   };
   return <form onSubmit={(event) => { event.preventDefault(); void save(changes); }}>
-    <AdminPanel title={x("Dịch vụ AI", "AI services")} meta={x("Máy chủ dùng Groq trước, rồi Cloudflare, cuối cùng là AI Gateway. Chỉ cần cấu hình một dịch vụ.", "The server uses Groq first, then Cloudflare, then the AI Gateway. One is enough.")}>
+    <AdminPanel title={x("Dịch vụ AI", "AI services")} meta={x("Máy chủ ưu tiên AI Gateway (gemini.amzpro.space) trước, sau đó mới dự phòng sang Groq và Cloudflare.", "The server prioritizes AI Gateway first, then falls back to Groq and Cloudflare.")}>
       {RECEIPT_AI_PROVIDERS.map((provider) => { const hint = settings[`${provider.secret}Masked`]; return <fieldset key={provider.id} className="admin-editor-fields" disabled={Boolean(state.busy)}>
         <h3 className="admin-editor-heading">{provider.name} {health && <AdminStatusBadge tone={health[provider.healthy] ? "success" : hint ? "danger" : "neutral"}>{health[provider.healthy] ? x("Đang hoạt động", "Working") : hint ? x("Không trả lời", "Not answering") : x("Chưa cấu hình", "Not set up")}</AdminStatusBadge>}</h3>
         <div className="admin-form-grid">
