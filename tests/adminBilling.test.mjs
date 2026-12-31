@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { campaignPayload, draftForm, draftPayload, emptyCampaign, fromVietnamInput, grantPayload, grantablePlans, holderNote, settingsForm, settingsPayload, toVietnamInput } from "../src/admin/billingAdmin.js";
-import { adminCommandMessage } from "../src/admin/adminCommandOutcome.js";
+import { campaignPayload, draftForm, draftPayload, emptyCampaign, fromVietnamInput, grantPayload, grantablePlans, holderNote, periodStatusOf, settingsForm, settingsPayload, toVietnamInput } from "../src/admin/billingAdmin.js";
+import { adminCommandMessage, adminServerMessage } from "../src/admin/adminCommandOutcome.js";
 import { recoveryResponseMatches, terminalRecoveryReceipt, validRecoveryLocator } from "../src/admin/adminRecoveryJournal.js";
 
 const actor = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -61,11 +61,18 @@ test("a grant names who, what, how long and why", () => {
 
 test("a refused command shows the server's sentence, never a bare code; an unknown outcome never reads as refused", () => {
   const http = (status, data) => ({ response: { status, data } });
+  assert.deepEqual(adminCommandMessage(http(409, { errorCode: "BILLING_NO_DRAFT", message: "Gói này chưa có bản nháp." })), { uncertain: false, message: "Gói này chưa có bản nháp." });
+  assert.deepEqual(adminCommandMessage(http(400, { code: 400, message: ["Số ngày dùng thử không hợp lệ."] })), { uncertain: false, message: "Số ngày dùng thử không hợp lệ." });
   assert.deepEqual(adminCommandMessage(http(409, { errorCode: "BILLING_NO_DRAFT", errorMessage: "Gói này chưa có bản nháp." })), { uncertain: false, message: "Gói này chưa có bản nháp." });
-  assert.equal(adminCommandMessage(http(502, { errorMessage: "Bad gateway here" })).uncertain, true);
+  assert.equal(adminServerMessage(http(400, { errorMessage: "   ", message: "Câu thông báo thật." })), "Câu thông báo thật.");
+  assert.equal(adminServerMessage(http(400, { message: ["", "Lỗi đầu tiên hợp lệ."] })), "Lỗi đầu tiên hợp lệ.");
+  assert.equal(adminServerMessage(http(400, { message: { invalid: true } })), null);
+  assert.equal(adminServerMessage(http(400, { message: "" })), null);
+  assert.equal(adminCommandMessage(http(502, { message: "Bad gateway here" })).uncertain, true);
   assert.equal(adminCommandMessage(new Error("Network Error")).uncertain, true);
-  assert.match(adminCommandMessage(http(403, { errorCode: "ADMIN_STEP_UP_CANCELLED", errorMessage: "ADMIN_STEP_UP_CANCELLED" })).message, /huỷ xác nhận mật khẩu/);
+  assert.match(adminCommandMessage(http(403, { errorCode: "ADMIN_STEP_UP_CANCELLED", message: "ADMIN_STEP_UP_CANCELLED" })).message, /huỷ xác nhận mật khẩu/);
   assert.match(adminCommandMessage(http(409, { errorCode: "ADMIN_STALE_VERSION" })).message, /vừa được người khác thay đổi/);
+  assert.match(adminCommandMessage(http(400, { errorCode: "SOME_CODE", message: "SOME_CODE" }), "en").message, /did not accept/);
   assert.match(adminCommandMessage(http(400, { errorCode: "SOME_CODE", errorMessage: "SOME_CODE" }), "en").message, /did not accept/);
 });
 
@@ -101,4 +108,13 @@ test("only plans on sale of the right kind can be given, and the admin is told w
   assert.equal(holderNote("company", { enforcement: "on" }, x), null);
   assert.match(holderNote("user", { mode: "free" }, x), /đang miễn phí/);
   assert.equal(holderNote("user", { mode: "enforced" }, x), null);
+});
+
+test("periodStatusOf tolerates up to 30 seconds of client-behind-server clock skew on active grants", () => {
+  const now = Date.parse("2026-12-31T10:00:00Z");
+  assert.equal(periodStatusOf({ startsAt: "2026-12-31T10:00:12Z", endsAt: "2027-01-30T10:00:12Z", revokedAt: null }, now), "running");
+  assert.equal(periodStatusOf({ startsAt: "2026-12-31T10:00:30Z", endsAt: "2027-01-30T10:00:30Z", revokedAt: null }, now), "running");
+  assert.equal(periodStatusOf({ startsAt: "2026-12-31T10:00:31Z", endsAt: "2027-01-30T10:00:31Z", revokedAt: null }, now), "upcoming");
+  assert.equal(periodStatusOf({ startsAt: "2026-12-01T10:00:00Z", endsAt: "2026-12-31T10:00:00Z", revokedAt: null }, now), "ended");
+  assert.equal(periodStatusOf({ startsAt: "2026-12-31T10:00:05Z", endsAt: "2027-01-30T10:00:05Z", revokedAt: "2026-12-31T10:01:00Z" }, now), "revoked");
 });

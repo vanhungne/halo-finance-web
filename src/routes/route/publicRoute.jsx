@@ -4,26 +4,11 @@ import PrivacyPolicyPage from "../../pages/public/PrivacyPolicyPage";
 import TermsOfServicePage from "../../pages/public/TermsOfServicePage";
 import DeleteAccountRequestPage from "../../pages/public/DeleteAccountRequestPage";
 import { lazy, Suspense } from 'react';
-import { useLanguage } from '../../contexts/LanguageContext';
+import RouteLoadingFallback from './RouteLoadingFallback';
 
 const ToolsPage = lazy(() => import('../../pages/tools/ToolsPage'));
 const GroupSplitPage = lazy(() => import('../../pages/groupSplit/GroupSplitPage'));
 const CheckoutPage = lazy(() => import('../../pages/public/CheckoutPage'));
-
-function RouteLoadingFallback({ kind }) {
-    const { isEnglish } = useLanguage();
-    if (kind === 'tools') {
-        return <p>{isEnglish ? 'Opening tools…' : 'Đang mở công cụ…'}</p>;
-    }
-    if (kind === 'checkout') {
-        return <p className="p-6 text-sm text-slate-500">{isEnglish ? 'Opening the checkout…' : 'Đang mở trang thanh toán…'}</p>;
-    }
-    return (
-        <div className="min-h-[50vh] flex items-center justify-center text-sm text-slate-500">
-            {isEnglish ? 'Loading Split Bills...' : 'Đang tải Split Bills...'}
-        </div>
-    );
-}
 
 const publicRoute = [
     { path: '/tools/*', element: <Suspense fallback={<RouteLoadingFallback kind="tools" />}><ToolsPage /></Suspense> },

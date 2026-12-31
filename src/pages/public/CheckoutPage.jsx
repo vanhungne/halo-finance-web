@@ -12,6 +12,7 @@ import {
   serverClock,
 } from "../../services/billing/checkoutApi.js";
 import {
+  effectiveSessionExpiry,
   formatCountdown,
   formatDate,
   formatDateTime,
@@ -253,21 +254,34 @@ export default function CheckoutPage() {
       });
   }, [phase, order, sessionLost, token, planId, periodDays, voucher, lose, quoteTry]);
 
-  // Waiting for the transfer: the order is read again every few seconds until it is no longer pending.
-  const waitingFor = (order?.status === "pending" || order?.status === "expired") && !sessionLost ? order.code : null;
+  const now = useNow(phase === "ready");
+  const sessionExpiresAtRef = useRef(null);
+  useEffect(() => { sessionExpiresAtRef.current = page?.sessionExpiresAt ?? null; }, [page?.sessionExpiresAt]);
+  const effectiveExpiresAt = page ? effectiveSessionExpiry(page.sessionExpiresAt, order) : null;
+  const sessionLeft = page ? secondsUntil(effectiveExpiresAt, now) : 0;
+  // The server decides when a session is over; the countdown only says so first when this device is known to agree on the time.
+  const lost = sessionLost || (phase === "ready" && page !== null && sessionLeft === 0 && serverClock.skew !== null);
+
+  // Waiting for the transfer: the order is read again every few seconds until it is no longer pending or the session genuinely ended.
+  const waitingFor = (order?.status === "pending" || order?.status === "expired") && !lost ? order.code : null;
   const waitMs = order?.status === "expired" ? LATE_POLL_MS : POLL_MS;
   useEffect(() => {
     if (!waitingFor) return undefined;
     const timer = setInterval(async () => {
       try {
-        setOrder(await getCheckoutOrder(token, waitingFor, language.current));
+        const latest = await getCheckoutOrder(token, waitingFor, language.current);
+        setSessionLost(false);
+        setOrder(latest);
         setPollTrouble(false);
+        const pageExp = sessionExpiresAtRef.current ? Date.parse(sessionExpiresAtRef.current) : NaN;
+        const ordExp = latest?.expiresAt ? Date.parse(latest.expiresAt) : NaN;
+        if (!Number.isNaN(ordExp) && (Number.isNaN(pageExp) || pageExp < ordExp)) void refresh();
       } catch (error) {
         if (!lose(error)) setPollTrouble(true);
       }
     }, waitMs);
     return () => clearInterval(timer);
-  }, [waitingFor, waitMs, token, lose]);
+  }, [waitingFor, waitMs, token, lose, refresh]);
 
   useEffect(() => {
     if (order?.status !== "paid" || appOpened.current) return undefined;
@@ -276,8 +290,6 @@ export default function CheckoutPage() {
     const timer = setTimeout(() => { window.location.href = APP_RESULT_URL; }, 1500);
     return () => clearTimeout(timer);
   }, [order?.status, refresh]);
-
-  const now = useNow(phase === "ready");
 
   const choosePlan = (id) => {
     const next = page.plans.find((p) => p.id === id);
@@ -429,9 +441,6 @@ export default function CheckoutPage() {
     );
   }
 
-  const sessionLeft = secondsUntil(page.sessionExpiresAt, now);
-  // The server decides when a session is over; the countdown only says so first when this device is known to agree on the time.
-  const lost = sessionLost || (sessionLeft === 0 && serverClock.skew !== null);
   const orderLeft = order ? secondsUntil(order.expiresAt, now) : 0;
   const missing = order && order.status !== "paid" ? stillMissing(order.amount, order.received) : null;
   const partPaid = missing !== null && (
@@ -490,7 +499,7 @@ export default function CheckoutPage() {
       {!lost && order?.status === "pending" && (
         <Section title={t("Chuyển khoản để thanh toán", "Pay by bank transfer")}>
           {partPaid}
-          {order.transfer ? (
+          {missing !== "0" && (order.transfer ? (
             <>
               <p className="text-[15px] leading-relaxed text-[#475467]">
                 {t("Quét mã bằng ứng dụng ngân hàng, hoặc chuyển khoản đúng số tiền và nội dung dưới đây. Gói tự kích hoạt khi tiền về.",
@@ -535,6 +544,11 @@ export default function CheckoutPage() {
             </>
           ) : (
             <p className="text-[15px] text-[#475467]">{t("Thanh toán đang tạm ngừng. Hãy thử lại sau.", "Payment is unavailable right now. Try again later.")}</p>
+          ))}
+          {missing === "0" && pollTrouble && (
+            <p className="mt-1 text-[13px] text-amber-700" role="status">
+              {t("Mất kết nối, đang thử lại… Khoản chuyển vẫn được ghi nhận khi tiền về.", "Connection lost, retrying… The transfer is still recorded when the money arrives.")}
+            </p>
           )}
           <div className="mt-4">
             <Row label={t("Gói", "Plan")}>{order.planName} · {periodLabel(order.periodDays, isEnglish)}</Row>

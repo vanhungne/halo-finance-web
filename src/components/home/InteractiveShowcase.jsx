@@ -20,7 +20,7 @@ import {
   FileText,
 } from "lucide-react";
 
-export const SHOWCASE_FEATURES = [
+const SHOWCASE_FEATURES = [
   {
     id: "ai-scanner",
     title: "AI Quét Hóa Đơn Siêu Tốc",

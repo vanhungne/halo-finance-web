@@ -54,7 +54,7 @@ export default function AdminCompaniesPage() {
     <AdminPageHeader title={x("Công ty", "Companies")} description={x("Tìm công ty của khách, xem chủ, quy mô và gói đang dùng; tặng hoặc thu hồi gói.", "Find a customer's company, its owner, size and plan; give a plan or take one back.")} />
     {!enabled ? <AdminNoAccess /> : open ? <CompanyDetail key={id} id={id} onBack={() => set({ id: "" })} /> : <AdminPanel>
       <div className="admin-toolbar"><AdminSearchBox label={x("Tìm công ty", "Find a company")} value={filters.keyword} onChange={(keyword) => set({ keyword, cursor: "" })} placeholder={x("Tên công ty, tên hoặc email của chủ", "Company name, owner's name or email")} /></div>
-      <AdminListState query={list} count={rows.length} emptyTitle={x("Không có công ty nào", "No companies")} emptyHelp={filters.keyword ? x("Thử từ khoá khác.", "Try another word.") : undefined} />
+      <AdminListState query={list} count={rows.length} onFirst={filters.cursor ? () => set({ cursor: "" }) : undefined} emptyTitle={x("Không có công ty nào", "No companies")} emptyHelp={filters.keyword ? x("Thử từ khoá khác.", "Try another word.") : undefined} />
       {rows.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Công ty", "Company")}</th><th>{x("Chủ", "Owner")}</th><th className="admin-number">{x("Số người", "People")}</th><th className="admin-number">{x("Dự án mở", "Open projects")}</th><th>{x("Gói", "Plan")}</th><th>{x("Ngày tạo", "Created")}</th></tr></thead><tbody>
         {rows.map((row) => <tr key={row.id}>
           <td data-label={x("Công ty", "Company")}><button type="button" className="admin-text-button admin-name-link" onClick={() => set({ id: row.id })}>{row.name}</button></td>

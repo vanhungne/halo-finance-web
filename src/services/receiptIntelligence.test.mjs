@@ -137,8 +137,13 @@ test("preserves REJECTED status and clears defaulted date for non-receipt images
   assert.ok(result.warnings.includes("NOT_A_RECEIPT"));
 });
 
-test("REASONING_LEVELS use valid gateway models and exclude removed gemini-3.7-flash", () => {
+test("REASONING_LEVELS use valid Gemini 4 / 3.1 gateway models and exclude retired models", () => {
+  const low = REASONING_LEVELS.find((lvl) => lvl.id === "low");
   const medium = REASONING_LEVELS.find((lvl) => lvl.id === "medium");
-  assert.equal(medium?.model, "gemini-3.8-flash");
-  assert.ok(REASONING_LEVELS.every((lvl) => lvl.model !== "gemini-3.7-flash"));
+  const high = REASONING_LEVELS.find((lvl) => lvl.id === "high");
+  assert.equal(low?.model, "gemini-4-carbon");
+  assert.equal(medium?.model, "gemini-4-neon");
+  assert.equal(high?.model, "gemini-3.1-pro");
+  const retired = new Set(["gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+  assert.ok(REASONING_LEVELS.every((lvl) => !retired.has(lvl.model)));
 });

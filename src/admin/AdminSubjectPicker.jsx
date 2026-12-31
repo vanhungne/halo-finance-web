@@ -23,7 +23,9 @@ export default function AdminSubjectPicker() {
   const found = useQuery({ queryKey: adminQueryKey(actorId ?? "anonymous", type === "company" ? "companies" : "accounts", { picker: true, keyword: words, language }), enabled: Boolean(actorId && words && !chosen),
     queryFn: async ({ signal }) => {
       const page = type === "company" ? await adminDirectoryApi.companies({ keyword: words, limit: LIMIT }, { signal }) : await getAdminAccountsApi({ keyword: words, limit: LIMIT }, { signal });
-      return page.items.map((row) => type === "company" ? { id: row.id, name: row.name, detail: [row.owner.fullName, row.owner.email].filter(Boolean).join(" · ") } : { id: row.id, name: row.fullName || row.email, detail: row.email });
+      return page.items
+        .filter((row) => type === "company" || row.lifecycleState !== "DELETED")
+        .map((row) => type === "company" ? { id: row.id, name: row.name, detail: [row.owner.fullName, row.owner.email].filter(Boolean).join(" · ") } : { id: row.id, name: row.fullName || row.email, detail: row.email });
     } });
   return <>
     <AdminPanel title={x("Tra cứu và tặng gói", "Look up and give a plan")}>

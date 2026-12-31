@@ -44,8 +44,22 @@ test("lost reply, server failure, pending and database race preserve uncertain i
     assert.equal(subscriptionCommandError(error).uncertain, true);
 });
 
-test("known stale/protected rejection and revoked authorization are terminal", () => {
+test("known stale/protected rejection, step-up cancellation and revoked authorization are terminal and localized", () => {
   for (const code of ["ADMIN_STALE_SUBSCRIPTION_VERSION", "ADMIN_SUBSCRIPTION_MEMBERSHIPS_EXIST", "ADMIN_SUBSCRIPTION_PUBLISHED_PLAN"])
     assert.equal(subscriptionCommandError({ response: { status: 409, data: { errorCode: code } } }).uncertain, false);
-  assert.equal(subscriptionCommandError({ response: { status: 403 } }).uncertain, false);
+  const cancelledVi = subscriptionCommandError({ response: { status: 403, data: { errorCode: "ADMIN_STEP_UP_CANCELLED" } } }, "vi");
+  assert.equal(cancelledVi.uncertain, false);
+  assert.match(cancelledVi.message, /huỷ xác nhận mật khẩu/);
+  const cancelledEn = subscriptionCommandError({ response: { status: 403, data: { errorCode: "ADMIN_STEP_UP_CANCELLED" } } }, "en");
+  assert.equal(cancelledEn.uncertain, false);
+  assert.match(cancelledEn.message, /cancelled the password check/);
+  const stepUpOther = subscriptionCommandError({ response: { status: 403, data: { errorCode: "ADMIN_STEP_UP_INVALID" } } }, "en");
+  assert.equal(stepUpOther.uncertain, false);
+  assert.match(stepUpOther.message, /password check was not completed/);
+  const forbiddenVi = subscriptionCommandError({ response: { status: 403 } }, "vi");
+  assert.equal(forbiddenVi.uncertain, false);
+  assert.match(forbiddenVi.message, /Phiên đăng nhập/);
+  const forbiddenEn = subscriptionCommandError({ response: { status: 403 } }, "en");
+  assert.equal(forbiddenEn.uncertain, false);
+  assert.match(forbiddenEn.message, /no longer valid/);
 });

@@ -8,7 +8,7 @@ import { AdminPanel, AdminReasonDialog, AdminStatusBadge } from "./AdminPrimitiv
 import { AdminState } from "./AdminState";
 import { adminNavigationById } from "./adminNavigation";
 import { adminQueryKey } from "./adminQueryClient";
-import { grantDays, grantPayload, grantablePlans, holderNote, vietnamDateTime } from "./billingAdmin";
+import { grantDays, grantPayload, grantablePlans, holderNote, periodStatusOf, vietnamDateTime } from "./billingAdmin";
 import { useAdminAccess } from "./useAdminAccess";
 import { useAdminCommand } from "./useAdminCommand";
 import { useAdminText } from "./useAdminText";
@@ -49,8 +49,12 @@ export default function AdminPlanHolder({ type, id, name }) {
   const sources = { grant: x("Được tặng", "Gift"), order: x("Đã mua", "Bought"), trial: x("Dùng thử", "Trial") };
   const states = { pending: x("Chờ chuyển khoản", "Awaiting transfer"), paid: x("Đã thanh toán", "Paid"), cancelled: x("Đã huỷ", "Cancelled"), expired: x("Hết hạn", "Expired") };
   const now = holder.dataUpdatedAt;
-  const stateOf = (row) => row.revokedAt ? [x("Đã thu hồi", "Taken back"), "danger"] : Date.parse(row.endsAt) <= now ? [x("Đã hết", "Ended"), "neutral"]
-    : Date.parse(row.startsAt) > now ? [x("Chưa bắt đầu", "Not started"), "info"] : [x("Đang dùng", "Running"), "success"];
+  const stateOf = (row) => ({
+    revoked: [x("Đã thu hồi", "Taken back"), "danger"],
+    ended: [x("Đã hết", "Ended"), "neutral"],
+    upcoming: [x("Chưa bắt đầu", "Not started"), "info"],
+    running: [x("Đang dùng", "Running"), "success"],
+  }[periodStatusOf(row, now)]);
   const note = current && holderNote(type, current, x);
 
   return <>

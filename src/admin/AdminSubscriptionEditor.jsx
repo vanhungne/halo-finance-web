@@ -110,7 +110,7 @@ function SubscriptionForm({ actorId, selection, plan, options, onClose, onCommit
       if (outcome === "success") onCommitted(receipt);
     } catch (error) {
       if (!mountedRef.current) return;
-      const result = sent ? subscriptionCommandError(error) : { uncertain: false, message: t("subscriptions.notSent") };
+      const result = sent ? subscriptionCommandError(error, locale) : { uncertain: false, message: t("subscriptions.notSent") };
       if (!result.uncertain) {
         try {
           const current = adminRecoveryJournal.read(actorId);

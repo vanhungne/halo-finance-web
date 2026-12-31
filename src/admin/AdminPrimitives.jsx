@@ -1,5 +1,6 @@
 import { createElement, useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, Search } from "lucide-react";
+import { adminServerMessage } from "./adminCommandOutcome";
 import { AdminSkeleton, AdminState } from "./AdminState";
 import AdminModal from "./AdminModal";
 import { useAdminLocale } from "./AdminLocaleContext";
@@ -53,11 +54,14 @@ export function AdminSelectFilter({ label, value, onChange, options }) {
 }
 
 /** What a list shows instead of its rows: loading, a failure with a way to try again, or nothing. Null when there are rows. */
-export function AdminListState({ query, count, emptyTitle, emptyHelp }) {
+export function AdminListState({ query, count, emptyTitle, emptyHelp, onFirst }) {
   const { t } = useAdminLocale();
   if (query.isPending) return <AdminSkeleton label={t("common.loading")} />;
   if (query.isError) return <AdminState tone="danger" title={t("common.unavailable")}
-    action={<button type="button" className="admin-secondary-button" onClick={() => void query.refetch()}>{t("common.retry")}</button>}>{t("common.projectionError")}</AdminState>;
+    action={<div className="admin-row-actions">
+      {onFirst && <button type="button" className="admin-secondary-button" onClick={onFirst}>{t("pagination.firstPage")}</button>}
+      <button type="button" className="admin-secondary-button" onClick={() => void query.refetch()}>{t("common.retry")}</button>
+    </div>}>{adminServerMessage(query.error) ?? t("common.projectionError")}</AdminState>;
   return count === 0 ? <AdminState kind="empty" title={emptyTitle}>{emptyHelp}</AdminState> : null;
 }
 

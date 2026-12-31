@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { adminServerMessage } from "./adminCommandOutcome";
 import { AdminModal } from "./AdminPrimitives";
 import { AdminSkeleton, AdminState } from "./AdminState";
 
@@ -19,7 +20,7 @@ export function QueryState({ query, x, empty }) {
   if (query.isPending) return <AdminSkeleton label={x("Đang tải…", "Loading…")} />;
   if (query.isError) return <AdminState tone="danger" title={x("Không tải được", "Could not load")}
     action={<button type="button" className="admin-secondary-button" onClick={() => void query.refetch()}>{x("Thử lại", "Retry")}</button>}>
-    {query.error?.response?.data?.errorMessage ?? x("Kiểm tra kết nối rồi thử lại.", "Check the connection and try again.")}</AdminState>;
+    {adminServerMessage(query.error) ?? x("Kiểm tra kết nối rồi thử lại.", "Check the connection and try again.")}</AdminState>;
   return Array.isArray(query.data) && query.data.length === 0 ? <AdminState kind="empty" title={empty} /> : null;
 }
 

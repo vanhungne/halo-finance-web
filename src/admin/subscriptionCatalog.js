@@ -1,3 +1,5 @@
+import { adminServerMessage } from "./adminCommandOutcome.js";
+
 const integerFormat = new Intl.NumberFormat("vi-VN");
 const integerFormatEn = new Intl.NumberFormat("en-US");
 
@@ -47,16 +49,60 @@ export function buildSubscriptionPayload(mode, form, options) {
   return { ...metadata, price, durationInDays, featurePermissions };
 }
 
-export function subscriptionCommandError(error) {
-  const status = error.response?.status;
-  const code = error.response?.data?.errorCode;
-  const messages = {
-    ADMIN_STALE_SUBSCRIPTION_VERSION: "Gói đã thay đổi. Đóng phần chỉnh sửa và tải lại phiên bản mới trước khi gửi lệnh khác.",
-    ADMIN_SUBSCRIPTION_MEMBERSHIPS_EXIST: "Gói đã có lịch sử đăng ký. Hãy ngừng bán và giữ lại lịch sử.",
-    ADMIN_SUBSCRIPTION_ACTIVE_PLAN: "Gói đang được bán. Hãy ngừng bán trước khi xem xét xóa.",
-    ADMIN_SUBSCRIPTION_PUBLISHED_PLAN: "Gói đã từng được bán hoặc thuộc danh mục cũ. Hãy giữ lại để bảo toàn lịch sử thanh toán.",
-    ADMIN_IDEMPOTENCY_KEY_REUSED: "Khóa thao tác đã được dùng cho nội dung khác. Dừng thao tác và kiểm tra lịch sử.",
+const subscriptionMessages = {
+  ADMIN_STALE_SUBSCRIPTION_VERSION: [
+    "Gói đã thay đổi. Đóng phần chỉnh sửa và tải lại phiên bản mới trước khi gửi lệnh khác.",
+    "This plan has changed. Close the editor and reload the latest version before sending another change.",
+  ],
+  ADMIN_SUBSCRIPTION_MEMBERSHIPS_EXIST: [
+    "Gói đã có lịch sử đăng ký. Hãy ngừng bán và giữ lại lịch sử.",
+    "This plan already has subscription history. Retire it and keep the history.",
+  ],
+  ADMIN_SUBSCRIPTION_ACTIVE_PLAN: [
+    "Gói đang được bán. Hãy ngừng bán trước khi xem xét xóa.",
+    "This plan is currently on sale. Retire it before deleting.",
+  ],
+  ADMIN_SUBSCRIPTION_PUBLISHED_PLAN: [
+    "Gói đã từng được bán hoặc thuộc danh mục cũ. Hãy giữ lại để bảo toàn lịch sử thanh toán.",
+    "This plan has been sold or belongs to the legacy catalog. Keep it to preserve payment history.",
+  ],
+  ADMIN_IDEMPOTENCY_KEY_REUSED: [
+    "Khóa thao tác đã được dùng cho nội dung khác. Dừng thao tác và kiểm tra lịch sử.",
+    "This operation key was already used for different content. Stop and check the history.",
+  ],
+};
+
+export function subscriptionCommandError(error, locale = "vi") {
+  const isEn = locale === "en";
+  const status = error?.response?.status;
+  const code = error?.response?.data?.errorCode ?? "";
+  if (code === "ADMIN_STEP_UP_CANCELLED") {
+    return {
+      uncertain: false,
+      message: isEn ? "You cancelled the password check. Nothing changed." : "Bạn đã huỷ xác nhận mật khẩu. Chưa có gì thay đổi.",
+    };
+  }
+  if (code.startsWith("ADMIN_STEP_UP_")) {
+    return {
+      uncertain: false,
+      message: isEn ? "The password check was not completed. Nothing changed; try again." : "Chưa xác nhận được mật khẩu. Chưa có gì thay đổi, hãy thử lại.",
+    };
+  }
+  const known = Object.hasOwn(subscriptionMessages, code) ? subscriptionMessages[code][isEn ? 1 : 0] : null;
+  const terminal = [400, 401, 403, 404, 422, 428].includes(status) || Boolean(known) || error?.response?.data?.details?.status === "REJECTED";
+  if (status === 401 || status === 403) {
+    return {
+      uncertain: false,
+      message: isEn ? "Your session or admin right is no longer valid." : "Phiên đăng nhập hoặc quyền Admin không còn hợp lệ.",
+    };
+  }
+  if (known) return { uncertain: false, message: known };
+  const said = adminServerMessage(error);
+  const sentence = said && /\s/.test(said) && said.length < 500 ? said : null;
+  return {
+    uncertain: !terminal,
+    message: terminal
+      ? sentence ?? (isEn ? "The server rejected this change. Check the details and reload the plan if needed." : "Máy chủ từ chối thao tác. Kiểm tra dữ liệu và tải lại gói khi cần.")
+      : (isEn ? "It is not clear whether the server saved this. Check the same operation before retrying to avoid duplicates." : "Chưa xác định kết quả. Kiểm tra lại cùng thao tác để tránh tạo hoặc sửa trùng."),
   };
-  const terminal = [400, 401, 403, 404, 422, 428].includes(status) || Object.hasOwn(messages, code) || error.response?.data?.details?.status === "REJECTED";
-  return { uncertain: !terminal, message: status === 401 || status === 403 ? "Phiên đăng nhập hoặc quyền Admin không còn hợp lệ." : messages[code] || (terminal ? "Máy chủ từ chối thao tác. Kiểm tra dữ liệu và tải lại gói khi cần." : "Chưa xác định kết quả. Kiểm tra lại cùng thao tác để tránh tạo hoặc sửa trùng.") };
 }

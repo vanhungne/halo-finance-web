@@ -8,6 +8,7 @@ import AdminNoAccess from "./AdminNoAccess";
 import { AdminCommandResult, AdminListState, AdminMetrics, AdminModal, AdminPagination, AdminPanel, AdminReasonDialog, AdminSearchBox, AdminSelectFilter, AdminStatusBadge } from "./AdminPrimitives";
 import { AdminPageHeader, AdminState } from "./AdminState";
 import { adminLabel, adminTone } from "./adminLabels";
+import { isValidAdvertiseImageUrl, isValidAdvertiseRedirectUrl } from "./advertiseForm";
 import { adminQueryKey, parseAdminLimit } from "./adminQueryClient";
 import { fromVietnamInput, toVietnamInput } from "./billingAdmin";
 import { useAdminAccess } from "./useAdminAccess";
@@ -71,10 +72,15 @@ export default function AdminAdvertisingPage() {
     let StartDate; let EndDate;
     try { StartDate = fromVietnamInput(form.StartDate, advert?.startDate); EndDate = fromVietnamInput(form.EndDate, advert?.endDate); } catch { StartDate = null; }
     if (!StartDate || !EndDate || Date.parse(EndDate) <= Date.parse(StartDate)) { setError(x("Thời gian kết thúc phải sau thời gian bắt đầu.", "The end must be after the start.")); return; }
-    if (!form.ImageUrl.trim().startsWith("https://")) { setError(x("Cần có ảnh quảng cáo.", "A banner image is needed.")); return; }
-    const isWebPopup = placementOf(form.Placement) === "WebPopup";
-    if (isWebPopup && !/^https?:\/\/\S+$/.test(form.RedirectUrl.trim())) { setError(x("Popup trang chủ Web cần liên kết bắt đầu bằng https://.", "A Web homepage popup requires an https:// link.")); return; }
-    if (!isWebPopup && !/^(https?|app):\/\/\S+$/.test(form.RedirectUrl.trim())) { setError(x("Liên kết phải bắt đầu bằng https:// hoặc app://.", "The link must start with https:// or app://.")); return; }
+    if (!isValidAdvertiseImageUrl(form.ImageUrl)) { setError(x("Cần địa chỉ ảnh quảng cáo hợp lệ bắt đầu bằng https:// (tối đa 255 ký tự).", "A valid https:// banner image address is needed (at most 255 characters).")); return; }
+    const normalizedPlacement = placementOf(form.Placement);
+    const isWebPopup = normalizedPlacement === "WebPopup";
+    if (!isValidAdvertiseRedirectUrl(form.RedirectUrl, normalizedPlacement)) {
+      setError(isWebPopup
+        ? x("Popup trang chủ Web cần liên kết hợp lệ bắt đầu bằng https:// (tối đa 255 ký tự).", "A Web homepage popup requires a valid https:// link (at most 255 characters).")
+        : x("Liên kết phải là địa chỉ web hợp lệ (https://...) hoặc màn ứng dụng dạng app://ten-man (tối đa 255 ký tự).", "The link must be a valid web address (https://...) or an app route like app://screen-name (at most 255 characters)."));
+      return;
+    }
     setError("");
     const payload = { Title: form.Title.trim(), Description: form.Description.trim(), ImageUrl: form.ImageUrl.trim(), RedirectUrl: form.RedirectUrl.trim(), Locale: form.Locale, Placement: placementOf(form.Placement), StartDate: new Date(StartDate).toISOString(), EndDate: new Date(EndDate).toISOString(), ...(advert ? { Reason: form.Reason.trim() } : {}) };
     if (await command.run(advert ? { action: "ADVERTISE_UPDATE", targetId: advert.id, version: advert.version, send: (c) => updateAdminAdvertiseApi(advert.id, payload, c) }
@@ -135,12 +141,12 @@ export default function AdminAdvertisingPage() {
               : <button type="button" className="admin-image-picker-trigger" disabled={upload.busy} onClick={() => file.current?.click()}>{upload.busy ? <LoaderCircle size={22} className="admin-spin" aria-hidden="true" /> : <ImagePlus size={22} aria-hidden="true" />}<strong>{upload.busy ? x("Đang tải lên…", "Uploading…") : x("Chọn ảnh từ máy", "Choose an image")}</strong><span>{x("hoặc kéo thả vào đây. PNG, JPG, WEBP, GIF, tối đa 5 MB", "or drop it here. PNG, JPG, WEBP, GIF, up to 5 MB")}</span></button>}
           </div>
           {upload.error && <p className="admin-image-status" data-status="error" role="alert">{upload.error}</p>}
-          <label className="admin-search-label"><span>{x("hoặc dán địa chỉ ảnh (https)", "or paste an image address (https)")}</span><input className="admin-search" type="url" value={editor.form.ImageUrl} onChange={(event) => change({ ImageUrl: event.target.value })} /></label>
+          <label className="admin-search-label"><span>{x("hoặc dán địa chỉ ảnh (https)", "or paste an image address (https)")}</span><input className="admin-search" type="url" maxLength={255} value={editor.form.ImageUrl} onChange={(event) => change({ ImageUrl: event.target.value })} /></label>
         </div>
         <AdminSelectFilter label={x("Loại hiển thị", "Placement")} value={editor.form.Placement} onChange={(Placement) => change({ Placement })} options={Object.entries(placements)} />
         <AdminSelectFilter label={x("Hiện cho người dùng", "Shown to people using")} value={editor.form.Locale} onChange={(Locale) => change({ Locale })} options={Object.entries(languages)} />
         <label className="admin-search-label admin-form-wide"><span>{x("Tiêu đề (không bắt buộc)", "Title (optional)")}</span><input className="admin-search" maxLength={255} value={editor.form.Title} onChange={(event) => change({ Title: event.target.value })} /></label>
-        <label className="admin-search-label admin-form-wide"><span>{x("Mở khi bấm vào", "Opens when tapped")}</span><input className="admin-search" required value={editor.form.RedirectUrl} onChange={(event) => change({ RedirectUrl: event.target.value })} /><small className="admin-editor-help">{placementOf(editor.form.Placement) === "WebPopup" ? x("Popup hiện giữa màn hình trang chủ Web (nhập liên kết https://...). Sau khi khách đóng 1 lần, popup sẽ tự ẩn trong suốt ngày hôm đó.", "Shown as a centered popup on the Web homepage (enter an https://... link). Once closed by a visitor, it stays hidden for the rest of that day.") : x("Trang web https:// hoặc một màn trong ứng dụng, ví dụ app://camera, app://group-fund, app://premium.", "An https:// page or a screen of the app, for example app://camera, app://group-fund, app://premium.")}</small></label>
+        <label className="admin-search-label admin-form-wide"><span>{x("Mở khi bấm vào", "Opens when tapped")}</span><input className="admin-search" maxLength={255} required value={editor.form.RedirectUrl} onChange={(event) => change({ RedirectUrl: event.target.value })} /><small className="admin-editor-help">{placementOf(editor.form.Placement) === "WebPopup" ? x("Popup hiện giữa màn hình trang chủ Web (nhập liên kết https://...). Sau khi khách đóng 1 lần, popup sẽ tự ẩn trong suốt ngày hôm đó.", "Shown as a centered popup on the Web homepage (enter an https://... link). Once closed by a visitor, it stays hidden for the rest of that day.") : x("Trang web https:// hoặc một màn trong ứng dụng, ví dụ app://camera, app://group-fund, app://premium.", "An https:// page or a screen of the app, for example app://camera, app://group-fund, app://premium.")}</small></label>
         <label className="admin-search-label"><span>{x("Bắt đầu (giờ Việt Nam)", "Starts (Vietnam time)")}</span><input className="admin-search" type="datetime-local" required value={editor.form.StartDate} onChange={(event) => change({ StartDate: event.target.value })} /></label>
         <label className="admin-search-label"><span>{x("Kết thúc (giờ Việt Nam)", "Ends (Vietnam time)")}</span><input className="admin-search" type="datetime-local" required value={editor.form.EndDate} onChange={(event) => change({ EndDate: event.target.value })} /></label>
         <label className="admin-search-label admin-form-wide"><span>{x("Mô tả (không bắt buộc)", "Description (optional)")}</span><textarea className="admin-search" rows={2} maxLength={1000} value={editor.form.Description} onChange={(event) => change({ Description: event.target.value })} /></label>

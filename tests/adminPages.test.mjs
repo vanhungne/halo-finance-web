@@ -3,7 +3,19 @@ import assert from "node:assert/strict";
 import { adminNavigation, currentAdminPath } from "../src/admin/adminNavigation.js";
 import { canEditVisually } from "../src/admin/adminBlogContent.js";
 import { parseAdminLimit } from "../src/admin/adminQueryClient.js";
-import { receiptAiChanges, receiptAiFormOf, receiptImageProblem } from "../src/admin/receiptAiForm.js";
+import { isValidAdvertiseImageUrl, isValidAdvertiseRedirectUrl } from "../src/admin/advertiseForm.js";
+import {
+  RECEIPT_AI_PROVIDERS,
+  isReceiptTotalMissing,
+  receiptAiChanges,
+  receiptAiFormOf,
+  receiptImageProblem,
+  receiptProviderBadge,
+  receiptProviderReady,
+  receiptWarning,
+  summarizeReceiptAiTest,
+  syncReceiptAiForm,
+} from "../src/admin/receiptAiForm.js";
 import { axisTicks, changePercent, rangeProblem, revenueBars, revenueRange, vietnamToday } from "../src/admin/revenueView.js";
 import { adminMessages } from "../src/admin/adminMessages.js";
 
@@ -64,13 +76,94 @@ test("a post the visual editor would damage opens as source only", () => {
   assert.equal(canEditVisually("<p>x</p>", { type: "doc", content: [{ type: "youtube" }] }), false);
 });
 
-test("the AI form sends only what changed and never an empty key", () => {
-  const settings = { groqChatModel: "a", cloudflareAccountId: "id", gatewayUrl: null };
+test("the AI form sends only what changed, preserves dirty edits on single-key removal, and validates 15 MB + HEIC uploads", () => {
+  const settings = {
+    gatewayUrl: "https://gemini.amzpro.space",
+    apiKeyConfigured: false,
+    groqChatModel: "openai/gpt-oss-20b",
+    groqApiKeyConfigured: true,
+    cloudflareAccountId: "",
+    cloudflareApiTokenConfigured: true,
+    cloudflareVisionModel: "@cf/meta/llama-4-scout-17b-16e-instruct",
+  };
   const form = receiptAiFormOf(settings);
   assert.equal(form.groqApiKey, "");
   assert.deepEqual(receiptAiChanges(settings, form), {});
   assert.deepEqual(receiptAiChanges(settings, { ...form, groqChatModel: "", groqApiKey: " k " }), { groqChatModel: "", groqApiKey: "k" });
-  assert.equal(receiptImageProblem({ type: "application/pdf", size: 1 }), "type");
-  assert.equal(receiptImageProblem({ type: "image/png", size: 11 * 1024 * 1024 }), "size");
-  assert.equal(receiptImageProblem({ type: "image/png", size: 1000 }), null);
+
+  // Provider readiness requires all mandatory parts (e.g. token + account ID for Cloudflare, key + URL for Gateway).
+  assert.equal(receiptProviderReady("gateway", settings), false);
+  assert.equal(receiptProviderReady("gateway", { ...settings, apiKeyConfigured: true }), true);
+  assert.equal(receiptProviderReady("cloudflare", settings), false);
+  assert.equal(receiptProviderReady("cloudflare", { ...settings, cloudflareAccountId: "cf-acc-1" }), true);
+  assert.equal(receiptProviderReady("groq", settings), true);
+
+  const cfProvider = RECEIPT_AI_PROVIDERS.find((p) => p.id === "cloudflare");
+  assert.equal(receiptProviderBadge(cfProvider, settings, { cloudflareHealthy: false }), "unconfigured");
+  assert.equal(receiptProviderBadge(cfProvider, { ...settings, cloudflareAccountId: "cf-acc-1" }, { cloudflareHealthy: false }), "down");
+
+  // Partial test failure (e.g. broken candidate Gateway key while Groq fallback succeeds) surfaces a warning and previews testResult badges.
+  const candidateForm = { ...form, apiKey: "bad-candidate-key" };
+  const probeResult = {
+    healthy: true,
+    gatewayHealthy: false,
+    groqHealthy: true,
+    cloudflareHealthy: false,
+    latencyMs: 140,
+    model: "openai/gpt-oss-20b",
+    message: "AI Gateway từ chối API key (HTTP 401/403). | Groq Chat+Voice Free OK (120ms)",
+  };
+  const summary = summarizeReceiptAiTest(probeResult, settings, candidateForm, (vi) => vi);
+  assert.equal(summary.tone, "warning");
+  assert.match(summary.message, /openai\/gpt-oss-20b/);
+  assert.match(summary.message, /AI Gateway từ chối API key/);
+  const gwProvider = RECEIPT_AI_PROVIDERS.find((p) => p.id === "gateway");
+  assert.equal(receiptProviderBadge(gwProvider, settings, { gatewayHealthy: false }, probeResult, candidateForm), "down");
+
+  const fullOk = summarizeReceiptAiTest(
+    { healthy: true, gatewayHealthy: false, groqHealthy: true, cloudflareHealthy: false, latencyMs: 95, model: "openai/gpt-oss-20b" },
+    settings,
+    form,
+    (vi) => vi,
+  );
+  assert.equal(fullOk.tone, "success");
+  assert.match(fullOk.message, /openai\/gpt-oss-20b/);
+
+  // Clearing one saved key preserves unsaved edits in unaffected fields.
+  const dirtyForm = { ...form, gatewayUrl: "https://custom-gw.example", apiKey: "unsaved-gw-key", groqApiKey: "should-clear" };
+  const nextSettings = { ...settings, groqApiKeyConfigured: false };
+  const synced = syncReceiptAiForm(settings, nextSettings, dirtyForm, { groqApiKey: "" });
+  assert.equal(synced.gatewayUrl, "https://custom-gw.example");
+  assert.equal(synced.apiKey, "unsaved-gw-key");
+  assert.equal(synced.groqApiKey, "");
+
+  // Receipt image checks: 15 MB cap + Windows empty/octet-stream MIME fallback for .heic/.heif/.jpg/.png/.webp.
+  assert.equal(receiptImageProblem({ type: "application/pdf", name: "receipt.pdf", size: 1 }), "type");
+  assert.equal(receiptImageProblem({ type: "application/pdf", name: "fake.heic", size: 1 }), "type");
+  assert.equal(receiptImageProblem({ type: "", name: "IMG_001.HEIC", size: 1024 }), null);
+  assert.equal(receiptImageProblem({ type: "application/octet-stream", name: "photo.heif", size: 1024 }), null);
+  assert.equal(receiptImageProblem({ type: "", name: "notes.txt", size: 1024 }), "type");
+  assert.equal(receiptImageProblem({ type: "image/png", size: 15 * 1024 * 1024 }), null);
+  assert.equal(receiptImageProblem({ type: "image/png", size: 16 * 1024 * 1024 }), "size");
+  assert.equal(receiptWarning("SUBMISSION_ANOMALY", false), "Phát hiện bất thường");
+  assert.equal(receiptWarning("SUBMISSION_ANOMALY", true), "Submission anomaly");
+  assert.equal(isReceiptTotalMissing({ status: "REJECTED", amount: 0, warnings: [] }), true);
+  assert.equal(isReceiptTotalMissing({ status: "NEEDS_REVIEW", amount: 0, warnings: ["TOTAL_MISSING"] }), true);
+  assert.equal(isReceiptTotalMissing({ status: "COMPLETED", amount: 120000, warnings: [] }), false);
+});
+
+test("advertising URL validation aligns WebPopup and AppSlide rules with AdminAdvertiseCommandService", () => {
+  assert.equal(isValidAdvertiseImageUrl("https://cdn.example.com/banner.webp"), true);
+  assert.equal(isValidAdvertiseImageUrl("http://cdn.example.com/banner.webp"), false);
+  assert.equal(isValidAdvertiseImageUrl("https://user:pass@cdn.example.com/banner.webp"), false);
+  assert.equal(isValidAdvertiseImageUrl("https://cdn.example.com/" + "a".repeat(250)), false);
+
+  assert.equal(isValidAdvertiseRedirectUrl("https://trolytaichinh.vn/promo", "WebPopup"), true);
+  assert.equal(isValidAdvertiseRedirectUrl("http://trolytaichinh.vn/promo", "WebPopup"), false);
+  assert.equal(isValidAdvertiseRedirectUrl("app://camera", "WebPopup"), false);
+
+  assert.equal(isValidAdvertiseRedirectUrl("https://trolytaichinh.vn/promo", "AppSlide"), true);
+  assert.equal(isValidAdvertiseRedirectUrl("app://group-fund", "AppSlide"), true);
+  assert.equal(isValidAdvertiseRedirectUrl("app://camera/extra?x=1", "AppSlide"), false);
+  assert.equal(isValidAdvertiseRedirectUrl("https://trolytaichinh.vn/" + "a".repeat(250), "AppSlide"), false);
 });

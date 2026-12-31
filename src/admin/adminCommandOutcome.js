@@ -1,7 +1,16 @@
+const nonBlank = (value) => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+/** Extracts the server's human-readable error message from GlobalExceptionMiddleware ({ message } / { message: string[] }) or legacy { errorMessage }. */
+export function adminServerMessage(error) {
+  const body = error?.response?.data;
+  const message = Array.isArray(body?.message) ? body.message.find((item) => nonBlank(item)) : body?.message;
+  return nonBlank(body?.errorMessage) ?? nonBlank(message);
+}
+
 /** A failed transport is not proof that a durable mutation was rejected. */
 export function adminCommandError(error) {
-  const status = error.response?.status;
-  const body = error.response?.data;
+  const status = error?.response?.status;
+  const body = error?.response?.data;
   const rejected = body?.details?.status === "REJECTED";
   if (body?.errorCode?.startsWith("ADMIN_STEP_UP_")) return { uncertain: false,
     message: body.errorCode === "ADMIN_STEP_UP_CANCELLED" ? "Đã hủy xác thực. Lệnh chưa được thực hiện." : "Xác thực lệnh chưa hoàn tất. Kiểm tra lại trước khi tiếp tục." };
@@ -34,11 +43,11 @@ const plain = {
 /** The same decision as adminCommandError, said to a person: the server's own sentence when it sent one, never a bare code. */
 export function adminCommandMessage(error, locale = "vi") {
   const { uncertain } = adminCommandError(error);
-  const body = error.response?.data;
+  const body = error?.response?.data;
   const code = body?.errorCode ?? "";
-  const said = body?.errorMessage;
-  const sentence = typeof said === "string" && /\s/.test(said.trim()) && said.length < 500 ? said.trim() : null;
+  const said = adminServerMessage(error);
+  const sentence = said && /\s/.test(said) && said.length < 500 ? said : null;
   const key = uncertain ? "uncertain" : code === "ADMIN_STEP_UP_CANCELLED" ? "stepUpCancelled" : code.startsWith("ADMIN_STEP_UP_") ? "stepUp"
-    : [401, 403].includes(error.response?.status) ? "session" : /STALE/.test(code) ? "stale" : "refused";
+    : [401, 403].includes(error?.response?.status) ? "session" : /STALE/.test(code) ? "stale" : "refused";
   return { uncertain, message: key === "refused" && sentence ? sentence : plain[key][locale === "en" ? 1 : 0] };
 }

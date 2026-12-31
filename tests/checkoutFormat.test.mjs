@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clockSkew, formatMoney, orderKeys, readHandoffCode, stillMissing, safeQrUrl, secondsUntil, formatCountdown, periodLabel } from "../src/services/billing/checkoutFormat.mjs";
+import { clockSkew, effectiveSessionExpiry, formatMoney, orderKeys, readHandoffCode, stillMissing, safeQrUrl, secondsUntil, formatCountdown, periodLabel } from "../src/services/billing/checkoutFormat.mjs";
 
 test("money is grouped from the whole-đồng string without floating point", () => {
   assert.equal(formatMoney("199000"), "199.000 đ");
@@ -61,4 +61,14 @@ test("what is missing of a part-paid order is exact", () => {
   assert.equal(stillMissing("199000", "199000"), "0");
   assert.equal(stillMissing("199000", "250000"), "0");
   assert.equal(stillMissing("199000", undefined), null);
+});
+
+test("effectiveSessionExpiry bounds session lifetime to at least an open pending order's expiry", () => {
+  const early = "2026-12-26T10:30:00Z";
+  const later = "2026-12-26T10:45:00Z";
+  assert.equal(effectiveSessionExpiry(early, { status: "pending", expiresAt: later }), later);
+  assert.equal(effectiveSessionExpiry(later, { status: "pending", expiresAt: early }), later);
+  assert.equal(effectiveSessionExpiry(early, { status: "expired", expiresAt: later }), early);
+  assert.equal(effectiveSessionExpiry(early, { status: "cancelled", expiresAt: later }), early);
+  assert.equal(effectiveSessionExpiry(early, null), early);
 });

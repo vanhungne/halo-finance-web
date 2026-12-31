@@ -145,3 +145,13 @@ export function grantPayload(form) {
   if (!form.reason.trim()) return { error: "reason" };
   return { payload: { subjectType: form.subjectType, subjectId: form.subjectId.trim(), planId: form.planId, days, reason: form.reason.trim() } };
 }
+
+export const PERIOD_START_SKEW_MS = 30_000;
+
+/** Classifies a held plan period ("revoked" | "ended" | "upcoming" | "running"), tolerating up to 30s of client-behind-server clock skew. */
+export function periodStatusOf(row, now) {
+  if (row?.revokedAt) return "revoked";
+  if (Date.parse(row?.endsAt) <= now) return "ended";
+  if (Date.parse(row?.startsAt) > now + PERIOD_START_SKEW_MS) return "upcoming";
+  return "running";
+}

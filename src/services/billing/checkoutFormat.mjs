@@ -88,3 +88,13 @@ export function stillMissing(amount, received) {
   const left = BigInt(amount) - BigInt(received);
   return left > 0n ? left.toString() : "0";
 }
+
+// While an open (pending) order is active, the effective checkout session expiry is bounded to at least the order's expiry.
+export function effectiveSessionExpiry(sessionExpiresAt, order) {
+  if (order?.status !== "pending" || !order?.expiresAt) return sessionExpiresAt ?? null;
+  const sessionAt = sessionExpiresAt ? Date.parse(sessionExpiresAt) : NaN;
+  const orderAt = Date.parse(order.expiresAt);
+  if (Number.isNaN(orderAt)) return sessionExpiresAt ?? null;
+  if (Number.isNaN(sessionAt) || orderAt > sessionAt) return order.expiresAt;
+  return sessionExpiresAt;
+}

@@ -45,7 +45,7 @@ export default function AdminReportTypesPanel() {
         <label className="admin-subscription-toggle"><input type="checkbox" checked={filters.IncludeDeleted} onChange={(event) => set({ typeArchived: event.target.checked ? "true" : "", typeCursor: "" })} />{x("Gồm loại đã xoá", "Include deleted")}</label>
         {can("admin.report-types.crud", "create") && <button type="button" className="admin-primary-button" disabled={locked} onClick={() => open(null)}><Plus size={16} aria-hidden="true" />{x("Thêm loại", "Add a type")}</button>}
       </div>
-      <AdminListState query={list} count={types.length} emptyTitle={x("Không có loại báo cáo nào", "No report types")} />
+      <AdminListState query={list} count={types.length} onFirst={filters.Cursor ? () => set({ typeCursor: "" }) : undefined} emptyTitle={x("Không có loại báo cáo nào", "No report types")} />
       {types.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Tên", "Name")}</th><th>{x("Mô tả", "Description")}</th><th>{x("Trạng thái", "Status")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
         {types.map((type) => <tr key={type.id}><td data-label={x("Tên", "Name")}><strong>{type.name}</strong></td><td data-label={x("Mô tả", "Description")}>{type.description || "—"}</td>
           <td data-label={x("Trạng thái", "Status")}><AdminStatusBadge tone={type.isDeleted ? "neutral" : "success"}>{type.isDeleted ? x("Đã xoá", "Deleted") : x("Đang dùng", "In use")}</AdminStatusBadge>{type.hasReports && <span className="admin-freshness">{x("Đã có báo cáo dùng", "Reports use it")}</span>}</td>
