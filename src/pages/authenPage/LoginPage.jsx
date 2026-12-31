@@ -85,7 +85,12 @@ function LoginPage() {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     if (oauthError) {
-      setErrorCode("AUTH_ACCOUNT_UNAVAILABLE");
+      const normalized = String(oauthError).trim().toLowerCase();
+      setErrorCode(
+        normalized === "access_denied" || normalized === "cancelled" || normalized === "oauth_failed"
+          ? "AUTH_OAUTH_CANCELLED"
+          : "AUTH_ACCOUNT_UNAVAILABLE",
+      );
       return;
     }
     if (!code || typeof acceptOAuthCode !== "function") return;

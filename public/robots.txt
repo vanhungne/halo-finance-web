@@ -27,7 +27,6 @@ Allow: /
 
 User-agent: Googlebot-Image
 Allow: /assets/
-Allow: /src/assets/
 
 User-agent: Bingbot
 Allow: /

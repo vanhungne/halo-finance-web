@@ -124,6 +124,10 @@ function Trial({ models, english, x }) {
     if (value === null || value === undefined) return "—";
     try { return new Intl.NumberFormat(english ? "en-GB" : "vi-VN", { style: "currency", currency: result.currency || "VND" }).format(value); } catch { return `${value} ${result.currency ?? ""}`; }
   };
+  const parsedTxDate = !result?.dateDefaulted && result?.transactionDate ? new Date(result.transactionDate) : null;
+  const txDateText = !parsedTxDate || Number.isNaN(parsedTxDate.getTime())
+    ? x("Không đọc được", "Not read")
+    : new Intl.DateTimeFormat(english ? "en-GB" : "vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(parsedTxDate);
   return <AdminPanel title={x("Quét thử", "Try a scan")} meta={x("Gửi ảnh qua đúng đường mà ứng dụng dùng. Kết quả không được lưu thành giao dịch.", "Sends an image the way the app does. Nothing is saved as a transaction.")}>
     <div className="admin-toolbar">
       <label className="admin-search-label"><span>{x("Ảnh hoá đơn", "Receipt image")}</span><input className="admin-search" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={state.busy} onChange={(event) => choose(event.target.files?.[0])} /></label>
@@ -135,7 +139,7 @@ function Trial({ models, english, x }) {
       {preview && <img src={preview} alt={x("Ảnh đang chọn", "Chosen image")} className="admin-image-preview" />}
       {result && <div aria-live="polite">
         <dl className="admin-facts">
-          {[[x("Cửa hàng", "Shop"), result.merchant || "—"], [x("Tổng tiền", "Total"), totalMissing ? "—" : money(result.amount)], [x("Ngày", "Date"), result.dateDefaulted ? x("Không đọc được", "Not read") : new Intl.DateTimeFormat(english ? "en-GB" : "vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(result.transactionDate))],
+          {[[x("Cửa hàng", "Shop"), result.merchant || "—"], [x("Tổng tiền", "Total"), totalMissing ? "—" : money(result.amount)], [x("Ngày", "Date"), txDateText],
             [x("Danh mục", "Category"), result.categoryInfo?.name || "—"], [x("Thuế", "Tax"), totalMissing ? "—" : money(result.taxAmount)], [x("Mã số thuế", "Tax code"), result.merchantTaxCode || "—"], [x("Số hoá đơn", "Invoice number"), result.documentNumber || "—"],
             [x("Độ chắc chắn", "Confidence"), `${Math.round((result.confidence ?? 0) * 100)}%`], [x("Thời gian quét", "Time taken"), x(`${state.seconds.toFixed(1)} giây`, `${state.seconds.toFixed(1)} s`)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>

@@ -123,12 +123,13 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (activeDropdown !== 'tools') return;
+    if (!activeDropdown) return;
+    const activeTrigger = triggerRefs.current[activeDropdown];
     const closeOutside = event => {
-      if (!panelRef.current?.contains(event.target) && !triggerRefs.current.tools?.contains(event.target)) setActiveDropdown(null);
+      if (!panelRef.current?.contains(event.target) && !activeTrigger?.contains(event.target)) setActiveDropdown(null);
     };
     const closeEscape = event => {
-      if (event.key === 'Escape') { setActiveDropdown(null); triggerRefs.current.tools?.focus(); }
+      if (event.key === 'Escape') { setActiveDropdown(null); activeTrigger?.focus(); }
     };
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeEscape);
@@ -293,7 +294,7 @@ export default function Header({ onOpenQr, hideAnnouncement = false }) {
               }}
               type="button"
               onMouseEnter={() => openMenu("tools")}
-              onClick={() => setActiveDropdown('tools')}
+              onClick={() => setActiveDropdown((k) => (k === "tools" ? null : "tools"))}
               onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setActiveDropdown('tools'); requestAnimationFrame(() => panelRef.current?.querySelector('a')?.focus()); } }}
               aria-controls="financial-tools-menu"
               aria-haspopup="true"

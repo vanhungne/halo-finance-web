@@ -6,7 +6,8 @@ import { useLanguage } from "../contexts/LanguageContext.jsx";
 export default function NotFoundPage() {
   const { auth } = useContext(AuthContext);
   const { isEnglish } = useLanguage();
-  const isAdmin = auth?.roleName === "Admin";
+  const roles = auth?.roleName;
+  const isAdmin = (Array.isArray(roles) ? roles : [roles]).includes("Admin");
   const redirectPath = isAdmin ? "/admin" : "/";
 
   useEffect(() => {

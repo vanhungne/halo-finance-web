@@ -22,12 +22,16 @@ export default function HomePage() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
   useEffect(() => {
-    // A full navigation from the tools entry can resolve the fragment before
-    // React has mounted the homepage. Align it once the target exists.
-    const id = window.location.hash.slice(1);
-    if (!/^(features|solutions|cashback-shopping)(-(personal|fund|group|business))?$/.test(id)) return;
-    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }));
-    return () => cancelAnimationFrame(frame);
+    // A full navigation from the tools or split-bills entry can resolve the
+    // fragment before React has mounted the homepage. Align it once ready.
+    const scrollToHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!/^[a-z][a-z0-9-]{0,48}$/.test(id)) return;
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }));
+    };
+    scrollToHash();
+    window.addEventListener("hashchange", scrollToHash);
+    return () => window.removeEventListener("hashchange", scrollToHash);
   }, []);
 
   return (

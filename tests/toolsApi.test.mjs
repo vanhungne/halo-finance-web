@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QueryClient } from '@tanstack/react-query';
-import { normalizeFx, normalizeHistory, normalizeSpot, normalizeBanks, normalizeSentiment, normalizeWorldBank, publicJson, toolApi } from '../src/services/toolsPublicApi.mjs';
+import { normalizeFx, normalizeHistory, normalizeSpot, normalizeBanks, normalizeCurrencies, normalizeSentiment, normalizeWorldBank, publicJson, toolApi } from '../src/services/toolsPublicApi.mjs';
 import { toolQueryOptions } from '../src/pages/tools/toolsQueryOptions.mjs';
 const fx = { date: '2026-11-03', base: 'USD', quote: 'VND', rate: 25000 };
 test('provider schemas normalize only the requested symbols/currencies/dates and reject wrong or partial data', () => {
@@ -20,6 +20,28 @@ test('provider schemas normalize only the requested symbols/currencies/dates and
   const bank = { code: '00', data: [{ name: 'Test bank', shortName: 'Test', code: 'TEST', bin: '970000', transferSupported: 1 }] };
   assert.equal(normalizeBanks(bank)[0].transfer, true);
   assert.throws(() => normalizeBanks({ ...bank, data: [...bank.data, ...bank.data] }));
+  const sharedBinBanks = {
+    code: '00',
+    data: [
+      { name: 'BaoKim', shortName: 'BaoKim', code: 'BAOKIM', bin: '971022', transferSupported: 1 },
+      { name: 'ViCasso', shortName: 'ViCasso', code: 'VICASSO', bin: '971022', transferSupported: 1 },
+    ],
+  };
+  assert.equal(normalizeBanks(sharedBinBanks).length, 2);
+  const v2Currencies = [
+    { iso_code: 'USD', name: 'United States Dollar', type: 'currency' },
+    { iso_code: 'VND', name: 'Vietnamese Đồng', type: 'currency' },
+    { iso_code: 'AAVE', name: 'Aave', type: 'crypto' },
+    { iso_code: 'XAU', name: 'Gold (Troy Ounce)', type: 'metal' },
+  ];
+  assert.deepEqual(normalizeCurrencies(v2Currencies), [
+    { code: 'USD', name: 'United States Dollar' },
+    { code: 'VND', name: 'Vietnamese Đồng' },
+  ]);
+  assert.deepEqual(normalizeCurrencies({ USD: 'US Dollar', EUR: 'Euro' }), [
+    { code: 'USD', name: 'US Dollar' },
+    { code: 'EUR', name: 'Euro' },
+  ]);
 });
 test('World Bank preserves missing years and negative inflation, but excludes null observations and rejects wrong indicators or invalid CPI', () => {
   const raw = [{ pages: 1, lastupdated: '2026-10-08' }, [

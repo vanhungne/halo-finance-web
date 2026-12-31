@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Copy, Check, Download, Building2, ArrowRight } from 'lucide-react';
+import { Copy, Check, Download, Building2, ArrowRight, X } from 'lucide-react';
 import { useLanguage } from '../../../contexts/LanguageContext.jsx';
 import { VIETNAM_BANKS, getBankInfo, generateVietQrImageUrl } from '../vietnamBanks';
 import { formatMoney } from '../groupSplitLogic';
@@ -69,15 +69,31 @@ export default function VietQrModal({
     setIsEditingBank(false);
   };
 
-  const handleDownloadQr = () => {
+  const handleDownloadQr = async () => {
     if (!qrImageUrl) return;
-    const link = document.createElement('a');
-    link.href = qrImageUrl;
-    link.target = '_blank';
-    link.download = `VietQR_${toParticipant.name}_${amount}d.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const filename = `VietQR_${toParticipant.name}_${amount}d.png`;
+    try {
+      const response = await fetch(qrImageUrl, { mode: 'cors' });
+      if (!response.ok) throw new Error('qr_fetch_failed');
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    } catch {
+      const link = document.createElement('a');
+      link.href = qrImageUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   };
 
   const hasBankConfigured = !!(toParticipant.bankCode && toParticipant.bankAccount);
@@ -92,6 +108,20 @@ export default function VietQrModal({
       className="group-vietqr-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-slate-100 bg-white p-0 shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-sm"
     >
       <div className="space-y-4 p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm sm:text-base font-bold text-slate-900">
+            {isEnglish ? 'VietQR transfer code' : 'Mã VietQR chuyển khoản'}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isEnglish ? 'Close' : 'Đóng'}
+            className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
         {/* Who pays who summary pill */}
         <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-xs sm:flex sm:justify-between sm:gap-3">
           <div className="flex items-center gap-2 min-w-0">

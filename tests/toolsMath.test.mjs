@@ -5,6 +5,10 @@ test('amount blur formatting retains every decimal digit and enforces the same i
   assert.equal(formatAmountInput('1000000,001200'), '1.000.000,001200');
   assert.equal(formatAmountInput('999999999999999999'), '999.999.999.999.999.999');
   assert.throws(() => amountInput('1.000.000.000.000.000.000'));
+  assert.equal(formatAmountInput('1000000.001200', 'en'), '1,000,000.001200');
+  assert.equal(currencyText(convert('0.05', '100000', 'en'), 'USD', 'en'), '5,000.00 USD');
+  assert.equal(currencyText(purchasingPower('1,000,000', '100', '125', 'en'), 'VND', 'en'), '1,250,000 VND');
+  assert.throws(() => amountInput('1,000,000,000,000,000,000', 'en'));
 });
 test('conversion remains exact through intermediate operations, including huge integers and JPY/VND rounding', () => {
   assert.equal(currencyText(convert('100', '25746')), '2.574.600 VND');

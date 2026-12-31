@@ -14,15 +14,23 @@ export const multiply = (a, b) => ({ n: a.n * b.n, d: a.d * b.d });
 export function divide(a, b) { if (!b.n) throw Error('ZERO_DIVISOR'); return { n: a.n * b.d, d: a.d * b.n }; }
 export function amountInput(value, lang = 'vi') {
   const text = String(value).trim();
+  if (isEnLang(lang)) {
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d{1,18})(?:\.\d{1,6})?$/.test(text) || text.split('.')[0].replaceAll(',', '').length > 18) {
+      throw Error('Enter a non-negative number up to 18 digits; use a dot for decimals.');
+    }
+    return decimal(text.replaceAll(',', ''));
+  }
   if (!/^(?:\d{1,3}(?:\.\d{3})+|\d{1,18})(?:,\d{1,6})?$/.test(text) || text.split(',')[0].replaceAll('.', '').length > 18) {
-    throw Error(isEnLang(lang)
-      ? 'Enter a non-negative number up to 18 digits; use a comma for decimals.'
-      : 'Nhập số không âm, tối đa 18 chữ số; dùng dấu phẩy cho phần thập phân.');
+    throw Error('Nhập số không âm, tối đa 18 chữ số; dùng dấu phẩy cho phần thập phân.');
   }
   return decimal(text.replaceAll('.', '').replace(',', '.'));
 }
-export function formatAmountInput(value) {
-  amountInput(value);
+export function formatAmountInput(value, lang = 'vi') {
+  amountInput(value, lang);
+  if (isEnLang(lang)) {
+    const [whole, fraction] = String(value).trim().replaceAll(',', '').split('.');
+    return BigInt(whole).toLocaleString('en-US') + (fraction == null ? '' : '.' + fraction);
+  }
   const [whole, fraction] = String(value).trim().replaceAll('.', '').split(',');
   return BigInt(whole).toLocaleString('vi-VN') + (fraction == null ? '' : ',' + fraction);
 }
@@ -38,11 +46,11 @@ export function numberText(value, digits = 2, lang = 'vi') {
 }
 export const currencyDigits = code => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits;
 export const currencyText = (value, code = 'VND', lang = 'vi') => numberText(value, currencyDigits(code), lang) + ' ' + code;
-export const convert = (amount, rate) => multiply(amountInput(amount), decimal(rate));
+export const convert = (amount, rate, lang = 'vi') => multiply(amountInput(amount, lang), decimal(rate));
 export function metalValue(price, fx, grams) {
   return multiply(divide(multiply(decimal(price), decimal(fx)), decimal('31.1034768')), decimal(grams));
 }
-export const purchasingPower = (amount, from, to) => multiply(amountInput(amount), divide(decimal(to), decimal(from)));
+export const purchasingPower = (amount, from, to, lang = 'vi') => multiply(amountInput(amount, lang), divide(decimal(to), decimal(from)));
 
 const enDayFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', month: 'short', day: '2-digit', year: 'numeric',

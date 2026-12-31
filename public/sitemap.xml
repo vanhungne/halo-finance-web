@@ -53,12 +53,4 @@
     </image:image>
   </url>
 
-  <!-- Cổng đăng nhập Web Portal -->
-  <url>
-    <loc>https://trolytaichinh.vn/login</loc>
-    <lastmod>2026-10-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-
 </urlset>

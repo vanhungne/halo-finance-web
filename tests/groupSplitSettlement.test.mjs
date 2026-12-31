@@ -48,3 +48,34 @@ test('old and new repayments clear debt without changing spending or expense sha
   const namedPurchase = { ...repayment, notes: 'Thanh toán hóa đơn' };
   assert.deepEqual(getGroupExpenses({ expenses: [namedPurchase] }), [namedPurchase]);
 });
+
+test('share and percentage splits never assign rounding remainder to a zero-share participant', () => {
+  const participants = [{ id: 'a', name: 'An' }, { id: 'b', name: 'Bình' }, { id: 'c', name: 'Chi' }];
+  const byShares = getBalances([{
+    title: 'Taxi',
+    amount: 100,
+    paidById: 'a',
+    splitMode: SPLIT_MODES.BY_SHARES,
+    paidFor: [
+      { participantId: 'a', shares: 1 },
+      { participantId: 'b', shares: 2 },
+      { participantId: 'c', shares: 0 },
+    ],
+  }], participants);
+  assert.equal(byShares.c.paidFor, 0);
+  assert.equal(byShares.a.paidFor + byShares.b.paidFor, 100);
+
+  const byPct = getBalances([{
+    title: 'Khách sạn',
+    amount: 100,
+    paidById: 'a',
+    splitMode: SPLIT_MODES.BY_PERCENTAGE,
+    paidFor: [
+      { participantId: 'a', shares: 33.33 },
+      { participantId: 'b', shares: 66.67 },
+      { participantId: 'c', shares: 0 },
+    ],
+  }], participants);
+  assert.equal(byPct.c.paidFor, 0);
+  assert.equal(byPct.a.paidFor + byPct.b.paidFor, 100);
+});

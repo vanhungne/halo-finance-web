@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowLeftRight, ChartNoAxesCombined, Coins, Landmark } from 'lucide-react';
 import Header from '../../components/header/headerComp';
@@ -103,8 +103,13 @@ function ToolDetail({ tool }) {
 
 export default function ToolsPage() {
   const { lang, isEnglish } = useLanguage();
-  const { pathname } = useLocation(), slug = pathname.replace(/^\/tools\/?/, '').replace(/\/$/, ''), tool = findTool(slug);
-  if (!slug) return <Navigate to="/" replace />;
+  const { pathname } = useLocation();
+  const normalizedPath = pathname.replace(/\/{2,}/g, '/');
+  const slug = normalizedPath.replace(/^\/tools\/?/, '').replace(/\/$/, ''), tool = findTool(slug);
+  useEffect(() => {
+    if (!slug && typeof window !== 'undefined') window.location.replace('/');
+  }, [slug]);
+  if (!slug) return null;
   return (
     <QueryClientProvider client={client}>
       <div className="landing-page tools-surface" onClickCapture={event => {

@@ -77,7 +77,10 @@ export default function GroupSplitPage() {
     }
 
     if (routeGroupId && groups.some(group => group.id === routeGroupId)) {
-      setCurrentActiveGroupId(routeGroupId);
+      setCurrentActiveGroupId(prev => {
+        if (prev !== routeGroupId) setActiveTab('expenses');
+        return routeGroupId;
+      });
       setActiveGroupId(routeGroupId);
       setViewMode('detail');
     } else {

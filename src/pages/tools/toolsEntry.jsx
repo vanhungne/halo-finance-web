@@ -5,6 +5,7 @@ import ToolsPage from './ToolsPage';
 const root = document.getElementById('root');
 const prerendered = document.documentElement.hasAttribute('data-tools-prerender');
 const app = <LanguageProvider deferStoredLanguage={prerendered}><BrowserRouter><ToolsPage /></BrowserRouter></LanguageProvider>;
-if (['/tools', '/tools/', '/tools/index.html'].includes(location.pathname)) location.replace('/');
+const normalizedPathname = location.pathname.replace(/\/{2,}/g, '/');
+if (['/tools', '/tools/', '/tools/index.html'].includes(normalizedPathname)) location.replace('/');
 else if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);

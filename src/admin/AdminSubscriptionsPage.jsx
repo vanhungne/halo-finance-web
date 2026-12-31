@@ -7,12 +7,13 @@ import { AdminListState, AdminModal, AdminPagination, AdminPanel, AdminSearchBox
 import { AdminPageHeader } from "./AdminState";
 import AdminSubscriptionEditor from "./AdminSubscriptionEditor";
 import { adminQueryKey, parseAdminLimit } from "./adminQueryClient";
+import { formatCurrencyTotal } from "./multiCurrencyRevenue";
 import { useAdminAccess } from "./useAdminAccess";
 import { totalPagesOf, useAdminText, writeFilters } from "./useAdminText";
 
 /** The plans and purchases from before "Gói & thanh toán". Nothing new is sold here; it stays so what people already bought can be looked up. */
 export default function AdminSubscriptionsPage() {
-  const { x, money, number, date, dateTime } = useAdminText();
+  const { x, locale, number, date, dateTime } = useAdminText();
   const { actorId, canRead, can } = useAdminAccess();
   const enabled = canRead("admin.subscriptions.read");
   const client = useQueryClient();
@@ -45,13 +46,13 @@ export default function AdminSubscriptionsPage() {
         </div>
         <AdminListState query={list} count={items.length} emptyTitle={tab === "plans" ? x("Không có gói nào", "No plans") : x("Chưa có lượt mua nào", "No purchases")} emptyHelp={keyword || active !== undefined ? x("Thử đổi bộ lọc.", "Try other filters.") : undefined} />
         {items.length > 0 && tab === "plans" && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Gói", "Plan")}</th><th className="admin-number">{x("Giá", "Price")}</th><th className="admin-number">{x("Thời hạn", "Length")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Cập nhật", "Updated")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
-          {items.map((plan) => <tr key={plan.id}><td data-label={x("Gói", "Plan")}><strong>{plan.name || "—"}</strong>{plan.description && <span className="admin-freshness">{plan.description}</span>}</td><td data-label={x("Giá", "Price")} className="admin-number">{money(String(plan.price ?? ""))}</td>
+          {items.map((plan) => <tr key={plan.id}><td data-label={x("Gói", "Plan")}><strong>{plan.name || "—"}</strong>{plan.description && <span className="admin-freshness">{plan.description}</span>}</td><td data-label={x("Giá", "Price")} className="admin-number">{plan.price == null ? "—" : formatCurrencyTotal(plan.price, plan.currency || "VND", locale)}</td>
             <td data-label={x("Thời hạn", "Length")} className="admin-number">{x(`${number(plan.durationInDays ?? 0)} ngày`, `${number(plan.durationInDays ?? 0)} days`)}</td><td data-label={x("Trạng thái", "Status")}><AdminStatusBadge tone={plan.isActive ? "success" : "neutral"}>{plan.isActive ? x("Đang bán", "On sale") : x("Đã ngừng bán", "Off sale")}</AdminStatusBadge></td><td data-label={x("Cập nhật", "Updated")} className="admin-nowrap">{date(plan.lastUpdatedTime)}</td>
             <td className="admin-actions"><div className="admin-row-actions"><button type="button" className="admin-text-button" onClick={() => open("view", plan.id)}>{x("Xem", "View")}</button>{can("admin.subscriptions.crud", "update") && <button type="button" className="admin-text-button" onClick={() => open("edit", plan.id)}>{x("Sửa", "Edit")}</button>}
               {can("admin.subscriptions.mutate", "retire") && plan.isActive && <button type="button" className="admin-text-button admin-text-button-danger" onClick={() => open("status", plan.id)}>{x("Ngừng bán", "Take off sale")}</button>}{can("admin.subscriptions.crud", "delete") && !plan.isActive && <button type="button" className="admin-text-button admin-text-button-danger" onClick={() => open("delete", plan.id)}>{x("Xoá", "Delete")}</button>}</div></td></tr>)}
         </tbody></table></div>}
         {items.length > 0 && tab === "members" && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Người mua", "Buyer")}</th><th>{x("Gói", "Plan")}</th><th className="admin-number">{x("Giá", "Price")}</th><th>{x("Nguồn", "Source")}</th><th>{x("Thời hạn", "Period")}</th><th>{x("Mua lúc", "Bought")}</th></tr></thead><tbody>
-          {items.map((row) => <tr key={row.id}><td data-label={x("Người mua", "Buyer")}><strong>{row.buyer?.fullName || "—"}</strong></td><td data-label={x("Gói", "Plan")}>{row.plan?.name || "—"}</td><td data-label={x("Giá", "Price")} className="admin-number">{money(String(row.plan?.price ?? ""))}</td><td data-label={x("Nguồn", "Source")}>{row.source || "—"}</td>
+          {items.map((row) => <tr key={row.id}><td data-label={x("Người mua", "Buyer")}><strong>{row.buyer?.fullName || "—"}</strong></td><td data-label={x("Gói", "Plan")}>{row.plan?.name || "—"}</td><td data-label={x("Giá", "Price")} className="admin-number">{row.plan?.price == null ? "—" : formatCurrencyTotal(row.plan.price, row.plan.currency || row.currency || "VND", locale)}</td><td data-label={x("Nguồn", "Source")}>{row.source || "—"}</td>
             <td data-label={x("Thời hạn", "Period")} className="admin-nowrap">{date(row.startDate)} – {date(row.endDate)}</td><td data-label={x("Mua lúc", "Bought")} className="admin-nowrap">{dateTime(row.createdTime)}</td></tr>)}
         </tbody></table></div>}
         {totalPagesOf(list.data, size) > 1 && <AdminPagination page={page} totalPages={totalPagesOf(list.data, size)} onFirst={() => set({ page: "" })} onPrevious={() => set({ page: page - 1 })} onNext={() => set({ page: page + 1 })} />}

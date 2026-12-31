@@ -48,7 +48,7 @@ export default function AdminUsersPage() {
   };
   const openRole = async (user) => {
     command.reset(); setRoleError("");
-    try { const current = await getAdminAccountRoleApi(user.id); const now = current.role === "ADMIN" ? "ADMIN" : "MEMBER"; setRole({ user, current: now, next: now, version: current.version, reason: "" }); }
+    try { const current = await getAdminAccountRoleApi(user.id); const nextDefault = current.role === "ADMIN" ? "ADMIN" : "MEMBER"; setRole({ user, current: current.role, next: nextDefault, version: current.version, reason: "" }); }
     catch { setRoleError(x(`Chưa đọc được quyền của ${nameOf(user)}. Hãy thử lại.`, `Could not read the role of ${nameOf(user)}. Try again.`)); }
   };
   const submitRole = async () => {
@@ -71,16 +71,18 @@ export default function AdminUsersPage() {
         </div>
         <AdminListState query={list} count={users.length} onFirst={filters.cursor ? () => set({ cursor: "" }) : undefined} emptyTitle={x("Không có tài khoản nào", "No accounts")} emptyHelp={filters.keyword || active ? x("Thử đổi từ khoá hoặc trạng thái.", "Try another name or status.") : undefined} />
         {users.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>{x("Người dùng", "Person")}</th><th>{x("Trạng thái", "Status")}</th><th>{x("Xác thực hai lớp", "Two-step sign-in")}</th><th>{x("Ngày tạo", "Joined")}</th><th className="admin-actions">{x("Thao tác", "Actions")}</th></tr></thead><tbody>
-          {users.map((user) => { const state = user.lifecycleState || (user.isActive ? "ACTIVE" : "SUSPENDED"); return <tr key={user.id}>
+          {users.map((user) => { const state = user.lifecycleState || (user.isActive ? "ACTIVE" : "SUSPENDED"); const isSelf = Boolean(actorId && user.id === actorId); return <tr key={user.id}>
             <td data-label={x("Người dùng", "Person")}>{mayOpen && state !== "DELETED" ? <button type="button" className="admin-text-button admin-name-link" onClick={() => set({ person: user.id })}>{user.fullName || user.email || "—"}</button> : <strong>{user.fullName || "—"}</strong>}<span className="admin-freshness">{user.email || "—"}</span></td>
             <td data-label={x("Trạng thái", "Status")}><AdminStatusBadge tone={adminTone("account", state)}>{adminLabel("account", state, locale)}</AdminStatusBadge></td>
             <td data-label={x("Hai lớp", "Two-step")}>{user.twoFactorEnabled ? x("Đã bật", "On") : <span className="admin-mono">{x("Chưa bật", "Off")}</span>}</td>
             <td data-label={x("Ngày tạo", "Joined")} className="admin-nowrap">{date(user.createdTime ?? user.createdAt)}</td>
             <td className="admin-actions"><div className="admin-row-actions">
               {mayOpen && state !== "DELETED" && <button type="button" className="admin-text-button" onClick={() => set({ person: user.id })}>{x("Gói & công ty", "Plan & companies")}</button>}
-              {mayRole && state !== "DELETED" && <button type="button" className="admin-text-button" disabled={locked} onClick={() => void openRole(user)}>{x("Quyền", "Role")}</button>}
-              {mayChange && state !== "DELETED" && <button type="button" className="admin-text-button" disabled={locked} onClick={() => start(user, state === "ACTIVE" ? "SUSPENDED" : "ACTIVE")}>{words[state === "ACTIVE" ? "SUSPENDED" : "ACTIVE"].action}</button>}
-              {mayChange && state !== "DELETED" && <button type="button" className="admin-text-button admin-text-button-danger" disabled={locked} onClick={() => start(user, "DELETED")}>{x("Xoá", "Delete")}</button>}
+              {isSelf ? <span className="admin-freshness">{x("Tài khoản của bạn", "Your account")}</span> : <>
+                {mayRole && state !== "DELETED" && <button type="button" className="admin-text-button" disabled={locked} onClick={() => void openRole(user)}>{x("Quyền", "Role")}</button>}
+                {mayChange && state !== "DELETED" && <button type="button" className="admin-text-button" disabled={locked} onClick={() => start(user, state === "ACTIVE" ? "SUSPENDED" : "ACTIVE")}>{words[state === "ACTIVE" ? "SUSPENDED" : "ACTIVE"].action}</button>}
+                {mayChange && state !== "DELETED" && <button type="button" className="admin-text-button admin-text-button-danger" disabled={locked} onClick={() => start(user, "DELETED")}>{x("Xoá", "Delete")}</button>}
+              </>}
             </div></td></tr>; })}
         </tbody></table></div>}
         {list.data && <AdminPagination hasMore={list.data.hasMore} hasFirst={Boolean(filters.cursor)} onFirst={() => set({ cursor: "" })} onNext={() => set({ cursor: list.data.nextCursor })} />}

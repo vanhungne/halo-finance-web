@@ -117,7 +117,7 @@ function Amount({ value, onChange, label, id = 'tool-amount', trailing }) {
       inputMode="decimal"
       value={value}
       onChange={e => onChange(e.target.value)}
-      onBlur={() => { if (!error) onChange(formatAmountInput(value)); }}
+      onBlur={() => { if (!error) onChange(formatAmountInput(value, lang)); }}
       autoComplete="off"
       maxLength={32}
       aria-invalid={!!error}
@@ -127,7 +127,7 @@ function Amount({ value, onChange, label, id = 'tool-amount', trailing }) {
   const hint = (
     <small id={id + '-hint'} className={error ? 'tool-field-error' : ''}>
       {error || (isEnglish
-        ? 'Use dots for thousands and a comma for decimals.'
+        ? 'Use commas for thousands and a dot for decimals.'
         : 'Dấu chấm phân tách hàng nghìn, dấu phẩy cho phần thập phân.')}
     </small>
   );
@@ -186,7 +186,7 @@ function CurrencyTool() {
   const [quote, setQuote] = useState(() => (isEnglish ? 'VND' : 'VND'));
   const { currencies, options } = useCurrencyOptions();
   const fx = useToolQuery(['fx', base, quote], 'fx', signal => toolApi.fx(base, quote, signal));
-  const result = fx.data && safeValue(() => currencyText(convert(amount, fx.data.rate), quote, lang));
+  const result = fx.data && safeValue(() => currencyText(convert(amount, fx.data.rate, lang), quote, lang));
   useResultEvent('currency-converter', result);
   return (
     <>
@@ -402,11 +402,11 @@ function SpotTool({ symbol }) {
     ? { gram: 'gram', chi: 'chi (3.75g)', luong: 'tael (37.5g)' }
     : { gram: 'gram', chi: 'chỉ', luong: 'lượng' };
   const result = spot.data && fx.data && safeValue(() => currencyText(
-    metal ? metalValue(spot.data.price, fx.data.rate, grams[unit]) : multiply(convert(amount, spot.data.price), decimal(fx.data.rate)),
+    metal ? metalValue(spot.data.price, fx.data.rate, grams[unit]) : multiply(convert(amount, spot.data.price, lang), decimal(fx.data.rate)),
     'VND',
     lang,
   ));
-  const usdValue = !metal && spot.data && safeValue(() => currencyText(convert(amount, spot.data.price), 'USD', lang));
+  const usdValue = !metal && spot.data && safeValue(() => currencyText(convert(amount, spot.data.price, lang), 'USD', lang));
   useResultEvent(metal ? symbol === 'XAU' ? 'gold-price' : 'silver-price' : 'crypto-prices', result);
   const stale = spot.data && Date.now() - Date.parse(spot.data.updatedAt) > 120000;
   const assetName = metal
@@ -441,7 +441,7 @@ function SpotTool({ symbol }) {
               <>
                 <Amount value={amount} onChange={setAmount} label={isEnglish ? `${symbol} units` : `Số đơn vị ${symbol}`} />
                 <div className="tool-presets">
-                  {['0,001', '0,01', '1'].map(v => <button type="button" key={v} onClick={() => setAmount(v)}>{v} {symbol}</button>)}
+                  {(isEnglish ? ['0.001', '0.01', '1'] : ['0,001', '0,01', '1']).map(v => <button type="button" key={v} onClick={() => setAmount(v)}>{v} {symbol}</button>)}
                 </div>
               </>
             )}
@@ -586,7 +586,7 @@ function BanksTool() {
       )}
       <div className="tool-bank-list">
         {rows.map(b => (
-          <article key={b.bin}>
+          <article key={`${b.code}-${b.bin}`}>
             <div>
               <div className="tool-bank-identity">
                 <span className="tool-bank-mark"><Landmark size={23} aria-hidden="true" /></span>
@@ -706,13 +706,13 @@ function InflationTool() {
   const { lang, isEnglish } = useLanguage();
   const inflation = useToolQuery(['inflation', 'rate'], 'inflation', signal => toolApi.inflation('FP.CPI.TOTL.ZG', signal));
   const cpi = useToolQuery(['inflation', 'index'], 'inflation', signal => toolApi.inflation('FP.CPI.TOTL', signal));
-  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [baseYear, setBaseYear] = useState(''), [targetYear, setTargetYear] = useState(''), [amount, setAmount] = useState('1.000.000');
+  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [baseYear, setBaseYear] = useState(''), [targetYear, setTargetYear] = useState(''), [amount, setAmount] = useState(() => isEnglish ? '1,000,000' : '1.000.000');
   const all = inflation.data?.rows ?? [], indexes = cpi.data?.rows ?? [];
   const start = from || all.at(-10)?.year || all[0]?.year || '', end = to || all.at(-1)?.year || '';
   const rows = all.filter(r => r.year >= start && r.year <= end);
   const origin = baseYear || indexes.find(r => r.year === '2010')?.year || indexes[0]?.year || '', target = targetYear || indexes.at(-1)?.year || '';
-  const equivalent = indexes.length && safeValue(() => purchasingPower(amount, indexes.find(r => r.year === origin)?.value, indexes.find(r => r.year === target)?.value));
-  const value = equivalent && currencyText(equivalent, 'VND', lang), originalAmount = safeValue(() => amountInput(amount));
+  const equivalent = indexes.length && safeValue(() => purchasingPower(amount, indexes.find(r => r.year === origin)?.value, indexes.find(r => r.year === target)?.value, lang));
+  const value = equivalent && currencyText(equivalent, 'VND', lang), originalAmount = safeValue(() => amountInput(amount, lang));
   const last = rows.at(-1), previous = rows.at(-2);
   const delta = previous && safeValue(() => { const a = decimal(last.value), b = decimal(previous.value); return numberText({ n: a.n * b.d - b.n * a.d, d: a.d * b.d }, 2, lang); });
   useResultEvent('vietnam-inflation', value);

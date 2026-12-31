@@ -136,6 +136,21 @@ export default function GroupFormModal({
       setErrorMsg(isEnglish ? 'A group requires at least 1 member.' : 'Nhóm cần ít nhất 1 thành viên');
       return;
     }
+    const targetId = participants[index]?.id;
+    if (targetId && Array.isArray(groupToEdit?.expenses)) {
+      const usedInExpense = groupToEdit.expenses.some(exp =>
+        exp.paidById === targetId ||
+        (Array.isArray(exp.payers) && exp.payers.some(p => p.participantId === targetId && (Number(p.amount) || 0) > 0)) ||
+        (Array.isArray(exp.paidFor) && exp.paidFor.some(pf => pf.participantId === targetId && (Number(pf.shares) || 0) > 0))
+      );
+      if (usedInExpense) {
+        setErrorMsg(isEnglish
+          ? 'Cannot remove a member who already participates in recorded expenses.'
+          : 'Không thể xóa thành viên đã phát sinh giao dịch trong nhóm.');
+        return;
+      }
+    }
+    setErrorMsg('');
     setParticipants(prev => prev.filter((_, idx) => idx !== index));
     if (expandedPaymentIndex === index) setExpandedPaymentIndex(null);
   };

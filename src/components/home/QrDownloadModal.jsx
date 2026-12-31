@@ -1,12 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Smartphone } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
 
 const GOOGLE_PLAY_URL =
   import.meta.env.VITE_GOOGLE_PLAY_URL ||
   "https://play.google.com/store/apps/details?id=com.trolytaichinh.app";
-const APP_STORE_URL =
-  import.meta.env.VITE_APP_STORE_URL || "https://apps.apple.com";
+const APP_STORE_URL = import.meta.env.VITE_APP_STORE_URL || "";
 
 function GooglePlayIcon() {
   return (
@@ -33,10 +32,14 @@ function AppleIcon() {
 export default function QrDownloadModal({ isOpen, onClose }) {
   const { isEnglish } = useLanguage();
   const dialogRef = useRef(null);
+  const [iosNotice, setIosNotice] = useState(false);
 
   // Khóa cuộn trang mượt mà khi modal mở, tránh giật lag layout
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setIosNotice(false);
+      return;
+    }
     const dialog = dialogRef.current;
     const previousFocus = document.activeElement;
     const originalOverflow = document.body.style.overflow;
@@ -142,24 +145,50 @@ export default function QrDownloadModal({ isOpen, onClose }) {
                 </a>
 
                 {/* App Store */}
-                <a
-                  href={APP_STORE_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
-                  aria-label={isEnglish ? "Download on the App Store" : "Tải về trên App Store"}
-                >
-                  <AppleIcon />
-                  <div className="text-left leading-none">
-                    <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
-                      {isEnglish ? "Download on the" : "TẢI VỀ TRÊN"}
-                    </span>
-                    <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">
-                      App Store
-                    </span>
-                  </div>
-                </a>
+                {APP_STORE_URL ? (
+                  <a
+                    href={APP_STORE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
+                    aria-label={isEnglish ? "Download on the App Store" : "Tải về trên App Store"}
+                  >
+                    <AppleIcon />
+                    <div className="text-left leading-none">
+                      <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
+                        {isEnglish ? "Download on the" : "TẢI VỀ TRÊN"}
+                      </span>
+                      <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">
+                        App Store
+                      </span>
+                    </div>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIosNotice(true)}
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#B06C09] bg-[#C97E10] px-3.5 py-2.5 text-white transition-all hover:bg-[#B56E09] hover:shadow-md active:scale-95 cursor-pointer"
+                    aria-label={isEnglish ? "Download on the App Store" : "Tải về trên App Store"}
+                  >
+                    <AppleIcon />
+                    <div className="text-left leading-none">
+                      <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90">
+                        {isEnglish ? "Download on the" : "TẢI VỀ TRÊN"}
+                      </span>
+                      <span className="mt-0.5 block text-sm font-extrabold tracking-[-0.02em] text-white">
+                        App Store
+                      </span>
+                    </div>
+                  </button>
+                )}
               </div>
+              {iosNotice && (
+                <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 leading-relaxed">
+                  {isEnglish
+                    ? "The iOS App Store build is being finalized. Scan the QR code above to use Trợ Lý Tài Chính right away on Safari!"
+                    : "Bản iOS trên App Store đang hoàn tất xét duyệt. Bạn có thể quét mã QR phía trên để dùng ngay trên Safari iPhone!"}
+                </p>
+              )}
             </div>
           </dialog>
   );

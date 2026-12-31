@@ -128,7 +128,6 @@ export default function MobileNavigation({ open, onClose, logo, groups, onOpenQr
               </div>
             );
           })}
-          <a className="landing-mobile-navigation__direct" href={homeHref('#comparison')} onClick={onClose}>{isEnglish ? 'Compare features' : 'So sánh tính năng'}</a>
           <a className="landing-mobile-navigation__direct" href={homeHref('#free-commitment')} onClick={onClose}>{isEnglish ? 'Free' : 'Miễn Phí'}</a>
         </nav>
         <LanguageSwitcher variant="mobile" />

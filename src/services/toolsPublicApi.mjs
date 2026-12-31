@@ -29,7 +29,19 @@ export function normalizeBanks(raw) {
     if (![r.name, r.shortName, r.code, r.bin].every(v => typeof v === 'string' && v.length > 0) || !/^\d{6}$/.test(r.bin)) invalid();
     return { name: r.name, shortName: r.shortName, code: r.code, bin: r.bin, transfer: r.transferSupported === 1 };
   });
-  if (new Set(rows.map(r => r.bin)).size !== rows.length) invalid(); return rows;
+  if (new Set(rows.map(r => `${r.code}:${r.bin}`)).size !== rows.length) invalid(); return rows;
+}
+export function normalizeCurrencies(data) {
+  if (data && !Array.isArray(data) && typeof data === 'object') {
+    const entries = Object.entries(data);
+    if (!entries.length || !entries.every(([code, name]) => /^[A-Z]{3}$/.test(code) && typeof name === 'string' && name.length > 0)) invalid();
+    return entries.map(([code, name]) => ({ code, name }));
+  }
+  if (!Array.isArray(data)) invalid();
+  const fiat = data.filter(r => r && (r.type == null || r.type === 'currency'));
+  if (!fiat.length || !fiat.every(r => /^[A-Z]{3}$/.test(r.iso_code) && typeof r.name === 'string' && r.name.length > 0)) invalid();
+  if (new Set(fiat.map(row => row.iso_code)).size !== fiat.length) invalid();
+  return fiat.map(r => ({ code: r.iso_code, name: r.name }));
 }
 export function normalizeSentiment(raw) {
   if (!Array.isArray(raw?.data) || raw.data.length > 31 || raw.metadata?.error) invalid();
@@ -66,12 +78,7 @@ export async function publicJson(url, signal, fetcher = fetch, timeout = 9000) {
 }
 const currency = value => { if (!/^[A-Z]{3}$/.test(value)) invalid(); return value; };
 export const toolApi = {
-  currencies: async signal => {
-    const data = await publicJson('https://api.frankfurter.dev/v2/currencies', signal);
-    if (!Array.isArray(data) || !data.every(r => /^[A-Z]{3}$/.test(r.iso_code) && typeof r.name === 'string')) invalid();
-    if (new Set(data.map(row => row.iso_code)).size !== data.length) invalid();
-    return data.map(r => ({ code: r.iso_code, name: r.name }));
-  },
+  currencies: async signal => normalizeCurrencies(await publicJson('https://api.frankfurter.dev/v2/currencies', signal)),
   fx: async (base, quote, signal) => base === quote ? { base, quote, rate: '1', date: null, identity: true } :
     normalizeFx(await publicJson(`https://api.frankfurter.dev/v2/rate/${currency(base)}/${currency(quote)}`, signal), base, quote),
   history: async (base, quote, from, to, signal) => {

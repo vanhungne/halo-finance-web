@@ -49,7 +49,7 @@ export default function AdminRevenuePage() {
         <div className="admin-columns">
           <AdminPanel title={x("Theo thời gian", "Over time")}><AdminRevenueChart data={data} /></AdminPanel>
           <AdminPanel title={x("Theo gói", "By plan")}>{data.plans.length === 0 ? <AdminState kind="empty" title={x("Chưa có đơn nào trong khoảng này", "No orders in this period")} />
-            : <div className="admin-share">{data.plans.map((plan) => { const share = Number(BigInt(plan.revenue) * 1000n / BigInt(data.revenue)) / 10; return <div key={plan.planId}><div><strong>{plan.planName}</strong><strong>{money(plan.revenue)}</strong></div>
+            : <div className="admin-share">{data.plans.map((plan) => { const totalRev = BigInt(data.revenue || 0); const share = totalRev > 0n ? Number(BigInt(plan.revenue || 0) * 1000n / totalRev) / 10 : 0; return <div key={plan.planId}><div><strong>{plan.planName}</strong><strong>{money(plan.revenue)}</strong></div>
               <span className="admin-freshness">{x(`${number(plan.orders)} đơn, ${number(share)}% doanh thu`, `${number(plan.orders)} orders, ${number(share)}% of sales`)}</span><div className="admin-share-track" aria-hidden="true"><div style={{ width: `${share}%` }} /></div></div>; })}</div>}</AdminPanel>
         </div>
       </>}

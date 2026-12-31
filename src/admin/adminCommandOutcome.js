@@ -7,21 +7,25 @@ export function adminServerMessage(error) {
   return nonBlank(body?.errorMessage) ?? nonBlank(message);
 }
 
+const isAuthorityLoss = (status, code) =>
+  status === 401 || (status === 403 && (!code || code === "ADMIN_ACTOR_ROLE_REQUIRED"));
+
 /** A failed transport is not proof that a durable mutation was rejected. */
 export function adminCommandError(error) {
   const status = error?.response?.status;
   const body = error?.response?.data;
+  const code = body?.errorCode ?? "";
   const rejected = body?.details?.status === "REJECTED";
-  if (body?.errorCode?.startsWith("ADMIN_STEP_UP_")) return { uncertain: false,
-    message: body.errorCode === "ADMIN_STEP_UP_CANCELLED" ? "Đã hủy xác thực. Lệnh chưa được thực hiện." : "Xác thực lệnh chưa hoàn tất. Kiểm tra lại trước khi tiếp tục." };
+  if (code.startsWith("ADMIN_STEP_UP_")) return { uncertain: false,
+    message: code === "ADMIN_STEP_UP_CANCELLED" ? "Đã hủy xác thực. Lệnh chưa được thực hiện." : "Xác thực lệnh chưa hoàn tất. Kiểm tra lại trước khi tiếp tục." };
   const terminal = rejected || [400, 401, 403, 404, 409, 422, 428].includes(status);
   return {
     uncertain: !terminal,
-    message: status === 401 || status === 403
+    message: isAuthorityLoss(status, code)
       ? "Phiên đăng nhập hoặc quyền Admin không còn hợp lệ."
       : !terminal
         ? "Chưa xác định kết quả. Kiểm tra lại cùng thao tác; nội dung và khóa gửi được giữ nguyên."
-        : body?.errorCode || "Máy chủ đã từ chối thao tác. Kiểm tra dữ liệu và tải lại phiên bản trước khi gửi lệnh khác.",
+        : code || "Máy chủ đã từ chối thao tác. Kiểm tra dữ liệu và tải lại phiên bản trước khi gửi lệnh khác.",
   };
 }
 
@@ -43,11 +47,12 @@ const plain = {
 /** The same decision as adminCommandError, said to a person: the server's own sentence when it sent one, never a bare code. */
 export function adminCommandMessage(error, locale = "vi") {
   const { uncertain } = adminCommandError(error);
+  const status = error?.response?.status;
   const body = error?.response?.data;
   const code = body?.errorCode ?? "";
   const said = adminServerMessage(error);
   const sentence = said && /\s/.test(said) && said.length < 500 ? said : null;
   const key = uncertain ? "uncertain" : code === "ADMIN_STEP_UP_CANCELLED" ? "stepUpCancelled" : code.startsWith("ADMIN_STEP_UP_") ? "stepUp"
-    : [401, 403].includes(error?.response?.status) ? "session" : /STALE/.test(code) ? "stale" : "refused";
+    : isAuthorityLoss(status, code) ? "session" : /STALE/.test(code) ? "stale" : "refused";
   return { uncertain, message: key === "refused" && sentence ? sentence : plain[key][locale === "en" ? 1 : 0] };
 }

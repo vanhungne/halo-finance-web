@@ -38,7 +38,7 @@ export function invalidateAdminRecoveredCommand(client, actorId, action) {
   } else if (action.startsWith("ADVERTISE_")) {
     ["advertising", "advertising-statistics", "dashboard-statistics"].forEach((name) => resources.add(name));
   } else if (action.startsWith("BLOG_")) {
-    ["content", "content-statistics", "dashboard-statistics"].forEach((name) => resources.add(name));
+    ["content", "blog-detail", "blog-content", "content-statistics", "dashboard-statistics"].forEach((name) => resources.add(name));
   } else if (["SYSTEM_CONFIG_CREATE", "SYSTEM_CONFIG_UPDATE", "SYSTEM_CONFIG_DELETE"].includes(action)) {
     ["configuration", "maintenance"].forEach((name) => resources.add(name));
   } else if (action.startsWith("SUBSCRIPTION_")) {

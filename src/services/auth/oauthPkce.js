@@ -46,6 +46,7 @@ export function readOAuthReturn(search) {
   };
 }
 
-export const oauthLoginUrl = ({ returnUrl, challenge }) => "/api/auth/oauth-login?" + new URLSearchParams({
-  provider: "Google", returnUrl, codeChallenge: challenge, codeChallengeMethod: "S256",
-}).toString();
+export const oauthLoginUrl = ({ returnUrl, challenge, baseUrl = import.meta.env?.VITE_APP_URL_API ?? "/api/" }) =>
+  `${String(baseUrl || "/api/").replace(/\/+$/, "")}/auth/oauth-login?` + new URLSearchParams({
+    provider: "Google", returnUrl, codeChallenge: challenge, codeChallengeMethod: "S256",
+  }).toString();

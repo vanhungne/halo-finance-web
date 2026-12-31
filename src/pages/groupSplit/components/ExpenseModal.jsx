@@ -433,6 +433,13 @@ export default function ExpenseModal({
       }
       normalizedPaidFor = paidFor.map(item => ({ ...item, shares: Number(item.shares) || 0 }));
     } else {
+      const sumShares = paidFor.reduce((sum, item) => sum + (Number(item.shares) || 0), 0);
+      if (sumShares <= 0) {
+        setErrorMsg(isEnglish
+          ? 'Total shares must be greater than 0.'
+          : 'Tổng số phần chia phải lớn hơn 0.');
+        return;
+      }
       normalizedPaidFor = paidFor.map(item => ({ ...item, shares: Number(item.shares) || 0 }));
     }
 

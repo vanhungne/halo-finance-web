@@ -16,6 +16,7 @@ const messages = {
     AUTH_EXCHANGE_UNCERTAIN: "Chưa xác nhận được đăng nhập. Vui lòng thử lại bằng một lần đăng nhập mới.",
     AUTH_OAUTH_CODE_INVALID: "Mã đăng nhập Google không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.",
     AUTH_OAUTH_TWO_FACTOR: "Tài khoản này bật xác thực hai bước: hãy đăng nhập bằng email, mật khẩu và mã xác thực.",
+    AUTH_OAUTH_CANCELLED: "Đăng nhập Google đã bị huỷ hoặc chưa hoàn tất. Bạn có thể thử lại.",
     AUTH_OAUTH_UNAVAILABLE: "Không bắt đầu được đăng nhập Google: trình duyệt cần HTTPS và cho phép lưu phiên của tab. Hãy cập nhật trình duyệt rồi tải lại trang.",
   },
   en: {
@@ -35,6 +36,7 @@ const messages = {
     AUTH_EXCHANGE_UNCERTAIN: "Sign-in could not be confirmed. Please start a new sign-in attempt.",
     AUTH_OAUTH_CODE_INVALID: "The Google sign-in code is invalid or expired. Please sign in again.",
     AUTH_OAUTH_TWO_FACTOR: "This account uses two-factor authentication: sign in with email, password and the code.",
+    AUTH_OAUTH_CANCELLED: "Google sign-in was cancelled or not completed. You can try again.",
     AUTH_OAUTH_UNAVAILABLE: "Google sign-in could not start: the browser needs HTTPS and tab session storage. Update your browser and reload the page.",
   },
 };

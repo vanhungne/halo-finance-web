@@ -380,28 +380,40 @@ export function getBalances(expenses = [], participants = []) {
         balances[participantId].paidFor += itemAmount;
       });
     } else if (splitMode === SPLIT_MODES.BY_PERCENTAGE) {
-      const totalPct = paidForList.reduce((sum, item) => sum + (Number(item.shares) || 0), 0) || 100;
+      const rawTotalPct = paidForList.reduce((sum, item) => sum + (Number(item.shares) || 0), 0);
+      let lastPositiveIdx = -1;
+      for (let i = paidForList.length - 1; i >= 0; i--) {
+        if ((Number(paidForList[i].shares) || 0) > 0) { lastPositiveIdx = i; break; }
+      }
+      const totalPct = rawTotalPct || 100;
+      const remainderIdx = lastPositiveIdx >= 0 ? lastPositiveIdx : paidForList.length - 1;
       paidForList.forEach((item, index) => {
-        const isLast = index === paidForList.length - 1;
         const participantId = item.participantId;
         if (!balances[participantId]) {
           balances[participantId] = { paid: 0, paidFor: 0, total: 0 };
         }
         const pct = Number(item.shares) || 0;
-        const itemAmount = isLast ? remaining : Math.round((amount * pct) / totalPct);
+        if (pct <= 0 && lastPositiveIdx >= 0) return;
+        const itemAmount = index === remainderIdx ? remaining : Math.round((amount * pct) / totalPct);
         remaining -= itemAmount;
         balances[participantId].paidFor += itemAmount;
       });
     } else if (splitMode === SPLIT_MODES.BY_SHARES) {
-      const totalShares = paidForList.reduce((sum, item) => sum + (Number(item.shares) || 0), 0) || 1;
+      const rawTotalShares = paidForList.reduce((sum, item) => sum + (Number(item.shares) || 0), 0);
+      let lastPositiveIdx = -1;
+      for (let i = paidForList.length - 1; i >= 0; i--) {
+        if ((Number(paidForList[i].shares) || 0) > 0) { lastPositiveIdx = i; break; }
+      }
+      const totalShares = rawTotalShares || 1;
+      const remainderIdx = lastPositiveIdx >= 0 ? lastPositiveIdx : paidForList.length - 1;
       paidForList.forEach((item, index) => {
-        const isLast = index === paidForList.length - 1;
         const participantId = item.participantId;
         if (!balances[participantId]) {
           balances[participantId] = { paid: 0, paidFor: 0, total: 0 };
         }
         const shares = Number(item.shares) || 0;
-        const itemAmount = isLast ? remaining : Math.round((amount * shares) / totalShares);
+        if (shares <= 0 && lastPositiveIdx >= 0) return;
+        const itemAmount = index === remainderIdx ? remaining : Math.round((amount * shares) / totalShares);
         remaining -= itemAmount;
         balances[participantId].paidFor += itemAmount;
       });
